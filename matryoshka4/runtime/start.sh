@@ -53,5 +53,11 @@ if [ -f "$M4_ROOT/core/hub/matryoshka4_hub" ]; then
     echo $! > "$M4_DATA/hub.pid"
 fi
 
+# 4. Инициализация сквозного симбиоза Матрёшка-4
+if [ -f "$M4_ROOT/organism/symbiosis.py" ]; then
+    echo "Инициализация симбиотического моста Матрёшка-4..."
+    python3 "$M4_ROOT/organism/symbiosis.py" || true
+fi
+
 sleep 1
 "$M4_ROOT/runtime/health.sh"
