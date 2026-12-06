@@ -22,6 +22,8 @@ stop_pid() {
 
 stop_pid "$M4_DATA/hub.pid" "Хаб"
 stop_pid "$M4_DATA/tb-core.pid" "tb-core"
+stop_pid "$M4_DATA/inventree.pid" "InvenTree"
+stop_pid "$M4_DATA/nodered.pid" "Node-RED"
 
 if [ -d "$M4_ROOT/erp/pgdata" ]; then
     echo "Остановка PostgreSQL ERP..."

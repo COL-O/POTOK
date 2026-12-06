@@ -12,6 +12,20 @@ if [ -f "$M4_ROOT/erp/tb-core/tb-core" ]; then
     echo $! > "$M4_DATA/tb-core.pid"
 fi
 
+# 1a. Запуск InvenTree (BOM & Parts Management :8001)
+if [ -f "$M4_ROOT/runtime/scripts/start_inventree.sh" ]; then
+    echo "Запуск InvenTree на :8001..."
+    nohup "$M4_ROOT/runtime/scripts/start_inventree.sh" > "$M4_LOGS/inventree.log" 2>&1 &
+    echo $! > "$M4_DATA/inventree.pid"
+fi
+
+# 1b. Запуск Node-RED (IoT & цеховая автоматизация :1880)
+if command -v node-red >/dev/null 2>&1; then
+    echo "Запуск Node-RED на :1880..."
+    nohup node-red --userDir "$M4_DATA/nodered" --port 1880 --no-telemetry > "$M4_LOGS/nodered.log" 2>&1 &
+    echo $! > "$M4_DATA/nodered.pid"
+fi
+
 # 2. Если на машине развернут PostgreSQL ERP (:5438)
 if [ -d "$M4_ROOT/erp/pgdata" ]; then
     echo "Запуск PostgreSQL ERP :$IOTA_PG_PORT..."

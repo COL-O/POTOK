@@ -1,71 +1,65 @@
 #!/usr/bin/env python3
-"""inventree_bridge.py — Мост интеграции между Catena-X (tb-core) и InvenTree.
+"""inventree_bridge.py — Автоматическая синхронизация Catena-X (tb-core) в InvenTree.
 
-Использует официальную open-source библиотеку `inventree` (inventree-api-python)
-для синхронизации паспортов агрегатов в древовидные спецификации BOM и складские партии InvenTree.
+Забирает цифровые паспорта компонентов из tb-core (:3300) и создает/обновляет
+соответствующие позиции в каталоге InvenTree (:8001).
 """
 
 import os
 import sys
 import json
+import base64
 import urllib.request
-from inventree.api import InvenTreeAPI
-from inventree.part import Part, PartCategory
-from inventree.stock import StockItem, StockLocation
 
-TB_CORE_URL = os.environ.get("TB_CORE_URL", "http://127.0.0.1:3300")
-INVENTREE_URL = os.environ.get("INVENTREE_URL", "http://127.0.0.1:8000")
-INVENTREE_TOKEN = os.environ.get("INVENTREE_TOKEN", "mock-token-demo")
+TB_CORE_URL = os.environ.get("TB_CORE_URL", "http://localhost:3300")
+INVENTREE_URL = os.environ.get("INVENTREE_URL", "http://localhost:8001")
+AUTH_BASIC = base64.b64encode(b"admin:admin123").decode()
 
-def fetch_catena_passports():
-    url = f"{TB_CORE_URL}/api/v1/passports"
-    req = urllib.request.Request(url, headers={"User-Agent": "InvenTreeBridge/4.0"})
-    with urllib.request.urlopen(req) as resp:
-        data = json.loads(resp.read().decode())
-        return data.get("items", [])
+headers = {
+    "Authorization": f"Basic {AUTH_BASIC}",
+    "Content-Type": "application/json",
+    "User-Agent": "POTOK-InvenTreeBridge/4.0",
+}
 
-def convert_passport_to_inventree_schema(p):
-    """Преобразует CatenaPartPassport в схему InvenTree Part & StockItem."""
-    return {
-        "part": {
+def get_passports():
+    with urllib.request.urlopen(f"{TB_CORE_URL}/api/v1/passports") as r:
+        return json.loads(r.read().decode()).get("items", [])
+
+def get_existing_parts():
+    req = urllib.request.Request(f"{INVENTREE_URL}/api/part/", headers=headers)
+    with urllib.request.urlopen(req) as r:
+        items = json.loads(r.read().decode())
+        return {item["IPN"]: item for item in items if item.get("IPN")}
+
+def sync():
+    passports = get_passports()
+    existing = get_existing_parts()
+    print(f"=== СИНХРОНИЗАЦИЯ: {len(passports)} узлов tb-core -> InvenTree (:8001) ===")
+
+    for p in passports:
+        ipn = p["catena_id"]
+        payload = {
             "name": p["name"],
-            "IPN": p["catena_id"],
-            "description": f"Категория: {p['category']} | Состояние: {p['condition']} ({p['condition_percent']}%)",
+            "IPN": ipn,
+            "description": f"Категория: {p['category']} | Состояние: {p['condition']} ({p['condition_percent']}%) | Плечо: {p['distance_km']} км ({p['location']})",
             "component": True,
             "salable": True,
             "active": True,
-        },
-        "stock_item": {
-            "serial": p["id"],
-            "quantity": 1,
-            "notes": f"Плечо доставки: {p['distance_km']} км | Точка: {p['location']} | Условия: {p['transfer_terms']}",
-            "status": 10 if p["reman_status"] == "READY" else 50, # 10=OK, 50=ATTENTION
         }
-    }
 
-def run_sync(dry_run=True):
-    passports = fetch_catena_passports()
-    print(f"=== Синхронизация Catena-X ({len(passports)} узлов) -> InvenTree ===")
-    
-    synced = []
-    for p in passports:
-        schema = convert_passport_to_inventree_schema(p)
-        synced.append(schema)
-        print(f"[OK] Узел {p['catena_id']} ({p['name']}) -> InvenTree Part (IPN: {schema['part']['IPN']})")
+        if ipn in existing:
+            part_id = existing[ipn]["pk"]
+            req = urllib.request.Request(f"{INVENTREE_URL}/api/part/{part_id}/", data=json.dumps(payload).encode(), headers=headers, method="PATCH")
+            with urllib.request.urlopen(req) as r:
+                res = json.loads(r.read().decode())
+                print(f"[ОБНОВЛЁН] InvenTree Part ID {res['pk']}: {res['name']} (IPN: {res['IPN']})")
+        else:
+            req = urllib.request.Request(f"{INVENTREE_URL}/api/part/", data=json.dumps(payload).encode(), headers=headers, method="POST")
+            with urllib.request.urlopen(req) as r:
+                res = json.loads(r.read().decode())
+                print(f"[СОЗДАН] InvenTree Part ID {res['pk']}: {res['name']} (IPN: {res['IPN']})")
 
-    if dry_run:
-        print("\n[Dry-Run] Схема готова для отправки в InvenTree REST API.")
-        return synced
-
-    # При наличии работающего сервера InvenTree
-    try:
-        api = InvenTreeAPI(INVENTREE_URL, token=INVENTREE_TOKEN)
-        print(f"Подключение к InvenTree ({INVENTREE_URL}) успешно.")
-    except Exception as e:
-        print(f"[WARN] InvenTree сервер не доступен на {INVENTREE_URL}: {e}")
-
-    return synced
+    print("=== Синхронизация Catena-X -> InvenTree завершена успешно ===")
 
 if __name__ == "__main__":
-    is_dry = "--live" not in sys.argv
-    run_sync(dry_run=is_dry)
+    sync()
