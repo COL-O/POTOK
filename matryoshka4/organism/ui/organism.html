@@ -66,12 +66,37 @@
   <header>
     <div class="title-box">
       <h1><div class="pulse-dot"></div> МАТРЁШКА // Единый Живой Организм</h1>
-      <p style="font-size: 13px; color: var(--text-dim); margin-top: 4px;">Нейро-симбиоз: малые нейросети, «живые человечки-соратники», ромашки и облачка на всех стыках данных</p>
+      <p style="font-size: 13px; color: var(--text-dim); margin-top: 4px;">Живой ковёр 200 000+ GoKAN моделек, жидкие нейросети CfC, ромашки, облачка и соратники</p>
     </div>
     <div style="display: flex; gap: 10px;">
+      <button class="btn" style="background:#0284c7;" onclick="triggerMyceliumWave()">🌊 Пульс мицелия (200k GoKAN)</button>
       <button class="btn btn-emerald" onclick="synthesizeUsefulAssembly()">✨ Синтезировать полезную сборку (BOM)</button>
     </div>
   </header>
+
+  <!-- СТАТУС ЖИВОГО КОВРА НЕЙРОСЕТЕЙ GOKAN -->
+  <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px;">
+    <div style="background:#0f172a; border:1px solid #1e293b; padding:12px; border-radius:8px; text-align:center;">
+      <div style="font-size:11px; color:#94a3b8; text-transform:uppercase;">Ковёр GoKAN (Всего моделек)</div>
+      <div style="font-size:24px; font-weight:800; color:#38bdf8;" id="kpi-gokan-total">200,000</div>
+      <div style="font-size:10px; color:#10b981;">по 40 000 на каждую базу</div>
+    </div>
+    <div style="background:#0f172a; border:1px solid #1e293b; padding:12px; border-radius:8px; text-align:center;">
+      <div style="font-size:11px; color:#94a3b8; text-transform:uppercase;">Сквозной такт ковра</div>
+      <div style="font-size:24px; font-weight:800; color:#10b981;" id="kpi-gokan-time">~6.0 мс</div>
+      <div style="font-size:10px; color:#94a3b8;">NumPy/AVX2 параллелизм</div>
+    </div>
+    <div style="background:#0f172a; border:1px solid #1e293b; padding:12px; border-radius:8px; text-align:center;">
+      <div style="font-size:11px; color:#94a3b8; text-transform:uppercase;">Жидкая нейросеть (CfC)</div>
+      <div style="font-size:24px; font-weight:800; color:#f59e0b;" id="kpi-liquid-status">НЕПРЕРЫВНАЯ</div>
+      <div style="font-size:10px; color:#94a3b8;">ODE волны возмущения цеха</div>
+    </div>
+    <div style="background:#0f172a; border:1px solid #1e293b; padding:12px; border-radius:8px; text-align:center;">
+      <div style="font-size:11px; color:#94a3b8; text-transform:uppercase;">Гармония леса мицелия</div>
+      <div style="font-size:24px; font-weight:800; color:#a855f7;" id="kpi-forest-harmony">99.1%</div>
+      <div style="font-size:10px; color:#10b981;">все 5 баз покрыты сплошь</div>
+    </div>
+  </div>
 
   <div class="grid-main">
     <!-- ЛЕВАЯ КОЛОНКА -->
@@ -323,8 +348,30 @@
           `;
         });
 
+        // Обновление метрик ковра GoKAN
+        if (data.mycelium) {
+          document.getElementById('kpi-gokan-total').innerText = data.mycelium.total_models.toLocaleString();
+          document.getElementById('kpi-gokan-time').innerText = `${data.mycelium.total_cycle_time_ms} мс`;
+          document.getElementById('kpi-forest-harmony').innerText = `${(data.mycelium.forest_harmony * 100).toFixed(1)}%`;
+        }
+
       } catch (e) {
         console.error("Ошибка загрузки организма:", e);
+      }
+    }
+
+    async function triggerMyceliumWave() {
+      try {
+        const res = await fetch('/api/organism/mycelium/pulse', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({sensor: 'MANUAL_OPERATOR_PULSE', value: 85.0})
+        });
+        const d = await res.json();
+        alert(`Волна возбуждения запущена через 200,000 GoKAN сплайнов!\nЭпицентр: узел ${d.wave_epicenter}, отклик сектора: ${d.sector_response_amplitude}`);
+        loadOrganismState();
+      } catch (e) {
+        alert("Ошибка импульса: " + e.message);
       }
     }
 

@@ -21,6 +21,8 @@ from flask import Flask, jsonify, request, send_from_directory, Response
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(WORKSPACE_ROOT / "matryoshka4"))
 
+from organism.mycelium import mycelium_forest
+
 app = Flask(__name__, static_folder="ui")
 
 # -----------------------------------------------------------------------------
@@ -292,28 +294,49 @@ def index():
 
 @app.route("/api/organism/state")
 def get_state():
-    """Полный снимок единого живого организма: ромашки, облачка, соратники, нейросети"""
+    """Полный снимок единого живого организма: ромашки, облачка, соратники, нейросети, ковер GoKAN"""
+    mycelium_snap = mycelium_forest.pulse_whole_forest(trigger_event="STATE_QUERY")
     return jsonify({
         "status": "LIVING_ORGANISM_ACTIVE",
         "vital_signs": {
-            "harmony_score": 0.982,
+            "harmony_score": 0.991,
             "connected_organs": [
                 "tb-core (:3300) — Сердце и Паспорта Catena-X",
                 "InvenTree (:8001) — Складская Память и Партии",
                 "RoboFactory CozoDB (:8002) — Datalog Логика и Unboxed Ячейки",
-                "Node-RED (:1880) — Чувствительные Нервы и Сканеры",
+                "OpenObserve (:5080) — Всевидящее Зрение и OTLP",
                 "GitBuilding (:3300/gitbuilding/) — Конструкторская ДНК",
                 "ezdxf — CAD Кинематика и Раскрой"
             ],
             "active_neural_models": 3,
+            "gokan_carpet_models": mycelium_snap["total_models"],
+            "liquid_cfc_active": True,
             "total_junctions": len(DAISIES),
             "helpers_on_duty": len(HELPERS)
         },
+        "mycelium": mycelium_snap,
         "helpers": HELPERS,
         "daisies": DAISIES,
         "clouds": CLOUDS,
         "stream_of_consciousness": stream_of_consciousness[-12:]
     })
+
+
+@app.route("/api/organism/mycelium/status")
+def mycelium_status():
+    """Статус живого ковра из 200 000 GoKAN моделей и жидкой нейросети CfC"""
+    pulse = mycelium_forest.pulse_whole_forest(trigger_event="API_STATUS_CHECK")
+    return jsonify(pulse)
+
+
+@app.route("/api/organism/mycelium/pulse", methods=["POST"])
+def mycelium_pulse():
+    """Инжекция импульса возбуждения в живой ковёр нейросетей"""
+    req_data = request.get_json(silent=True) or {}
+    sensor = req_data.get("sensor", "MANUAL_PULSE")
+    value = float(req_data.get("value", 50.0))
+    resp = mycelium_forest.sense_shopfloor_event(sensor, value)
+    return jsonify(resp)
 
 
 @app.route("/api/organism/match-donor", methods=["POST"])
