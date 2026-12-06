@@ -252,6 +252,9 @@ func main() {
 	mux.HandleFunc("/api/v1/valueflows/match", app.HandleValueflowsMatch)
 	mux.HandleFunc("/api/v1/aas/", app.HandleAASExport)
 
+	// 11. Интерактивный конфигуратор техники и Dual-BOM (Эталон vs Склад)
+	mux.HandleFunc("/api/v1/configurator/build", app.HandleConfigureMachine)
+
 	server := &http.Server{
 		Addr:         "0.0.0.0:" + port,
 		Handler:      mux,

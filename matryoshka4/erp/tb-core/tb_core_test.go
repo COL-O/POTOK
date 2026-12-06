@@ -114,6 +114,26 @@ func TestOFacTAssemblyPlanning(t *testing.T) {
 	}
 }
 
+func TestConfigureMachineFromWishes(t *testing.T) {
+	app := NewAppState()
+	wishes := UserWishes{
+		TargetRole: "пахота",
+		MinPowerHP: 28.0,
+		FreeText:   "Нужен тяжелый тяговый трактор для вспашки",
+	}
+	plan := app.ConfigureMachineFromWishes(wishes)
+
+	if plan.MachineModel != "GVCS-LIFETRAC-V1" {
+		t.Fatalf("Expected GVCS-LIFETRAC-V1, got %s", plan.MachineModel)
+	}
+	if len(plan.Items) == 0 {
+		t.Fatal("Expected comparison items to be generated")
+	}
+	if len(plan.AssemblyRouting) == 0 {
+		t.Fatal("Expected assembly routing to be present")
+	}
+}
+
 func TestUSBExportImportAndSignatures(t *testing.T) {
 	app := NewAppState()
 
