@@ -1,0 +1,39 @@
+# Caddyfile — Единый шлюз Матрёшка-4.0 (:8080)
+# Объединяет витрину, ERP, полевой сбор и ядро в единую точку входа без root-прав
+
+:8080 {
+    encode gzip zstd
+
+    # Микросервис производства и Catena-X паспортов
+    handle_path /core/* {
+        reverse_proxy 127.0.0.1:3300
+    }
+
+    # ERP IOTA-SDK
+    handle_path /iota/* {
+        reverse_proxy 127.0.0.1:3200
+    }
+
+    # ERPNext v15 (при наличии)
+    handle_path /erp/* {
+        reverse_proxy 127.0.0.1:8000
+    }
+
+    # ODK Central Lite (при наличии)
+    handle_path /odk/* {
+        reverse_proxy 127.0.0.1:8383
+    }
+
+    # Цеховой хаб
+    handle_path /hub/* {
+        reverse_proxy 127.0.0.1:8200
+    }
+
+    # По умолчанию — витрина CS-Cart (или локальный веб-сервер)
+    handle {
+        reverse_proxy 127.0.0.1:80 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+        }
+    }
+}

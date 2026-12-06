@@ -1,0 +1,45 @@
+# Parts.yaml — Спецификация комплектующих GitBuilding для LifeTrac V1 & PowerCube V1
+
+Lifan2V78F:
+    Name: Двигатель Lifan 2V78F (30 л.с.)
+    Description: Двухцилиндровый V-образный ДВС с электростартером и картерным фланцем
+    Specs:
+        Power: 30 л.с.
+        RPM: 3600
+        Flange: LIFAN_2V78_CRANK
+    Suppliers:
+        Цех:
+            PartNo: CX-ENG-490DK
+
+PumpNSH32:
+    Name: Гидронасос НШ-32 правого вращения
+    Description: Шестерённый насос гидросистемы рабочего давления 16-20 МПа
+    Specs:
+        Displacement: 32 cm3
+        Pressure: 200 bar
+        Shaft: Шлицевой 13T / 6T
+    Suppliers:
+        Склад:
+            PartNo: CX-PUMP-NSH32
+
+AdapterPlate12mm:
+    Name: Переходная плита адаптера 12 мм
+    Description: Плита из стали Ст3сп раскроя на ЧПУ-плазморезе по чертежу ezdxf
+    Specs:
+        Thickness: 12 mm
+        Material: Сталь 20
+
+BoltM12x45_8_8:
+    Name: Болт М12х45 класс прочности 8.8
+    Description: Высокопрочный болт крепления адаптера и лап агрегатов
+    Specs:
+        Thread: M12
+        Length: 45 mm
+        Grade: 8.8
+
+HydraulicHose2SC12:
+    Name: Рукав высокого давления РВД 2SC-12
+    Description: Двухоплёточный рукав с фитингами DKOL M22x1.5
+    Specs:
+        Bore: 12 mm
+        MaxPressure: 275 bar

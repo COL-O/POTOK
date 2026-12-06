@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Сборочный интерактивный путеводитель // LifeTrac & PowerCube</title>
+  <style>
+    :root {
+      --bg: #0b0f15;
+      --card-bg: #141c28;
+      --border: #243244;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-blue: #38bdf8;
+      --accent-amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 24px; max-width: 1000px; margin: 0 auto; line-height: 1.5; }
+    header { border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
+    h1 { font-size: 1.4rem; color: #fff; }
+    .badge { background: var(--accent); color: #000; padding: 3px 8px; border-radius: 4px; font-weight: 700; font-size: 0.8rem; }
+    
+    .guide-step { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 18px; }
+    .guide-step.done { border-color: var(--accent); opacity: 0.85; }
+    .step-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .step-title { font-size: 1.1rem; font-weight: 600; color: var(--accent-blue); }
+    
+    .tech-specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; background: #0f1622; padding: 12px; border-radius: 6px; font-size: 0.85rem; }
+    .spec-item b { color: var(--muted); display: block; font-size: 0.75rem; text-transform: uppercase; }
+    .spec-item span { color: #fff; font-weight: 600; }
+    
+    .checklist { list-style: none; margin-top: 10px; }
+    .checklist li { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 0.9rem; }
+    .checklist input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+    
+    .warning-box { background: rgba(245, 158, 11, 0.1); border-left: 3px solid var(--accent-amber); padding: 10px 14px; border-radius: 4px; font-size: 0.85rem; color: #fde68a; margin: 10px 0; }
+    .btn { background: var(--accent-blue); color: #000; border: none; padding: 8px 16px; border-radius: 4px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <span class="badge">Open Source Ecology // GitBuilding</span>
+      <h1 style="margin-top: 6px;">Интерактивная карта сборки: PowerCube V1 & LifeTrac V1</h1>
+      <p style="font-size: 0.85rem; color: var(--muted);">Цифровая техкарта с моментами затяжки, гидросхемой и контролем ОТК</p>
+    </div>
+    <a class="btn" href="http://127.0.0.1:3300/ui">Вернуться в Хаб</a>
+  </header>
+
+  <!-- ШАГ 1 -->
+  <div class="guide-step">
+    <div class="step-header">
+      <div class="step-title">ШАГ 1. Сборка несущего куба PowerCube (профиль 4x4")</div>
+      <span style="color: var(--muted); font-size: 0.85rem;">Ориентир: 45 мин</span>
+    </div>
+    <p>Сварка трубного каркаса силового модуля из профильной трубы 100х100х6 мм. Проверка диагоналей рамы.</p>
+    <div class="tech-specs">
+      <div class="spec-item"><b>Материал</b><span>Сталь Ст3сп / Профиль 100x100</span></div>
+      <div class="spec-item"><b>Допуск по диагоналям</b><span>± 1.5 мм</span></div>
+      <div class="spec-item"><b>Крепёж виброопор</b><span>Резьбовые шпильки М16 (класс 8.8)</span></div>
+    </div>
+    <ul class="checklist">
+      <li><input type="checkbox"> Собрана рама в кондукторе, обварены угловые косынки</li>
+      <li><input type="checkbox"> Установлены резинометаллические виброопоры двигателя</li>
+    </ul>
+  </div>
+
+  <!-- ШАГ 2 -->
+  <div class="guide-step">
+    <div class="step-header">
+      <div class="step-title">ШАГ 2. Центровка и монтаж ДВС (Lifan 2V78F / 30 л.с.)</div>
+      <span style="color: var(--muted); font-size: 0.85rem;">Ориентир: 30 мин</span>
+    </div>
+    <p>Установка двигателя на виброподушки. Соосность коленчатого вала и колокола адаптера.</p>
+    <div class="tech-specs">
+      <div class="spec-item"><b>Момент затяжки лап</b><span>48 Н·м (динамометрический ключ)</span></div>
+      <div class="spec-item"><b>Переходной фланец</b><span>SAE-4 раскрой 12 мм (плазма)</span></div>
+      <div class="spec-item"><b>Радиальное биение</b><span>не более 0.15 мм</span></div>
+    </div>
+    <div class="warning-box">
+      <b>ВНИМАНИЕ:</b> Не затягивать болты фланца без проверки свободного вращения шлицевой втулки от руки!
+    </div>
+    <ul class="checklist">
+      <li><input type="checkbox"> Проверено свободное вращение эластичной муфты</li>
+      <li><input type="checkbox"> Затянуты 4 болта крепления картера с моментом 48 Н·м</li>
+    </ul>
+  </div>
+
+  <!-- ШАГ 3 -->
+  <div class="guide-step">
+    <div class="step-header">
+      <div class="step-title">ШАГ 3. Стыковка гидронасоса НШ-32 и всасывающей линии</div>
+      <span style="color: var(--muted); font-size: 0.85rem;">Ориентир: 40 мин</span>
+    </div>
+    <p>Монтаж шестерённого гидронасоса НШ-32 на фланец. Подключение всасывающего дюритового рукава диаметром 32 мм из бака.</p>
+    <div class="tech-specs">
+      <div class="spec-item"><b>Шлицевое соединение</b><span>13T прямозубое с термосмазкой</span></div>
+      <div class="spec-item"><b>Давление на выходе</b><span>до 200 бар (20 МПа)</span></div>
+      <div class="spec-item"><b>Фильтр всасывания</b><span>Сетка 120 мкм + магнитный уловитель</span></div>
+    </div>
+    <ul class="checklist">
+      <li><input type="checkbox"> Установлены медные уплотнительные шайбы на штуцеры</li>
+      <li><input type="checkbox"> Залито первичное масло ВМГЗ/И-20А в полость насоса перед первым пуском</li>
+    </ul>
+  </div>
+
+  <!-- ШАГ 4 -->
+  <div class="guide-step">
+    <div class="step-header">
+      <div class="step-title">ШАГ 4. Стендовая опрессовка и приёмка ОТК</div>
+      <span style="color: var(--muted); font-size: 0.85rem;">Ориентир: 20 мин</span>
+    </div>
+    <p>Тестовый пуск 10 минут на холостом ходу. Пошаговый поджим предохранительного клапана до 180 бар. Проверка на утечки.</p>
+    <ul class="checklist">
+      <li><input type="checkbox"> Давление холостого хода стабильно (12–15 бар)</li>
+      <li><input type="checkbox"> Температура гидромасла в норме (< 55°C)</li>
+      <li><input type="checkbox"> Протечек по фланцам и РВД не обнаружено</li>
+    </ul>
+    <div style="margin-top: 15px;">
+      <button class="btn" style="background: var(--accent);" onclick="alert('Сборка успешно принята ОТК! Паспорт активирован в Catena-X.')">Подтвердить приёмку ОТК и выдать QR-бирку</button>
+    </div>
+  </div>
+
+</body>
+</html>

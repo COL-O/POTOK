@@ -1,4 +1,7 @@
 /organism
+matryoshka4/erp/tb-core/tb-core
+matryoshka4/data/
+matryoshka4/erp/inventree/
 
 # Данные организма и журналы (не коммитятся)
 /data/

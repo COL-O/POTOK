@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>МАТРЁШКА-РОБОТ // Автономный Робо-Завод (CozoDB :8002)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: #131b2e;
+      --card-border: #1e293b;
+      --accent-cyan: #06b6d4;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #ef4444;
+      --text-main: #f8fafc;
+      --text-dim: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
+    body { background-color: var(--bg); color: var(--text-main); line-height: 1.5; padding: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--card-border); margin-bottom: 24px; }
+    .badge { padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .badge-cyan { background: rgba(6,182,212,0.15); color: var(--accent-cyan); border: 1px solid var(--accent-cyan); }
+    .badge-emerald { background: rgba(16,185,129,0.15); color: var(--accent-emerald); border: 1px solid var(--accent-emerald); }
+    .badge-amber { background: rgba(245,158,11,0.15); color: var(--accent-amber); border: 1px solid var(--accent-amber); }
+    .badge-rose { background: rgba(239,68,68,0.15); color: var(--accent-rose); border: 1px solid var(--accent-rose); }
+    
+    .grid-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+    @media (max-width: 1024px) { .grid-layout { grid-template-columns: 1fr; } }
+
+    .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .card h2 { font-size: 18px; margin-bottom: 14px; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; }
+    
+    /* Схема цеха */
+    .shopfloor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
+    .cell-box { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--card-border); border-radius: 8px; padding: 14px; position: relative; transition: all 0.2s; }
+    .cell-box.active { border-color: var(--accent-cyan); box-shadow: 0 0 15px rgba(6,182,212,0.2); }
+    .cell-title { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+    .cell-sub { font-size: 12px; color: var(--text-dim); margin-bottom: 8px; }
+    .cell-robot { font-size: 11px; background: rgba(30,41,59,0.8); padding: 4px 6px; border-radius: 4px; display: inline-block; color: var(--accent-cyan); }
+
+    /* AGV статус */
+    .agv-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .agv-card { background: #0f172a; border: 1px dashed #334155; padding: 10px; border-radius: 6px; font-size: 12px; }
+
+    /* Кнопки управления */
+    .btn { background: #2563eb; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .btn:hover { background: #1d4ed8; }
+    .btn-emerald { background: var(--accent-emerald); color: #042f2e; }
+    .btn-emerald:hover { background: #059669; }
+    .btn-outline { background: transparent; border: 1px solid #475569; color: var(--text-dim); }
+    .btn-outline:hover { border-color: #94a3b8; color: #fff; }
+
+    /* Таблицы */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--card-border); color: var(--text-dim); font-weight: 600; }
+    td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+
+    /* Консоль логов */
+    .console-log { background: #070a12; border: 1px solid #1e293b; border-radius: 6px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; height: 180px; overflow-y: auto; color: #38bdf8; }
+    .log-line { margin-bottom: 4px; }
+
+    /* Datalog редактор */
+    textarea.cozo-input { width: 100%; background: #070a12; border: 1px solid var(--card-border); color: #a5f3fc; font-family: monospace; font-size: 12px; padding: 8px; border-radius: 6px; height: 80px; resize: vertical; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1 style="font-size: 22px; font-weight: 800; letter-spacing: -0.02em;">МАТРЁШКА-РОБОТ // Lights-Out RoboFactory</h1>
+      <p style="font-size: 13px; color: var(--text-dim);">Автономный сборочный цех тяжелой техники • Стек: CozoDB (Datalog) + InvenTree + Node-RED + ezdxf</p>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <span class="badge badge-cyan" id="factory-status">LIGHTS-OUT АВТОНОМНЫЙ</span>
+      <span class="badge badge-emerald">3 БАЗЫ COZODB : OK</span>
+    </div>
+  </header>
+
+  <div class="grid-layout">
+    <!-- ЛЕВАЯ КОЛОНКА: Схема цеха и Роботы -->
+    <div>
+      <div class="card">
+        <h2>
+          <span>Интерактивный цифровой двойник цеха (Digital Twin)</span>
+          <button class="btn btn-emerald" onclick="triggerAssemblyCycle()">▶ Запуск автономной сборки LifeTrac V1</button>
+        </h2>
+        <div class="shopfloor-grid" id="cells-container">
+          <!-- Заполняется динамически -->
+        </div>
+
+        <h3 style="font-size: 14px; margin-top: 16px; margin-bottom: 8px; color: var(--text-dim);">Беспилотный флот AGV/AMR (Sany & Xiaomi Standard)</h3>
+        <div class="agv-list" id="agv-container">
+          <!-- Заполняется динамически -->
+        </div>
+      </div>
+
+      <!-- ЛОГ АВТОНОМНОГО ЦИКЛА СБОРКИ -->
+      <div class="card">
+        <h2>
+          <span>Журнал операций Unboxed Assembly (Tesla & Sany Standard)</span>
+          <span style="font-size: 12px; color: var(--text-dim);" id="cycle-timer">Готов к запуску</span>
+        </h2>
+        <div class="console-log" id="assembly-log">
+          <div class="log-line">[SYSTEM] Диспетчер ячеек активен. CozoDB graph.db, reconcile.db, predict.db подключены.</div>
+          <div class="log-line">[SYSTEM] Ожидание команды на сборку или смену партии...</div>
+        </div>
+      </div>
+
+      <!-- DATALOG ИНТЕРФЕЙС COZODB -->
+      <div class="card">
+        <h2>
+          <span>CozoDB Datalog Console (Дедуктивное рассуждение)</span>
+          <select id="cozo-db-select" style="background:#0f172a; color:#fff; border:1px solid #334155; padding:4px 8px; border-radius:4px; font-size:12px;">
+            <option value="reconcile">reconcile.db (Сличение и адаптеры)</option>
+            <option value="graph">graph.db (Топология и AGV пути)</option>
+            <option value="predict">predict.db (RUL и износ инструмента)</option>
+          </select>
+        </h2>
+        <textarea id="cozo-query-text" class="cozo-input">?[subassembly, donor_id, name, status] := *target_spec{subassembly, required_type, min_kw, shaft, flange: tgt_flange}, *donor_item{donor_id, name, catena_id, part_type: required_type, kw, shaft, flange: dnr_flange}, kw >= min_kw, tgt_flange == dnr_flange, status = 'DIRECT_MATCH'</textarea>
+        <div style="display: flex; justify-content: space-between;">
+          <button class="btn btn-outline" onclick="runCozoQuery()">Выполнить Datalog запрос</button>
+          <span id="cozo-query-status" style="font-size: 12px; color: var(--text-dim); align-self: center;"></span>
+        </div>
+        <div id="cozo-results" style="margin-top: 12px; max-height: 140px; overflow-y: auto;"></div>
+      </div>
+    </div>
+
+    <!-- ПРАВАЯ КОЛОНКА: Сличение и Предиктивная надежность -->
+    <div>
+      <!-- ДЕДУКТИВНОЕ СЛИЧЕНИЕ УЗЛОВ -->
+      <div class="card">
+        <h2>
+          <span>Дедуктивное сличение BOM</span>
+          <span class="badge badge-cyan">Datalog Match</span>
+        </h2>
+        <p style="font-size: 12px; color: var(--text-dim); margin-bottom: 12px;">Автоматическое сопоставление доноров InvenTree с целевым LifeTrac V1:</p>
+        <table>
+          <thead>
+            <tr><th>Узел</th><th>Донор</th><th>Статус</th></tr>
+          </thead>
+          <tbody id="reconcile-table">
+            <tr><td colspan="3" style="text-align:center; color:#64748b;">Загрузка правил...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ПРЕДИКТИВНАЯ ДИАГНОСТИКА И RUL -->
+      <div class="card">
+        <h2>
+          <span>Предиктивное ТО (RUL)</span>
+          <span class="badge badge-amber">Foxconn AI standard</span>
+        </h2>
+        <p style="font-size: 12px; color: var(--text-dim); margin-bottom: 12px;">Прогноз остаточного ресурса инструмента до поломки:</p>
+        <div id="predict-container">
+          <!-- Заполняется динамически -->
+        </div>
+      </div>
+
+      <!-- НАВИГАЦИЯ ПО КОМПЛЕКСУ -->
+      <div class="card">
+        <h2>Внешние контуры комплекса</h2>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <a href="http://localhost:8001" target="_blank" class="btn btn-outline" style="text-align:left; text-decoration:none; font-size:13px;">📦 <b>InvenTree</b> :8001 (Склад и BOM компонентов)</a>
+          <a href="http://127.0.0.1:1880" target="_blank" class="btn btn-outline" style="text-align:left; text-decoration:none; font-size:13px;">⚡ <b>Node-RED</b> :1880 (IoT-шина и сканеры цеха)</a>
+          <a href="http://127.0.0.1:3300/gitbuilding/" target="_blank" class="btn btn-outline" style="text-align:left; text-decoration:none; font-size:13px;">📖 <b>GitBuilding</b> :3300 (Техкарта сборки LifeTrac)</a>
+          <a href="http://127.0.0.1:3300/health" target="_blank" class="btn btn-outline" style="text-align:left; text-decoration:none; font-size:13px;">🛡️ <b>tb-core</b> :3300 (Catena-X, OFacT, LETS баланс)</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function loadDigitalTwin() {
+      try {
+        const res = await fetch('/api/factory/digital-twin');
+        const data = await res.json();
+        
+        // Рендер ячеек
+        const cellsBox = document.getElementById('cells-container');
+        cellsBox.innerHTML = '';
+        data.cells.forEach(c => {
+          const div = document.createElement('div');
+          div.className = 'cell-box' + (c.status === 'RUNNING' ? ' active' : '');
+          div.id = `cell-${c.cell_id}`;
+          
+          // Находим робота в ячейке
+          const arm = data.arms.find(a => a.cell_id === c.cell_id);
+          const armHtml = arm ? `<div class="cell-robot">🤖 ${arm.model}</div>` : '';
+
+          div.innerHTML = `
+            <div class="cell-title">${c.name}</div>
+            <div class="cell-sub">${c.cell_id} • Такт: ${c.cycle_sec}с</div>
+            ${armHtml}
+          `;
+          cellsBox.appendChild(div);
+        });
+
+        // Рендер AGV
+        const agvBox = document.getElementById('agv-container');
+        agvBox.innerHTML = '';
+        data.agvs.forEach(a => {
+          const div = document.createElement('div');
+          div.className = 'agv-card';
+          div.innerHTML = `
+            <div style="font-weight:700; color:#38bdf8;">🚜 ${a.agv_id} (${a.model})</div>
+            <div style="color:#94a3b8;">Позиция: <b>${a.current_cell}</b> • Батарея: <b>${a.battery_pct}%</b></div>
+            <div>Статус: <span class="badge badge-emerald" style="padding:1px 6px; font-size:10px;">${a.status}</span></div>
+          `;
+          agvBox.appendChild(div);
+        });
+      } catch (e) {
+        console.error("Ошибка загрузки цифрового двойника:", e);
+      }
+    }
+
+    async function loadReconciliation() {
+      try {
+        const res = await fetch('/api/factory/reconcile');
+        const data = await res.json();
+        const tbody = document.getElementById('reconcile-table');
+        tbody.innerHTML = '';
+        
+        const rec = data.reconciliation;
+        rec.direct_matches.forEach(m => {
+          tbody.innerHTML += `
+            <tr>
+              <td><b>${m.subassembly}</b></td>
+              <td>${m.name}</td>
+              <td><span class="badge badge-emerald">DIRECT MATCH</span></td>
+            </tr>
+          `;
+        });
+        rec.adapter_required.forEach(a => {
+          tbody.innerHTML += `
+            <tr>
+              <td><b>${a.subassembly}</b></td>
+              <td>${a.name}</td>
+              <td><span class="badge badge-amber">DXF ADAPTER: ${a.adapter_code}</span></td>
+            </tr>
+          `;
+        });
+      } catch (e) {
+        console.error("Ошибка сличения:", e);
+      }
+    }
+
+    async function loadPredictive() {
+      try {
+        const res = await fetch('/api/factory/predictive-maintenance');
+        const data = await res.json();
+        const box = document.getElementById('predict-container');
+        box.innerHTML = '';
+
+        data.tools_diagnostics.forEach(t => {
+          const badgeClass = t.health_status === 'HEALTHY' ? 'badge-emerald' : (t.health_status === 'WARNING' ? 'badge-amber' : 'badge-rose');
+          box.innerHTML += `
+            <div style="background:#0f172a; border:1px solid #1e293b; border-radius:6px; padding:10px; margin-bottom:8px; font-size:12px;">
+              <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                <b>${t.tool_name}</b>
+                <span class="badge ${badgeClass}">${t.health_status}</span>
+              </div>
+              <div style="color:#94a3b8; display:flex; justify-content:space-between;">
+                <span>Ячейка: ${t.cell_id}</span>
+                <span>Износ: <b>${t.wear_pct}%</b></span>
+                <span>RUL: <b>${t.rul_hours} ч</b></span>
+              </div>
+            </div>
+          `;
+        });
+      } catch (e) {
+        console.error("Ошибка предиктивного ТО:", e);
+      }
+    }
+
+    async function triggerAssemblyCycle() {
+      const logBox = document.getElementById('assembly-log');
+      logBox.innerHTML += `<div class="log-line" style="color:#f59e0b;">[COMMAND] Получен запрос на сборку LifeTrac V1...</div>`;
+      logBox.scrollTop = logBox.scrollHeight;
+
+      try {
+        const res = await fetch('/api/factory/run-cycle', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({product_code: 'LIFETRAC-V1-AUTONOMOUS'})
+        });
+        const result = await res.json();
+        
+        result.log.forEach(line => {
+          logBox.innerHTML += `<div class="log-line" style="color:#a7f3d0;">${line}</div>`;
+        });
+        logBox.scrollTop = logBox.scrollHeight;
+        loadDigitalTwin();
+        loadReconciliation();
+      } catch (e) {
+        logBox.innerHTML += `<div class="log-line" style="color:#ef4444;">[ERROR] Сбой цикла: ${e.message}</div>`;
+      }
+    }
+
+    async function runCozoQuery() {
+      const db = document.getElementById('cozo-db-select').value;
+      const q = document.getElementById('cozo-query-text').value;
+      const statusSpan = document.getElementById('cozo-query-status');
+      const out = document.getElementById('cozo-results');
+      statusSpan.innerText = 'Выполнение...';
+
+      try {
+        const res = await fetch('/api/factory/datalog-query', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({database: db, query: q})
+        });
+        const data = await res.json();
+        if (data.status === 'OK') {
+          statusSpan.innerText = `Найдено строк: ${data.rows.length}`;
+          let html = '<table style="margin-top:6px;"><thead><tr>';
+          data.headers.forEach(h => html += `<th>${h}</th>`);
+          html += '</tr></thead><tbody>';
+          data.rows.forEach(r => {
+            html += '<tr>';
+            r.forEach(v => html += `<td>${v}</td>`);
+            html += '</tr>';
+          });
+          html += '</tbody></table>';
+          out.innerHTML = html;
+        } else {
+          statusSpan.innerText = 'Ошибка';
+          out.innerHTML = `<div style="color:#ef4444; font-size:12px; padding:6px;">${data.error}</div>`;
+        }
+      } catch (e) {
+        statusSpan.innerText = 'Сбой сети';
+        out.innerHTML = `<div style="color:#ef4444; font-size:12px;">${e.message}</div>`;
+      }
+    }
+
+    // Инициализация при загрузке
+    loadDigitalTwin();
+    loadReconciliation();
+    loadPredictive();
+    setInterval(loadDigitalTwin, 10000);
+  </script>
+</body>
+</html>
