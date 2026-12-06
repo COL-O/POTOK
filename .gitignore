@@ -1,5 +1,7 @@
 /organism
 matryoshka4/erp/tb-core/tb-core
+tb-core
+*.exe
 matryoshka4/data/
 matryoshka4/erp/inventree/
 
