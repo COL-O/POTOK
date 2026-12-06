@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"math"
+	"strings"
 	"testing"
 	"time"
 )
@@ -111,6 +112,41 @@ func TestOFacTAssemblyPlanning(t *testing.T) {
 	}
 	if _, ok := plan.Slots["hydraulic_pump_slot"]; !ok {
 		t.Fatal("hydraulic_pump_slot was not allocated")
+	}
+}
+
+func TestAdapterCADGeneration(t *testing.T) {
+	fEng := FlangeStandards["LIFAN_2V78_CRANK"]
+	fPump := FlangeStandards["GOST_NSH_32"]
+
+	svg := GenerateAdapterSVG(fEng, fPump)
+	if !strings.Contains(svg, "<svg") || !strings.Contains(svg, "АДАПТЕР") {
+		t.Fatal("SVG does not contain expected header")
+	}
+
+	dxf := GenerateAdapterDXF(fEng, fPump)
+	if !strings.Contains(dxf, "CUT_OUTER") || !strings.Contains(dxf, "CUT_HOLES") {
+		t.Fatal("DXF does not contain expected plasma layers")
+	}
+}
+
+func TestConstraintSolver(t *testing.T) {
+	// 1. Тест перегрузки по мощности: мотор 10 л.с., а насос 50 л/мин при 200 бар (требует ~22 л.с.)
+	resBad := ValidateAssemblyConstraints(10.0, 50.0, 200.0, 40.0, 4.625, 4.625)
+	if resBad.Valid {
+		t.Fatal("Expected power overload constraint violation, but solver returned valid")
+	}
+
+	// 2. Тест рассинхронизации 4WD: перед 4.1, зад 5.125 (разница 25%)
+	resBad4WD := ValidateAssemblyConstraints(30.0, 40.0, 160.0, 40.0, 4.1, 5.125)
+	if resBad4WD.Valid {
+		t.Fatal("Expected 4WD kinematic mismatch violation")
+	}
+
+	// 3. Тест корректной сборки
+	resGood := ValidateAssemblyConstraints(30.0, 40.0, 180.0, 40.0, 6.83, 6.83)
+	if !resGood.Valid {
+		t.Fatalf("Expected valid assembly, got violations: %+v", resGood.Violations)
 	}
 }
 

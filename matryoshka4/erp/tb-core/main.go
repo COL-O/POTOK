@@ -255,6 +255,11 @@ func main() {
 	// 11. Интерактивный конфигуратор техники и Dual-BOM (Эталон vs Склад)
 	mux.HandleFunc("/api/v1/configurator/build", app.HandleConfigureMachine)
 
+	// 12. SAIC Maxus C2B / Модульная стандартизация: Фланцы, Чертёж адаптера (CAD DXF/SVG) и Решатель ограничений (Poka-Yoke)
+	mux.HandleFunc("/api/v1/interfaces/flanges", app.HandleFlangesCatalog)
+	mux.HandleFunc("/api/v1/adapters/cad", app.HandleAdapterCAD)
+	mux.HandleFunc("/api/v1/constraints/validate", app.HandleConstraintValidation)
+
 	server := &http.Server{
 		Addr:         "0.0.0.0:" + port,
 		Handler:      mux,
