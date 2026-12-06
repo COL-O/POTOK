@@ -74,27 +74,72 @@
     </div>
   </header>
 
-  <!-- СТАТУС ЖИВОГО КОВРА НЕЙРОСЕТЕЙ GOKAN -->
-  <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px;">
-    <div style="background:#0f172a; border:1px solid #1e293b; padding:12px; border-radius:8px; text-align:center;">
-      <div style="font-size:11px; color:#94a3b8; text-transform:uppercase;">Ковёр GoKAN (Всего моделек)</div>
-      <div style="font-size:24px; font-weight:800; color:#38bdf8;" id="kpi-gokan-total">200,000</div>
-      <div style="font-size:10px; color:#10b981;">по 40 000 на каждую базу</div>
+  <!-- СТАТУС ЖИВОГО КОВРА НЕЙРОСЕТЕЙ GOKAN И ПОЛЯ ВЕРНАДСКОГО -->
+  <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 20px;">
+    <div style="background:#0f172a; border:1px solid #1e293b; padding:10px; border-radius:8px; text-align:center;">
+      <div style="font-size:10px; color:#94a3b8; text-transform:uppercase;">Ковёр GoKAN</div>
+      <div style="font-size:22px; font-weight:800; color:#38bdf8;" id="kpi-gokan-total">200,000</div>
+      <div style="font-size:10px; color:#10b981;">по 40 000 на 5 баз</div>
     </div>
-    <div style="background:#0f172a; border:1px solid #1e293b; padding:12px; border-radius:8px; text-align:center;">
-      <div style="font-size:11px; color:#94a3b8; text-transform:uppercase;">Сквозной такт ковра</div>
-      <div style="font-size:24px; font-weight:800; color:#10b981;" id="kpi-gokan-time">~6.0 мс</div>
-      <div style="font-size:10px; color:#94a3b8;">NumPy/AVX2 параллелизм</div>
+    <div style="background:#0f172a; border:1px solid #1e293b; padding:10px; border-radius:8px; text-align:center;">
+      <div style="font-size:10px; color:#94a3b8; text-transform:uppercase;">Такт Биоценоза</div>
+      <div style="font-size:22px; font-weight:800; color:#10b981;" id="kpi-gokan-time">~7.2 мс</div>
+      <div style="font-size:10px; color:#94a3b8;">5 гильдий нейросетей</div>
     </div>
-    <div style="background:#0f172a; border:1px solid #1e293b; padding:12px; border-radius:8px; text-align:center;">
-      <div style="font-size:11px; color:#94a3b8; text-transform:uppercase;">Жидкая нейросеть (CfC)</div>
-      <div style="font-size:24px; font-weight:800; color:#f59e0b;" id="kpi-liquid-status">НЕПРЕРЫВНАЯ</div>
-      <div style="font-size:10px; color:#94a3b8;">ODE волны возмущения цеха</div>
+    <div style="background:#0f172a; border:1px solid #1e293b; padding:10px; border-radius:8px; text-align:center;">
+      <div style="font-size:10px; color:#94a3b8; text-transform:uppercase;">Энергия Поля $E$</div>
+      <div style="font-size:22px; font-weight:800; color:#f59e0b;" id="kpi-field-energy">98.4</div>
+      <div style="font-size:10px; color:#94a3b8;">биогеохимический поток</div>
     </div>
-    <div style="background:#0f172a; border:1px solid #1e293b; padding:12px; border-radius:8px; text-align:center;">
-      <div style="font-size:11px; color:#94a3b8; text-transform:uppercase;">Гармония леса мицелия</div>
-      <div style="font-size:24px; font-weight:800; color:#a855f7;" id="kpi-forest-harmony">99.1%</div>
-      <div style="font-size:10px; color:#10b981;">все 5 баз покрыты сплошь</div>
+    <div style="background:#0f172a; border:1px solid #1e293b; padding:10px; border-radius:8px; text-align:center;">
+      <div style="font-size:10px; color:#94a3b8; text-transform:uppercase;">Негэнтропия Информации</div>
+      <div style="font-size:22px; font-weight:800; color:#a855f7;" id="kpi-field-negentropy">99.8%</div>
+      <div style="font-size:10px; color:#10b981;">HDC 10k + Hopfield + Цетлин</div>
+    </div>
+    <div style="background:#0f172a; border:1px solid #1e293b; padding:10px; border-radius:8px; text-align:center;">
+      <div style="font-size:10px; color:#94a3b8; text-transform:uppercase;">Гармония Ноосферы</div>
+      <div style="font-size:22px; font-weight:800; color:#ec4899;" id="kpi-forest-harmony">99.4%</div>
+      <div style="font-size:10px; color:#10b981;">Поле Вернадского активно</div>
+    </div>
+  </div>
+
+  <!-- БИОЦЕНОЗ 5 ГИЛЬДИЙ НЕЙРОСЕТЕЙ -->
+  <div class="card" style="margin-bottom: 20px;">
+    <h2>
+      <span>🌐 Биоценоз Пространства Проекта: Поле Вернадского</span>
+      <span style="font-size: 12px; color: #38bdf8;">5 симбиотических гильдий нано-сетей во всех программах</span>
+    </h2>
+    <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 10px;">
+      <div style="background:#030712; border:1px solid #1f2937; padding:10px; border-radius:6px; font-size:12px;">
+        <div style="font-weight:700; color:#38bdf8; margin-bottom:4px;">👁️ I. Восприятие</div>
+        <div style="color:#9ca3af; font-size:11px;">SNN (10k LIF) + WNN (Вейвлеты Морле) + MatrixProfile</div>
+        <div style="color:#10b981; font-size:11px; margin-top:4px;" id="guild-perception-status">Спайки: 0 | WNN: активен</div>
+      </div>
+      <div style="background:#030712; border:1px solid #1f2937; padding:10px; border-radius:6px; font-size:12px;">
+        <div style="font-weight:700; color:#10b981; margin-bottom:4px;">⚖️ II. Логика & FEP</div>
+        <div style="color:#9ca3af; font-size:11px;">Автоматы Цетлина + Active Inference + Datalog CozoDB</div>
+        <div style="color:#10b981; font-size:11px; margin-top:4px;" id="guild-logic-status">FEP: 0.076 | Вето: нет</div>
+      </div>
+      <div style="background:#030712; border:1px solid #1f2937; padding:10px; border-radius:6px; font-size:12px;">
+        <div style="font-weight:700; color:#f59e0b; margin-bottom:4px;">🌊 III. Проводимость</div>
+        <div style="color:#9ca3af; font-size:11px;">200 000 GoKAN B-сплайнов + Жидкая сеть CfC ODE</div>
+        <div style="color:#10b981; font-size:11px; margin-top:4px;" id="guild-conn-status">5 баз сплошь | Такт: 6.0 мс</div>
+      </div>
+      <div style="background:#030712; border:1px solid #1f2937; padding:10px; border-radius:6px; font-size:12px;">
+        <div style="font-weight:700; color:#a855f7; margin-bottom:4px;">🧠 IV. Память & NCA</div>
+        <div style="color:#9ca3af; font-size:11px;">HDC (10 240-бит) + Хопфилд + NCA Клетки (4096)</div>
+        <div style="color:#10b981; font-size:11px; margin-top:4px;" id="guild-memory-status">Хопфилд: 100% | NCA: 0.995</div>
+      </div>
+      <div style="background:#030712; border:1px solid #1f2937; padding:10px; border-radius:6px; font-size:12px;">
+        <div style="font-weight:700; color:#ec4899; margin-bottom:4px;">⚙️ V. Физика PINN</div>
+        <div style="color:#9ca3af; font-size:11px;">PINN (Навье-Стокс, Гук) + SINDy + CAD ezdxf</div>
+        <div style="color:#10b981; font-size:11px; margin-top:4px;" id="guild-physics-status">Запас n=9.74 | Звучность: OK</div>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+      <span style="font-size:12px; color:#64748b;">Программы в поле: InvenTree • tb-core • RoboFactory CozoDB • OpenObserve • ezdxf • GitBuilding</span>
+      <button class="btn btn-emerald" onclick="actuateFieldProgram('InvenTree', 'STOCK_INOCULATE', {pressure_bar: 0.0, power_kw: 22.1})">🌿 Оживить InvenTree в Поле</button>
+      <button class="btn" style="background:#4f46e5;" onclick="actuateFieldProgram('RoboFactory_CozoDB', 'HYDROTEST_CELL', {pressure_bar: 180.0})">⚡ Оживить CozoDB (180 бар)</button>
     </div>
   </div>
 
@@ -348,15 +393,54 @@
           `;
         });
 
-        // Обновление метрик ковра GoKAN
+        // Обновление метрик ковра GoKAN и Поля Вернадского
         if (data.mycelium) {
           document.getElementById('kpi-gokan-total').innerText = data.mycelium.total_models.toLocaleString();
-          document.getElementById('kpi-gokan-time').innerText = `${data.mycelium.total_cycle_time_ms} мс`;
-          document.getElementById('kpi-forest-harmony').innerText = `${(data.mycelium.forest_harmony * 100).toFixed(1)}%`;
+        }
+        if (data.vernadsky_field) {
+          const vf = data.vernadsky_field;
+          const fm = vf.field_metrics;
+          document.getElementById('kpi-gokan-time').innerText = `${fm.biocenosis_cycle_time_ms} мс`;
+          document.getElementById('kpi-field-energy').innerText = `${fm.field_energy}`;
+          document.getElementById('kpi-field-negentropy').innerText = `${fm.field_negentropy}%`;
+          document.getElementById('kpi-forest-harmony').innerText = `${(fm.harmony_index * 100).toFixed(1)}%`;
+
+          // Гильдии
+          const g = vf.guilds;
+          if (g.perception) {
+            document.getElementById('guild-perception-status').innerText = `Спайки: ${g.perception.spikes_active} | WNN: ${g.perception.wavelet_energy}`;
+          }
+          if (g.logic_homeostasis) {
+            document.getElementById('guild-logic-status').innerText = `FEP: ${g.logic_homeostasis.free_energy_fep} | Одобрено: ${g.logic_homeostasis.tsetlin_approved}`;
+          }
+          if (g.connectivity_respiration) {
+            document.getElementById('guild-conn-status').innerText = `200k KAN | Волна: ${g.connectivity_respiration.liquid_wave_amplitude}`;
+          }
+          if (g.memory_regeneration) {
+            document.getElementById('guild-memory-status').innerText = `Хопфилд: ${g.memory_regeneration.hopfield_recalled.name} (${g.memory_regeneration.hopfield_recalled.confidence})`;
+          }
+          if (g.physics_action) {
+            document.getElementById('guild-physics-status').innerText = `Запас n=${g.physics_action.safety_factor} | Норма: ${g.physics_action.physically_sound}`;
+          }
         }
 
       } catch (e) {
         console.error("Ошибка загрузки организма:", e);
+      }
+    }
+
+    async function actuateFieldProgram(prog, evt, payload) {
+      try {
+        const res = await fetch('/api/organism/vernadsky/actuate', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({program: prog, event: evt, data: payload})
+        });
+        const d = await res.json();
+        alert(`Программа [${d.program}] оживлена в Поле Вернадского!\nСтатус Поля: ${d.field_approved ? 'ОДОБРЕНО' : 'ЗАБЛОКИРОВАНО'}\nВердикт Цетлина: ${d.tsetlin_verdict}\nЗапас PINN: ${d.pinn_safety_factor}\nЭпицентр волны: ${d.liquid_wave_epicenter}`);
+        loadOrganismState();
+      } catch (e) {
+        alert("Ошибка оживления: " + e.message);
       }
     }
 

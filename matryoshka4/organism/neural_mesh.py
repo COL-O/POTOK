@@ -22,6 +22,7 @@ WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(WORKSPACE_ROOT / "matryoshka4"))
 
 from organism.mycelium import mycelium_forest
+from organism.vernadsky import vernadsky_field
 
 app = Flask(__name__, static_folder="ui")
 
@@ -294,12 +295,15 @@ def index():
 
 @app.route("/api/organism/state")
 def get_state():
-    """Полный снимок единого живого организма: ромашки, облачка, соратники, нейросети, ковер GoKAN"""
+    """Полный снимок единого живого организма: ромашки, облачка, соратники, нейросети, ковер GoKAN, Поле Вернадского"""
     mycelium_snap = mycelium_forest.pulse_whole_forest(trigger_event="STATE_QUERY")
+    vernadsky_snap = vernadsky_field.pulse_field(trigger_source="STATE_QUERY")
     return jsonify({
         "status": "LIVING_ORGANISM_ACTIVE",
         "vital_signs": {
-            "harmony_score": 0.991,
+            "harmony_score": vernadsky_snap["field_metrics"]["harmony_index"],
+            "field_energy": vernadsky_snap["field_metrics"]["field_energy"],
+            "field_negentropy": vernadsky_snap["field_metrics"]["field_negentropy"],
             "connected_organs": [
                 "tb-core (:3300) — Сердце и Паспорта Catena-X",
                 "InvenTree (:8001) — Складская Память и Партии",
@@ -311,15 +315,35 @@ def get_state():
             "active_neural_models": 3,
             "gokan_carpet_models": mycelium_snap["total_models"],
             "liquid_cfc_active": True,
+            "biocenosis_guilds": 5,
             "total_junctions": len(DAISIES),
             "helpers_on_duty": len(HELPERS)
         },
+        "vernadsky_field": vernadsky_snap,
         "mycelium": mycelium_snap,
         "helpers": HELPERS,
         "daisies": DAISIES,
         "clouds": CLOUDS,
         "stream_of_consciousness": stream_of_consciousness[-12:]
     })
+
+
+@app.route("/api/organism/vernadsky/field")
+def get_vernadsky_field():
+    """Единое живое поле энергии и информации Вернадского: синергия 5 гильдий нейросетей"""
+    field = vernadsky_field.pulse_field(trigger_source="API_FIELD_QUERY")
+    return jsonify(field)
+
+
+@app.route("/api/organism/vernadsky/actuate", methods=["POST"])
+def actuate_vernadsky_field():
+    """Вживление события любой программы (InvenTree, CozoDB, tb-core) в живое поле"""
+    req_data = request.get_json(silent=True) or {}
+    prog = req_data.get("program", "MANUAL_STIMULUS")
+    evt = req_data.get("event", "ACTUATION")
+    data = req_data.get("data", {})
+    resp = vernadsky_field.inoculate_program_event(prog, evt, data)
+    return jsonify(resp)
 
 
 @app.route("/api/organism/mycelium/status")
