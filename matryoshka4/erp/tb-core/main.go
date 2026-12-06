@@ -157,6 +157,16 @@ func main() {
 		}
 		http.Error(w, "hub.html not found", http.StatusNotFound)
 	})
+	mux.HandleFunc("/guide", func(w http.ResponseWriter, r *http.Request) {
+		paths := []string{"matryoshka4/core/hub/assembly_guide.html", "../../core/hub/assembly_guide.html", "core/hub/assembly_guide.html"}
+		for _, p := range paths {
+			if _, err := os.Stat(p); err == nil {
+				http.ServeFile(w, r, p)
+				return
+			}
+		}
+		http.Error(w, "assembly_guide.html not found", http.StatusNotFound)
+	})
 	mux.HandleFunc("/ui/", func(w http.ResponseWriter, r *http.Request) {
 		paths := []string{"matryoshka4/core/hub/hub.html", "../../core/hub/hub.html", "core/hub/hub.html"}
 		for _, p := range paths {
@@ -236,6 +246,11 @@ func main() {
 	mux.HandleFunc("/api/v1/core/exchange", app.HandleCoreExchange)
 	mux.HandleFunc("/api/v1/symbiosis/flows", app.HandleSymbiosisFlows)
 	mux.HandleFunc("/api/v1/logistics/manipulator-route", app.HandleManipulatorRoute)
+
+	// 10. Valueflows (координация потребностей и наличия) и AAS v3.0 (Asset Administration Shell / Индустрия 4.0)
+	mux.HandleFunc("/api/v1/valueflows/proposals", app.HandleValueflowsProposals)
+	mux.HandleFunc("/api/v1/valueflows/match", app.HandleValueflowsMatch)
+	mux.HandleFunc("/api/v1/aas/", app.HandleAASExport)
 
 	server := &http.Server{
 		Addr:         "0.0.0.0:" + port,
