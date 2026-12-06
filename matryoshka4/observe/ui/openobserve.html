@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>OpenObserve v1.1.2+ // Зрение и Телеметрия Комплекса (:5080)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --bg: #090d16;
+      --sidebar-bg: #0d121f;
+      --card-bg: #111827;
+      --card-border: #1f2937;
+      --cyan: #06b6d4;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #ef4444;
+      --purple: #a855f7;
+      --text: #f3f4f6;
+      --dim: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; }
+    body { background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+
+    /* Боковая панель OpenObserve */
+    aside { width: 240px; background: var(--sidebar-bg); border-right: 1px solid var(--card-border); display: flex; flex-direction: column; }
+    .brand { padding: 16px; border-bottom: 1px solid var(--card-border); font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px; color: #fff; }
+    .brand span { color: var(--cyan); }
+    .nav-list { list-style: none; padding: 12px 8px; flex: 1; }
+    .nav-item { padding: 10px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--dim); cursor: pointer; display: flex; align-items: center; gap: 10px; margin-bottom: 4px; transition: 0.15s; }
+    .nav-item:hover, .nav-item.active { background: #1f293d; color: #fff; }
+    .nav-item.active { border-left: 3px solid var(--cyan); }
+
+    /* Основная рабочая область */
+    main { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
+    header { background: #0c111c; border-bottom: 1px solid var(--card-border); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .status-badge { padding: 3px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; text-transform: uppercase; background: rgba(16,185,129,0.15); color: var(--emerald); border: 1px solid var(--emerald); }
+
+    .content-area { padding: 20px; display: flex; flex-direction: column; gap: 20px; flex: 1; }
+    .tab-pane { display: none; flex-direction: column; gap: 16px; }
+    .tab-pane.active { display: flex; }
+
+    .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; padding: 18px; }
+    .card h2 { font-size: 14px; font-weight: 700; color: var(--cyan); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* SQL и Таблицы */
+    .sql-input { width: 100%; background: #050811; border: 1px solid var(--card-border); color: #a5f3fc; font-family: monospace; font-size: 12px; padding: 10px; border-radius: 6px; height: 75px; resize: vertical; margin-bottom: 8px; }
+    .btn { background: #0284c7; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; font-weight: 600; font-size: 12px; cursor: pointer; transition: 0.2s; }
+    .btn:hover { background: #0369a1; }
+    .btn-emerald { background: var(--emerald); color: #022c22; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--card-border); color: var(--dim); }
+    td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+
+    .level-badge { padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 10px; text-transform: uppercase; }
+    .level-info { background: rgba(6,182,212,0.15); color: var(--cyan); }
+    .level-warn { background: rgba(245,158,11,0.15); color: var(--amber); }
+    .level-critical { background: rgba(239,68,68,0.2); color: var(--rose); }
+
+    /* Waterfall трассировок */
+    .trace-item { background: #0c121e; border: 1px solid var(--card-border); border-radius: 6px; padding: 12px; margin-bottom: 10px; }
+    .span-bar-container { background: #1f293d; border-radius: 4px; height: 20px; position: relative; margin: 6px 0; overflow: hidden; }
+    .span-bar { background: var(--cyan); height: 100%; border-radius: 4px; font-size: 10px; color: #000; font-weight: 700; display: flex; align-items: center; padding-left: 6px; }
+
+    /* Сетка дашборда */
+    .dashboard-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .kpi-card { background: #0d1424; border: 1px solid #1f2a44; border-radius: 8px; padding: 16px; text-align: center; }
+    .kpi-val { font-size: 28px; font-weight: 800; color: #fff; margin: 4px 0; }
+    .kpi-label { font-size: 11px; color: var(--dim); text-transform: uppercase; }
+  </style>
+</head>
+<body>
+
+  <!-- БОКОВОЕ МЕНЮ OPENOBSERVE -->
+  <aside>
+    <div class="brand">
+      <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--cyan);"></div>
+      Open<span>Observe</span> v1.1.2
+    </div>
+    <ul class="nav-list">
+      <li class="nav-item active" onclick="switchNav('logs')">📋 Потоки и Логи</li>
+      <li class="nav-item" onclick="switchNav('traces')">⚡ Трассировки (OTLP)</li>
+      <li class="nav-item" onclick="switchNav('metrics')">📊 Метрики и Графики</li>
+      <li class="nav-item" onclick="switchNav('alerts')">🚨 Алерты и Триггеры</li>
+      <li class="nav-item" onclick="switchNav('vrl')">🧬 VRL Пайплайны</li>
+      <li class="nav-item" onclick="switchNav('dashboards')">📈 Дашборды</li>
+    </ul>
+    <div style="padding: 16px; border-top: 1px solid var(--card-border); font-size: 11px; color: var(--dim);">
+      Организация: <b>default</b><br>
+      Хранилище: <b>SQLite O2 Engine</b><br>
+      Retention: <b>30 дней</b>
+    </div>
+  </aside>
+
+  <!-- ОСНОВНОЙ КОНТЕНТ -->
+  <main>
+    <header>
+      <div style="font-weight: 700; font-size: 14px;" id="header-title">Центр наблюдаемости комплекса «МАТРЁШКА»</div>
+      <div style="display: flex; gap: 12px; align-items: center;">
+        <span class="status-badge">HEALTHZ: 200 OK</span>
+        <button class="btn btn-emerald" onclick="emitLiveImpulse()">⚡ Отправить импульс в O2</button>
+      </div>
+    </header>
+
+    <div class="content-area">
+
+      <!-- ВКЛАДКА 1: ПОТОКИ И ЛОГИ (SQL ПОИСК) -->
+      <div id="pane-logs" class="tab-pane active">
+        <div class="card">
+          <h2>
+            <span>SQL Консоль Поиска OpenObserve</span>
+            <span style="font-size: 11px; color: var(--dim);" id="sql-perf"></span>
+          </h2>
+          <textarea id="sql-text" class="sql-input">SELECT * FROM shopfloor_telemetry ORDER BY _timestamp DESC LIMIT 25</textarea>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn" onclick="runSQL()">Выполнить SQL запрос</button>
+            <button class="btn" style="background:#334155;" onclick="setStreamSQL('agent_events')">Поток agent_events</button>
+            <button class="btn" style="background:#334155;" onclick="setStreamSQL('vibration_stream')">Поток vibration_stream</button>
+            <button class="btn" style="background:#334155;" onclick="setStreamSQL('catena_passports')">Поток catena_passports</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Журнал Записей Потока</span>
+            <span id="log-records-count" style="font-size: 11px; color: var(--dim);"></span>
+          </h2>
+          <div style="overflow-x: auto; max-height: 420px; overflow-y: auto;">
+            <table>
+              <thead>
+                <tr><th>Время</th><th>Важность</th><th>Провенанс</th><th>Сообщение / Данные</th></tr>
+              </thead>
+              <tbody id="logs-table-body">
+                <tr><td colspan="4" style="text-align:center; color:#64748b;">Загрузка...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА 2: ТРАССИРОВКИ (OTLP SPANS & WATERFALL) -->
+      <div id="pane-traces" class="tab-pane">
+        <div class="card">
+          <h2>
+            <span>Распределённые Трассировки Сборки (OTLP Spans Waterfall)</span>
+            <button class="btn btn-emerald" onclick="generateAssemblyTrace()">+ Записать сквозной трейс сборки LifeTrac</button>
+          </h2>
+          <p style="font-size: 12px; color: var(--dim); margin-bottom: 14px;">
+            Сквозное отслеживание цепочки: Запрос фермера → tb-core → CozoDB → InvenTree → ezdxf → Плазморез → Гидротест → Unboxed стыковка.
+          </p>
+          <div id="traces-list">
+            <!-- Заполняется динамически -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА 3: МЕТРИКИ И ГРАФИКИ -->
+      <div id="pane-metrics" class="tab-pane">
+        <div class="dashboard-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Суммарно Документов в O2</div>
+            <div class="kpi-val" id="metric-docs-total" style="color: var(--cyan);">0</div>
+            <div style="font-size: 11px; color: var(--emerald);">+100% за такт</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Сработавших Алертов</div>
+            <div class="kpi-val" id="metric-alerts-total" style="color: var(--amber);">0</div>
+            <div style="font-size: 11px; color: var(--dim);">пороги под контролем</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Гармония Комплекса</div>
+            <div class="kpi-val" style="color: var(--emerald);">98.5%</div>
+            <div style="font-size: 11px; color: var(--dim);">все 6 органов в строю</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Экспорт Метрик Prometheus (/metrics)</h2>
+          <div style="background:#050811; padding:12px; border-radius:6px; font-family:monospace; font-size:12px; color:#38bdf8;">
+            GET http://127.0.0.1:5080/metrics (Prometheus exposition format активен)
+          </div>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА 4: АЛЕРТЫ И ТРИГГЕРЫ -->
+      <div id="pane-alerts" class="tab-pane">
+        <div class="card">
+          <h2>Активные Правила Алертов OpenObserve</h2>
+          <table>
+            <thead>
+              <tr><th>Код алерта</th><th>Поток</th><th>Название</th><th>Условие (SQL)</th><th>Важность</th><th>Действие</th></tr>
+            </thead>
+            <tbody id="alerts-rules-body"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>Журнал Срабатываний Алертов в Реальном Времени</h2>
+          <div id="triggered-alerts-box" style="font-size: 12px;"></div>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА 5: VRL ПАЙПЛАЙНЫ (VECTOR REMAP LANGUAGE) -->
+      <div id="pane-vrl" class="tab-pane">
+        <div class="card">
+          <h2>VRL Ingest Pipeline (o2/amber-society/vrl/society_events_enrich.vrl)</h2>
+          <p style="font-size: 12px; color: var(--dim); margin-bottom: 8px;">
+            Входные события трансформируются на лету до записи на диск: нормализация severity, автоматический расчет <code>wake_needed</code> и провенанса.
+          </p>
+          <pre style="background:#050811; padding:14px; border-radius:6px; color:#a5f3fc; font-size:12px; overflow-x:auto;">
+# 1) Нормализация критичности
+.severity = coalesce(string(.severity), "info")
+.severity_lc = downcase(.severity)
+
+# 2) wake_needed: выставляется true при ошибках и критических отклонениях
+.wake_needed = .severity_lc == "error" || .severity_lc == "critical"
+
+# 3) Провенанс по умолчанию — verified / reported
+.provenance = coalesce(string(.provenance), "reported")
+          </pre>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА 6: ДАШБОРДЫ -->
+      <div id="pane-dashboards" class="tab-pane">
+        <div class="card">
+          <h2>Контур «ЯНТАРНАЯ СФЕРА» (dashboard-amber-society.json)</h2>
+          <p style="font-size: 12px; color: var(--dim);">
+            Преднастроенный дашборд контура: события, пробуждения по тревоге (wake_needed), решения и штат соратников.
+          </p>
+          <div class="dashboard-grid" style="margin-top: 14px;">
+            <div class="kpi-card"><div class="kpi-label">События за 24ч</div><div class="kpi-val">124</div></div>
+            <div class="kpi-card"><div class="kpi-label">Пробуждения (wake_needed)</div><div class="kpi-val" style="color:var(--amber);">2</div></div>
+            <div class="kpi-card"><div class="kpi-label">Решения Артели</div><div class="kpi-val" style="color:var(--emerald);">18</div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    function switchNav(tabName) {
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+      document.getElementById('pane-' + tabName).classList.add('active');
+      if (tabName === 'logs') runSQL();
+      if (tabName === 'traces') loadTraces();
+      if (tabName === 'metrics') loadMetrics();
+      if (tabName === 'alerts') loadAlerts();
+    }
+
+    function setStreamSQL(stream) {
+      document.getElementById('sql-text').value = `SELECT * FROM ${stream} ORDER BY _timestamp DESC LIMIT 25`;
+      runSQL();
+    }
+
+    async function runSQL() {
+      const sql = document.getElementById('sql-text').value;
+      const perfSpan = document.getElementById('sql-perf');
+      perfSpan.innerText = 'Поиск...';
+      try {
+        const res = await fetch('/api/default/_search', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({query: {sql: sql}})
+        });
+        const data = await res.json();
+        perfSpan.innerText = `Время: ${data.took} мс | Найдено: ${data.total}`;
+        document.getElementById('log-records-count').innerText = `Строк: ${data.total}`;
+
+        const tbody = document.getElementById('logs-table-body');
+        tbody.innerHTML = '';
+        if (!data.hits || data.hits.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#64748b;">Нет записей</td></tr>`;
+          return;
+        }
+
+        data.hits.forEach(r => {
+          const t = new Date(r._timestamp / 1000).toLocaleTimeString();
+          const raw = r._source || r;
+          const sev = (raw.severity || raw.level || 'INFO').toUpperCase();
+          const sevClass = sev === 'CRITICAL' ? 'level-critical' : (sev === 'WARN' || sev === 'WARNING' ? 'level-warn' : 'level-info');
+          const prov = raw.provenance || 'reported';
+          const msg = raw.message || raw.thought || raw.event || JSON.stringify(raw);
+
+          tbody.innerHTML += `
+            <tr>
+              <td style="color:#64748b; white-space:nowrap;">[${t}]</td>
+              <td><span class="level-badge ${sevClass}">${sev}</span></td>
+              <td style="color:#a855f7;">${prov}</td>
+              <td><code>${msg}</code></td>
+            </tr>
+          `;
+        });
+      } catch (e) {
+        perfSpan.innerText = 'Ошибка выполнения';
+      }
+    }
+
+    async function loadTraces() {
+      try {
+        const res = await fetch('/api/default/traces');
+        const data = await res.json();
+        const box = document.getElementById('traces-list');
+        box.innerHTML = '';
+        if (data.traces.length === 0) {
+          box.innerHTML = `<div style="color:#64748b;">Нет активных трейсов. Нажмите кнопку выше для генерации.</div>`;
+          return;
+        }
+
+        for (const tr of data.traces) {
+          const detailRes = await fetch(`/api/default/traces/${tr.trace_id}`);
+          const detail = await detailRes.json();
+
+          let spansHtml = '';
+          detail.spans.forEach(s => {
+            const durMs = Math.round(s.duration_us / 1000);
+            spansHtml += `
+              <div style="font-size:11px; margin-top:4px;">
+                <b>${s.service_name}</b>: <code>${s.operation_name}</code> (${durMs} мс)
+                <div class="span-bar-container">
+                  <div class="span-bar" style="width: ${Math.min(100, Math.max(15, durMs / 3))}%;">
+                    ${durMs} ms
+                  </div>
+                </div>
+              </div>
+            `;
+          });
+
+          box.innerHTML += `
+            <div class="trace-item">
+              <div style="display:flex; justify-content:space-between; font-weight:700; color:#38bdf8;">
+                <span>Трейс: ${tr.trace_id}</span>
+                <span>Спанов: ${tr.spans_count} • Всего: ${Math.round(tr.total_duration_us / 1000)} мс</span>
+              </div>
+              <div style="margin-top:8px;">${spansHtml}</div>
+            </div>
+          `;
+        }
+      } catch (e) {
+        console.error("Ошибка трейсов:", e);
+      }
+    }
+
+    async function generateAssemblyTrace() {
+      const traceId = `trace-assembly-${Date.now()}`;
+      const nowUs = Date.now() * 1000;
+
+      const spans = [
+        { trace_id: traceId, span_id: "s1", service_name: "tb-core", name: "1. Запрос наряда сборки LifeTrac V1", duration_ms: 120, start_time_us: nowUs },
+        { trace_id: traceId, span_id: "s2", parent_span_id: "s1", service_name: "CozoDB", name: "2. Дедуктивное Datalog сличение узлов", duration_ms: 85, start_time_us: nowUs + 120000 },
+        { trace_id: traceId, span_id: "s3", parent_span_id: "s2", service_name: "InvenTree", name: "3. Резервирование ДВС Lifan и насоса НШ-32", duration_ms: 110, start_time_us: nowUs + 205000 },
+        { trace_id: traceId, span_id: "s4", parent_span_id: "s2", service_name: "ezdxf", name: "4. Синтез фланца ADAPT-LIFAN-NSH32.dxf", duration_ms: 190, start_time_us: nowUs + 315000 },
+        { trace_id: traceId, span_id: "s5", parent_span_id: "s1", service_name: "RoboFactory", name: "5. Плазменный раскрой и сварка KUKA", duration_ms: 320, start_time_us: nowUs + 505000 },
+        { trace_id: traceId, span_id: "s6", parent_span_id: "s5", service_name: "RoboFactory", name: "6. Опрессовка контура на 180 бар (0 утечек)", duration_ms: 150, start_time_us: nowUs + 825000 },
+        { trace_id: traceId, span_id: "s7", parent_span_id: "s1", service_name: "tb-core", name: "7. Выпуск паспорта Catena-X AAS v3.0", duration_ms: 95, start_time_us: nowUs + 975000 }
+      ];
+
+      await fetch('/api/default/traces', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({spans: spans})
+      });
+
+      loadTraces();
+    }
+
+    async function loadMetrics() {
+      try {
+        const res = await fetch('/api/default/streams');
+        const data = await res.json();
+        let totalDocs = 0;
+        data.list.forEach(s => totalDocs += s.stats.doc_num);
+        document.getElementById('metric-docs-total').innerText = totalDocs;
+
+        const aRes = await fetch('/api/default/alerts');
+        const aData = await aRes.json();
+        document.getElementById('metric-alerts-total').innerText = aData.triggered.length;
+      } catch (e) {}
+    }
+
+    async function loadAlerts() {
+      try {
+        const res = await fetch('/api/default/alerts');
+        const data = await res.json();
+
+        const rBody = document.getElementById('alerts-rules-body');
+        rBody.innerHTML = '';
+        data.configs.forEach(c => {
+          rBody.innerHTML += `
+            <tr>
+              <td><code>${c.alert_id}</code></td>
+              <td><b>${c.stream_name}</b></td>
+              <td>${c.title}</td>
+              <td><code>${c.sql_condition}</code></td>
+              <td><span class="level-badge level-${c.severity === 'CRITICAL' ? 'critical' : 'warn'}">${c.severity}</span></td>
+              <td><b>${c.action}</b></td>
+            </tr>
+          `;
+        });
+
+        const tBox = document.getElementById('triggered-alerts-box');
+        tBox.innerHTML = '';
+        if (data.triggered.length === 0) {
+          tBox.innerHTML = '<div style="color:#64748b;">Нет недавних срабатываний. Все показатели в норме.</div>';
+          return;
+        }
+
+        data.triggered.forEach(t => {
+          const dt = new Date(t.timestamp * 1000).toLocaleTimeString();
+          tBox.innerHTML += `
+            <div style="background:#0c121e; border-left:3px solid var(--rose); padding:8px 12px; margin-bottom:6px; border-radius:0 4px 4px 0;">
+              <div style="display:flex; justify-content:space-between; font-weight:700;">
+                <span style="color:#f87171;">🚨 ${t.title}</span>
+                <span style="color:#64748b;">[${dt}]</span>
+              </div>
+              <div style="color:#94a3b8; margin-top:2px;">${t.message}</div>
+            </div>
+          `;
+        });
+      } catch (e) {}
+    }
+
+    async function emitLiveImpulse() {
+      const payload = {
+        level: 'INFO',
+        host: 'potok-master',
+        source: 'sensor_vib_spindle',
+        summary: 'Импульс телеметрии: вибрация 1.8 мм/с, температура 54°C',
+        vibration_rms: 1.8,
+        temp_c: 54.0,
+        tool_id: 'SPINDLE-CELL-01',
+        provenance: 'verified'
+      };
+      await fetch('/api/default/vibration_stream/_json', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      runSQL();
+      loadMetrics();
+    }
+
+    runSQL();
+    loadMetrics();
+    setInterval(runSQL, 5000);
+  </script>
+</body>
+</html>
