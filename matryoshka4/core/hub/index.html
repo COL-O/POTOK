@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>МАТРЁШКА-4.0 // Единое Окно Узла</title>
+  <style>
+    :root {
+      --bg: #0f141c;
+      --card-bg: #18202c;
+      --border: #283548;
+      --text: #e1e7f0;
+      --muted: #8c9ba5;
+      --accent: #22c55e;
+      --accent-blue: #38bdf8;
+      --accent-amber: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    
+    header { background: #0b0f15; border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; }
+    .brand span { background: var(--accent); color: #000; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; }
+    .status-bar { display: flex; gap: 16px; font-size: 0.85rem; color: var(--muted); }
+    .status-pill { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .dot.warn { background: var(--accent-amber); }
+
+    nav { background: #131a24; border-bottom: 1px solid var(--border); display: flex; padding: 0 16px; gap: 4px; }
+    .tab-btn { background: none; border: none; color: var(--muted); padding: 12px 18px; font-size: 0.9rem; cursor: pointer; border-bottom: 2px solid transparent; transition: 0.2s; font-weight: 500; }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--accent-blue); border-bottom-color: var(--accent-blue); }
+
+    main { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+    .tab-content { display: none; flex-direction: column; gap: 20px; }
+    .tab-content.active { display: flex; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .card-title { font-size: 1rem; font-weight: 600; color: var(--accent-blue); display: flex; justify-content: space-between; align-items: center; }
+    
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; }
+    
+    .badge { padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+    .badge-reman { background: rgba(34, 197, 94, 0.15); color: var(--accent); }
+    .badge-used { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); }
+    
+    .btn { background: var(--accent-blue); color: #000; border: none; padding: 8px 14px; border-radius: 4px; font-weight: 600; font-size: 0.85rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+    .btn:hover { opacity: 0.9; }
+    .btn-outline { background: transparent; color: var(--accent-blue); border: 1px solid var(--accent-blue); }
+
+    .stat-val { font-size: 1.8rem; font-weight: 700; color: #fff; }
+    .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span>v4.0</span> МАТРЁШКА // ЦЕХОВОЙ ХАБ
+    </div>
+    <div class="status-bar">
+      <div class="status-pill"><div class="dot" id="dot-tb"></div> tb-core :3300</div>
+      <div class="status-pill"><div class="dot" id="dot-robo"></div> Робо-Завод CozoDB :8002</div>
+      <div class="status-pill"><div class="dot" id="dot-inv"></div> InvenTree :8001</div>
+      <div class="status-pill"><div class="dot" id="dot-hub"></div> хаб :8200</div>
+      <div class="status-pill"><div class="dot warn" id="dot-lets"></div> LETS: <span id="lets-status">проверка...</span></div>
+    </div>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" onclick="switchTab('overview')">ОБЗОР И ПУЛЬС</button>
+    <button class="tab-btn" onclick="switchTab('robofactory')">РОБО-ЗАВОД (COZODB :8002)</button>
+    <button class="tab-btn" onclick="switchTab('configurator')">КОНФИГУРАТОР (DUAL-BOM)</button>
+    <button class="tab-btn" onclick="switchTab('passports')">ПАСПОРТА CATENA-X</button>
+    <button class="tab-btn" onclick="switchTab('ofact')">СБОРКА OFacT</button>
+    <button class="tab-btn" onclick="switchTab('coop')">КООПЕРАЦИЯ & LETS</button>
+    <button class="tab-btn" onclick="switchTab('odk')">ПОЛЕВОЙ СБОР (ODK)</button>
+    <button class="tab-btn" onclick="switchTab('sync')">ФЕДЕРАЦИЯ & USB</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: OVERVIEW -->
+    <div id="tab-overview" class="tab-content active">
+      <div class="grid-3">
+        <div class="card">
+          <div class="stat-label">Паспортов в базе узла</div>
+          <div class="stat-val" id="stat-passports">3</div>
+          <div style="font-size: 0.8rem; color: var(--muted);">Catena-X паспорта узлов со статусом Reman</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Фонд ремонта техники</div>
+          <div class="stat-val" id="stat-repair">0.8 ч</div>
+          <div style="font-size: 0.8rem; color: var(--muted);">Отчисления 0.2 ч / 1.0 ч использования парка</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Инвариант LETS</div>
+          <div class="stat-val" style="color: var(--accent);">СУММА = 0</div>
+          <div style="font-size: 0.8rem; color: var(--muted);">Взаимный расчёт сети строго замкнут</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Сквозной контур: Двор → Склад → Сборка → Витрина</span>
+          <button class="btn btn-outline" onclick="loadDeficit()">Обновить дефицит</button>
+        </div>
+        <div id="deficit-table-box">Загрузка дефицита...</div>
+      </div>
+    </div>
+
+    <!-- TAB: CONFIGURATOR (DUAL-BOM) -->
+    <div id="tab-configurator" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          <span>Интерактивный конфигуратор техники по образу объекта (Dual-BOM)</span>
+          <a class="btn btn-outline" href="/guide" target="_blank">Открыть техкарту сборки</a>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--muted);">
+          Сформулируйте свои пожелания к машине (текстом или параметрами). Система построит <b>Эталонный образ (Ideal BOM)</b>, сличит его с <b>фактическим наличием на складе и во дворах (Stock BOM)</b> и рассчитает необходимые переходные адаптеры.
+        </p>
+        <div style="display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap;">
+          <input type="text" id="cfg-text" placeholder="Например: Тяжёлый дизельный трактор 30 л.с. для вспашки целины с фронтальным куном" style="flex: 2; min-width: 280px; padding: 10px; background: #131a24; border: 1px solid #283548; color: #fff; border-radius: 4px;">
+          <select id="cfg-role" style="padding: 10px; background: #131a24; border: 1px solid #283548; color: #fff; border-radius: 4px;">
+            <option value="пахота">Назначение: Пахота / Земледелие</option>
+            <option value="погрузка">Назначение: Погрузка / Манипуляции</option>
+            <option value="строительство">Назначение: Строительство (CEB-пресс)</option>
+          </select>
+          <input type="number" id="cfg-power" value="30" placeholder="Мощность (л.с.)" style="width: 120px; padding: 10px; background: #131a24; border: 1px solid #283548; color: #fff; border-radius: 4px;">
+          <button class="btn" onclick="runDualBOM()">Собрать образ и сличить</button>
+        </div>
+
+        <div id="cfg-result-box" style="margin-top: 16px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: PASSPORTS -->
+    <div id="tab-passports" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          <span>Реестр Catena-X цифровых паспортов</span>
+          <button class="btn" onclick="loadPassports()">Обновить</button>
+        </div>
+        <div id="passports-table-box">Загрузка паспортов...</div>
+      </div>
+    </div>
+
+    <!-- TAB 3: OFACT -->
+    <div id="tab-ofact" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          <span>Планировщик сборки техники GVCS (OFacT)</span>
+          <button class="btn" onclick="runOFacT()">Сформировать план сборки LifeTrac V1</button>
+        </div>
+        <div style="font-size: 0.85rem; color: var(--muted);">
+          Формула ранжирования узлов: <code>Score = C% / (D_km + T_reman + 1) * Trust</code>
+        </div>
+        <div id="ofact-result-box" style="margin-top: 10px;">Нажмите кнопку для расчёта сборки по текущему складу.</div>
+      </div>
+    </div>
+
+    <!-- TAB 4: COOP -->
+    <div id="tab-coop" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          <span>Участники кооперации, Timebank и баланс LETS</span>
+          <button class="btn" onclick="loadCoop()">Сверить балансы</button>
+        </div>
+        <div id="coop-table-box">Загрузка...</div>
+      </div>
+    </div>
+
+    <!-- TAB 5: ODK -->
+    <div id="tab-odk" class="tab-content">
+      <div class="card">
+        <div class="card-title">Полевой сбор через ODK Collect (OpenRosa)</div>
+        <p style="font-size: 0.9rem; color: var(--muted);">
+          Мобильные сборщики заполняют анкеты офлайн в полях и дворах, фиксируя GPS и фото узлов.
+        </p>
+        <div style="display: flex; gap: 12px; margin-top: 10px;">
+          <a class="btn btn-outline" href="/matryoshka4/odk/forms/intake.xlsx" download>Скачать форму приёма (XLSForm)</a>
+          <a class="btn btn-outline" href="/matryoshka4/odk/forms/handover.xlsx" download>Скачать акт сдачи (XLSForm)</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: ROBOFACTORY -->
+    <div id="tab-robofactory" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          <span>Автономный роботизированный сборочный завод «МАТРЁШКА-РОБОТ»</span>
+          <a class="btn" href="http://localhost:8002/" target="_blank">Открыть полноэкранный пульт :8002</a>
+        </div>
+        <p style="font-size: 0.9rem; color: var(--muted);">
+          Lights-Out производство на базе мирового опыта (Sany Heavy Industry, Xiaomi Dark Factory, Fanuc, Tesla Unboxed, SAIC Maxus).
+          Логический вывод Datalog в 3 базах CozoDB: сличение узлов со склада, маршрутизация AGV и предиктивный RUL.
+        </p>
+        <div style="border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 600px; margin-top: 10px;">
+          <iframe src="http://localhost:8002/" style="width: 100%; height: 100%; border: none;"></iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: SYNC -->
+    <div id="tab-sync" class="tab-content">
+      <div class="card">
+        <div class="card-title">Федерация узлов и офлайн USB-синхронизация</div>
+        <p style="font-size: 0.9rem; color: var(--muted);">
+          Каждая операция подписывается Ed25519 и снабжается Lamport-часами. Обмен между двумя цехами идёт либо по локальной сети, либо через USB-флешку архивом с SHA-256 контролем.
+        </p>
+        <div style="margin-top: 12px;">
+          <a class="btn" href="http://127.0.0.1:3300/api/v1/usb/export" download>Экспортировать op-log на флешку (ZIP)</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function switchTab(id) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('tab-' + id).classList.add('active');
+      if (id === 'passports') loadPassports();
+      if (id === 'coop') loadCoop();
+      if (id === 'overview') loadDeficit();
+    }
+
+    async function loadDeficit() {
+      try {
+        const res = await fetch('http://127.0.0.1:3300/api/v1/ofact/deficit');
+        const data = await res.json();
+        let html = '<table><thead><tr><th>Слот сборки</th><th>Категория</th><th>На складе</th><th>Требуется</th><th>Статус</th></tr></thead><tbody>';
+        data.deficit_report.forEach(r => {
+          html += `<tr>
+            <td><b>${r.slot_id}</b></td>
+            <td>${r.category}</td>
+            <td>${r.available}</td>
+            <td>${r.needed}</td>
+            <td>${r.is_deficit ? '<span class="badge" style="background:#ef4444; color:#fff;">ДЕФИЦИТ</span>' : '<span class="badge badge-reman">ЗАКРЫТ</span>'}</td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('deficit-table-box').innerHTML = html;
+      } catch (e) {
+        document.getElementById('deficit-table-box').innerText = 'Ошибка загрузки дефицита: ' + e;
+      }
+    }
+
+    async function loadPassports() {
+      try {
+        const res = await fetch('http://127.0.0.1:3300/api/v1/passports');
+        const data = await res.json();
+        document.getElementById('stat-passports').innerText = data.count;
+        let html = '<table><thead><tr><th>Catena-ID</th><th>Наименование</th><th>Категория</th><th>Состояние</th><th>Плечо</th><th>Reman</th><th>Бирка</th></tr></thead><tbody>';
+        data.items.forEach(p => {
+          html += `<tr>
+            <td><code>${p.catena_id}</code></td>
+            <td><b>${p.name}</b></td>
+            <td>${p.category}</td>
+            <td><span class="badge badge-reman">${p.condition} (${p.condition_percent}%)</span></td>
+            <td>${p.distance_km} км (${p.location})</td>
+            <td>${p.reman_time_hours} ч</td>
+            <td><a class="btn btn-outline" style="padding:2px 8px; font-size:0.75rem;" href="http://127.0.0.1:3300/api/v1/print/qr/${p.id}" target="_blank">Печать QR</a></td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('passports-table-box').innerHTML = html;
+      } catch (e) {
+        document.getElementById('passports-table-box').innerText = 'Ошибка загрузки паспортов: ' + e;
+      }
+    }
+
+    async function runOFacT() {
+      try {
+        const res = await fetch('http://127.0.0.1:3300/api/v1/ofact/plan?model=GVCS-LIFETRAC-V1', { method: 'POST' });
+        const plan = await res.json();
+        let html = `<div style="background:#131a24; padding:12px; border-radius:6px; border:1px solid #283548;">
+          <p><b>ПЛАН:</b> ${plan.plan_id} | <b>ОЦЕНКА OFacT:</b> ${plan.total_score} | <b>ТРУДОЕМКОСТЬ REMAN:</b> ${plan.total_reman_hours} ч</p>
+          <p><b>ДЕФИЦИТНЫЕ СЛОТЫ:</b> ${plan.deficit_slots.join(', ') || 'нет'}</p>
+          <p style="margin-top:8px;"><a class="btn btn-outline" href="http://127.0.0.1:3300/api/v1/print/waybill/${plan.plan_id}" target="_blank">Открыть путевой лист сборки A4</a></p>
+        </div>`;
+        document.getElementById('ofact-result-box').innerHTML = html;
+      } catch (e) {
+        document.getElementById('ofact-result-box').innerText = 'Ошибка расчёта OFacT: ' + e;
+      }
+    }
+
+    async function loadCoop() {
+      try {
+        const res = await fetch('http://127.0.0.1:3300/api/v1/coop/balances');
+        const data = await res.json();
+        document.getElementById('stat-repair').innerText = data.repair_fund_h + ' ч';
+        document.getElementById('lets-status').innerText = data.is_zero_sum ? 'СУММА = 0 (ОК)' : 'ОШИБКА';
+        let html = '<table><thead><tr><th>Участник</th><th>Узел</th><th>LETS Баланс</th><th>Timebank (часы)</th><th>Карма</th><th>Паи</th></tr></thead><tbody>';
+        data.members.forEach(m => {
+          html += `<tr>
+            <td><b>${m.name}</b> (<code>${m.member_id}</code>)</td>
+            <td>${m.node_id}</td>
+            <td style="color:${m.lets_balance >= 0 ? '#22c55e' : '#f59e0b'}; font-weight:600;">${m.lets_balance > 0 ? '+' : ''}${m.lets_balance}</td>
+            <td>${m.timebank_hours} ч</td>
+            <td>${m.karma_points}</td>
+            <td>${m.shares_count}</td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('coop-table-box').innerHTML = html;
+      } catch (e) {
+        document.getElementById('coop-table-box').innerText = 'Ошибка загрузки кооперации: ' + e;
+      }
+    }
+
+    async function runDualBOM() {
+      const text = encodeURIComponent(document.getElementById('cfg-text').value);
+      const role = encodeURIComponent(document.getElementById('cfg-role').value);
+      const power = encodeURIComponent(document.getElementById('cfg-power').value);
+      document.getElementById('cfg-result-box').innerHTML = 'Синтез эталонного образа и сканирование склада...';
+
+      try {
+        const res = await fetch(`http://127.0.0.1:3300/api/v1/configurator/build?text=${text}&role=${role}&power=${power}`);
+        const plan = await res.json();
+
+        let html = `
+          <div style="background:#0f1622; padding:16px; border-radius:6px; border:1px solid #283548; margin-bottom:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <span class="badge" style="background:#0284c7; color:#fff;">МОДЕЛЬ: ${plan.machine_model}</span>
+                <span style="margin-left:12px; font-size:0.9rem; color:#e2e8f0;">Готовность к сборке сегодня: <b style="color:#22c55e;">${plan.ready_percentage}%</b></span>
+              </div>
+              <a class="btn btn-outline" style="font-size:0.8rem;" href="/guide" target="_blank">Интерактивная техкарта сборки &rarr;</a>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Сборочный слот</th>
+                <th>1. Эталонный образ (Ideal BOM)</th>
+                <th>2. Фактическое наличие (Stock BOM)</th>
+                <th>Статус стыковки</th>
+                <th>Компенсация / Действие</th>
+              </tr>
+            </thead>
+            <tbody>`;
+
+        plan.items.forEach(it => {
+          let badge = '';
+          let adapterBtns = '';
+          if (it.match_status === 'PERFECT') {
+            badge = '<span class="badge badge-reman">ИДЕАЛЬНО</span>';
+          } else if (it.match_status === 'ADAPTER_NEEDED') {
+            badge = '<span class="badge badge-used">НУЖЕН АДАПТЕР</span>';
+            adapterBtns = `<div style="margin-top:6px; display:flex; gap:6px;">
+              <a class="btn btn-outline" style="padding:2px 6px; font-size:0.75rem;" href="/api/v1/adapters/cad?engine=LIFAN_2V78_CRANK&pump=GOST_NSH_32" target="_blank">Чертёж SVG</a>
+              <a class="btn" style="padding:2px 6px; font-size:0.75rem;" href="/api/v1/adapters/cad?engine=LIFAN_2V78_CRANK&pump=GOST_NSH_32&format=dxf" download>DXF для плазмы</a>
+            </div>`;
+          } else {
+            badge = '<span class="badge" style="background:#ef4444; color:#fff;">ДЕФИЦИТ</span>';
+          }
+
+          html += `<tr>
+            <td><b>${it.slot_name}</b><br><small style="color:var(--muted);">${it.category}</small></td>
+            <td><b>${it.ideal_part_name}</b><br><small style="color:var(--muted);">${it.ideal_spec}</small></td>
+            <td>${it.stock_part_name ? `<b>${it.stock_part_name}</b><br><small style="color:var(--muted);">${it.stock_location} | ${it.stock_condition} (${it.stock_wear_percent}%)</small>` : '<i style="color:#ef4444;">Отсутствует</i>'}</td>
+            <td>${badge}</td>
+            <td>${it.adapter_required ? `<span style="color:#38bdf8;">${it.adapter_required}</span>` : ''}${adapterBtns}<small style="color:var(--muted);">${it.compromise_notes}</small></td>
+          </tr>`;
+        });
+
+        html += `</tbody></table>
+          <div style="margin-top:16px; background:#131a24; padding:14px; border-radius:6px; border:1px solid #283548;">
+            <b style="color:#38bdf8;">Технологический маршрут сборки (Routing Operations):</b>
+            <ol style="margin-top:8px; padding-left:20px; font-size:0.85rem; color:#cbd5e1;">
+              ${plan.assembly_routing.map(r => `<li style="padding:2px 0;">${r}</li>`).join('')}
+            </ol>
+          </div>`;
+
+        document.getElementById('cfg-result-box').innerHTML = html;
+      } catch (e) {
+        document.getElementById('cfg-result-box').innerText = 'Ошибка сборки Dual-BOM: ' + e;
+      }
+    }
+
+    // Первичный запуск
+    loadDeficit();
+    loadCoop();
+  </script>
+</body>
+</html>

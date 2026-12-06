@@ -63,6 +63,8 @@
     </div>
     <div class="status-bar">
       <div class="status-pill"><div class="dot" id="dot-tb"></div> tb-core :3300</div>
+      <div class="status-pill"><div class="dot" id="dot-robo"></div> Робо-Завод CozoDB :8002</div>
+      <div class="status-pill"><div class="dot" id="dot-inv"></div> InvenTree :8001</div>
       <div class="status-pill"><div class="dot" id="dot-hub"></div> хаб :8200</div>
       <div class="status-pill"><div class="dot warn" id="dot-lets"></div> LETS: <span id="lets-status">проверка...</span></div>
     </div>
@@ -70,6 +72,7 @@
 
   <nav>
     <button class="tab-btn active" onclick="switchTab('overview')">ОБЗОР И ПУЛЬС</button>
+    <button class="tab-btn" onclick="switchTab('robofactory')">РОБО-ЗАВОД (COZODB :8002)</button>
     <button class="tab-btn" onclick="switchTab('configurator')">КОНФИГУРАТОР (DUAL-BOM)</button>
     <button class="tab-btn" onclick="switchTab('passports')">ПАСПОРТА CATENA-X</button>
     <button class="tab-btn" onclick="switchTab('ofact')">СБОРКА OFacT</button>
@@ -179,6 +182,23 @@
         <div style="display: flex; gap: 12px; margin-top: 10px;">
           <a class="btn btn-outline" href="/matryoshka4/odk/forms/intake.xlsx" download>Скачать форму приёма (XLSForm)</a>
           <a class="btn btn-outline" href="/matryoshka4/odk/forms/handover.xlsx" download>Скачать акт сдачи (XLSForm)</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: ROBOFACTORY -->
+    <div id="tab-robofactory" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          <span>Автономный роботизированный сборочный завод «МАТРЁШКА-РОБОТ»</span>
+          <a class="btn" href="http://localhost:8002/" target="_blank">Открыть полноэкранный пульт :8002</a>
+        </div>
+        <p style="font-size: 0.9rem; color: var(--muted);">
+          Lights-Out производство на базе мирового опыта (Sany Heavy Industry, Xiaomi Dark Factory, Fanuc, Tesla Unboxed, SAIC Maxus).
+          Логический вывод Datalog в 3 базах CozoDB: сличение узлов со склада, маршрутизация AGV и предиктивный RUL.
+        </p>
+        <div style="border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 600px; margin-top: 10px;">
+          <iframe src="http://localhost:8002/" style="width: 100%; height: 100%; border: none;"></iframe>
         </div>
       </div>
     </div>

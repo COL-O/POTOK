@@ -26,6 +26,13 @@ if command -v node-red >/dev/null 2>&1; then
     echo $! > "$M4_DATA/nodered.pid"
 fi
 
+# 1c. Запуск Автономного Робо-Завода (CozoDB :8002)
+if [ -f "$M4_ROOT/runtime/scripts/start_robofactory.sh" ]; then
+    echo "Запуск Автономного Робо-Завода на :8002..."
+    nohup "$M4_ROOT/runtime/scripts/start_robofactory.sh" > "$M4_LOGS/robofactory.log" 2>&1 &
+    echo $! > "$M4_DATA/robofactory.pid"
+fi
+
 # 2. Если на машине развернут PostgreSQL ERP (:5438)
 if [ -d "$M4_ROOT/erp/pgdata" ]; then
     echo "Запуск PostgreSQL ERP :$IOTA_PG_PORT..."
