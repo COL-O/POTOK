@@ -4,7 +4,7 @@
 // 2. HTTP API: /api/v4/federation/hello, peers, invite, sync
 // 3. Доверие по Ed25519 подписям и кооперативным инвайт-кодам
 
-package main
+package hub
 
 import (
 	"encoding/json"
