@@ -23,6 +23,7 @@ sys.path.insert(0, str(WORKSPACE_ROOT / "matryoshka4"))
 
 from organism.mycelium import mycelium_forest
 from organism.vernadsky import vernadsky_field
+from organism.ternary_engine import ternary_engine, ternary_net
 
 app = Flask(__name__, static_folder="ui")
 
@@ -335,15 +336,24 @@ def get_vernadsky_field():
     return jsonify(field)
 
 
-@app.route("/api/organism/vernadsky/actuate", methods=["POST"])
-def actuate_vernadsky_field():
-    """Вживление события любой программы (InvenTree, CozoDB, tb-core) в живое поле"""
+@app.route("/api/organism/drakon/ternary-eval", methods=["POST"])
+def evaluate_ternary_drakon():
+    """Оценка технологического контекста сборки по Модернизированному Троичному ДРАКОНу {-1, 0, +1}"""
     req_data = request.get_json(silent=True) or {}
-    prog = req_data.get("program", "MANUAL_STIMULUS")
-    evt = req_data.get("event", "ACTUATION")
-    data = req_data.get("data", {})
-    resp = vernadsky_field.inoculate_program_event(prog, evt, data)
-    return jsonify(resp)
+    res = ternary_engine.execute_shampur(req_data)
+    return jsonify(res)
+
+
+@app.route("/api/organism/drakon/ternary-state")
+def get_ternary_state():
+    """Текущее состояние троичного движка и BitNet b1.58"""
+    return jsonify({
+        "status": "TERNARY_ENGINE_ACTIVE",
+        "trit_encoding": {"POS": "+1 (Шампур / Истина)", "NUL": "0 (Нейтраль / Адаптер)", "NEG": "-1 (Вето / Брак)"},
+        "bitnet_b158_layers": 1,
+        "multiplication_count": 0,
+        "shampur_steps_count": len(ternary_engine.steps)
+    })
 
 
 @app.route("/api/organism/mycelium/status")

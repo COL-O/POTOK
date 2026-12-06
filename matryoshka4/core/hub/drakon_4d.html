@@ -177,17 +177,19 @@
 
   <header>
     <div class="title">
-      <h1>🐉 4D ДРАКОН // УНИВЕРСАЛЬНЫЙ СОСТАВИТЕЛЬ СМЫСЛОВ</h1>
-      <span class="badge">GVCS LifeTrac V1 • Язык Космодромов «Буран» • 4D Проекция</span>
+      <h1>🐉 МОДЕРНИЗИРОВАННЫЙ ТРОИЧНЫЙ ДРАКОН // {-1, 0, +1}</h1>
+      <span class="badge">ЭВМ «Сетунь» Брусенцова • BitNet b1.58 (0 умножений) • 4D Проекция</span>
     </div>
     <div class="controls">
       <div class="time-slider">
         <span>Время $t$:</span>
-        <input type="range" id="t-slider" min="0" max="100" value="30" oninput="updateTimeSlider(this.value)" style="width: 140px;">
+        <input type="range" id="t-slider" min="0" max="100" value="30" oninput="updateTimeSlider(this.value)" style="width: 130px;">
         <span id="t-val" style="color:var(--cyan); font-weight:700;">t = 30%</span>
       </div>
-      <button class="btn btn-emerald" onclick="runLiveAssemblyCycle()">🚀 Запустить сквозную сборку</button>
-      <button class="btn" onclick="toggleAutoRotate()">🔄 Вращение 3D</button>
+      <button class="btn" style="background:#f59e0b; color:#000;" onclick="testTernaryScenario('adapter')">⚡ Трит 0: Адаптер (X=1)</button>
+      <button class="btn" style="background:#ef4444;" onclick="testTernaryScenario('burst')">⛔ Трит -1: Вето (X=2)</button>
+      <button class="btn btn-emerald" onclick="testTernaryScenario('normal')">✓ Трит +1: Шампур (X=0)</button>
+      <button class="btn" onclick="toggleAutoRotate()">🔄 Вращение</button>
     </div>
   </header>
 
@@ -445,14 +447,56 @@
       }
     });
 
-    async function runLiveAssemblyCycle() {
-      let slider = document.getElementById('t-slider');
-      for (let t = 0; t <= 100; t += 2) {
-        slider.value = t;
-        updateTimeSlider(t);
-        await new Promise(r => setTimeout(r, 40));
+    async function testTernaryScenario(mode) {
+      let payload = {
+        condition_percent: 88.0,
+        eng_flange: "SAE_4",
+        pump_flange: "SAE_4",
+        safety_factor: 2.18,
+        pressure_bar: 180.4,
+        leaks_count: 0,
+        timebank_hours: 40.0
+      };
+
+      if (mode === 'adapter') {
+        payload.pump_flange = "GOST_NSH32"; // Трит 0
+      } else if (mode === 'burst') {
+        payload.pressure_bar = 225.0; // Трит -1 (Вето)
       }
-      alert("Сквозной прогон по ДРАКОН-шампуру завершён!\nТрактор LifeTrac V1 собран, испытан на 180 бар и выпущен в артель.");
+
+      try {
+        const res = await fetch('http://localhost:8003/api/organism/drakon/ternary-eval', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const d = await res.json();
+        
+        let report = `=== РЕЗУЛЬТАТ ТРОИЧНОЙ ТРИЛЕММЫ ДРАКОН ===\n`;
+        report += `Статус: ${d.status} (Итоговый Трит: ${d.overall_trit > 0 ? '+1' : d.overall_trit})\n`;
+        report += `Отклонений от Шампура: ${d.shampur_deviations}\n`;
+        report += `Время вычисления (0 умножений): ${d.execution_time_ms} мс\n\n`;
+        d.trace.forEach(t => {
+          report += `[Смещение X=${t.x_offset}] Трит ${t.trit > 0 ? '+1' : t.trit}: ${t.name}\n   -> ${t.action}\n`;
+        });
+        alert(report);
+
+        // Анимируем прогресс
+        let slider = document.getElementById('t-slider');
+        let maxT = (mode === 'burst') ? 60 : 100;
+        for (let t = 0; t <= maxT; t += 3) {
+          slider.value = t;
+          updateTimeSlider(t);
+          await new Promise(r => setTimeout(r, 25));
+        }
+
+      } catch (e) {
+        alert("Ошибка троичной оценки: " + e.message);
+      }
+    }
+
+    async function runLiveAssemblyCycle() {
+      testTernaryScenario('normal');
     }
   </script>
 </body>
