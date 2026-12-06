@@ -24,8 +24,20 @@ sys.path.insert(0, str(WORKSPACE_ROOT / "matryoshka4"))
 from organism.mycelium import mycelium_forest
 from organism.vernadsky import vernadsky_field
 from organism.ternary_engine import ternary_engine, ternary_net
+from organism.drakon4d_runtime import drakon4d_bp
 
 app = Flask(__name__, static_folder="ui")
+app.register_blueprint(drakon4d_bp)
+
+@app.route("/drakon4d/")
+@app.route("/drakon4d/index.html")
+@app.route("/drakon4d/editor.html")
+def serve_drakon4d_editor():
+    ed_path = WORKSPACE_ROOT / "matryoshka4" / "core" / "drakon4d" / "editor.html"
+    if ed_path.exists():
+        with open(ed_path, "r", encoding="utf-8") as f:
+            return f.read(), 200, {"Content-Type": "text/html; charset=utf-8"}
+    return "DRAKON-4D Editor loading...", 200
 
 # -----------------------------------------------------------------------------
 # 1. МАЛЫЕ НЕЙРОСЕТИ ОРГАНИЗМА (ON-DEVICE CPU NEURAL MODELS)

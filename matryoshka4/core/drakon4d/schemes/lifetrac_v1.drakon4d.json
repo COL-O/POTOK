@@ -1,0 +1,100 @@
+{
+  "id": "lifetrac_v1",
+  "title": "Сборка Мини-Трактора GVCS LifeTrac V1",
+  "description": "Сквозной 4D-маршрут изготовления многофункционального трактора: сбор во дворе, паспорта Catena-X, раскрой ezdxf, робо-сборка Unboxed и выпуск в артель",
+  "target_model": "GVCS-LIFETRAC-V1",
+  "dimensions": {
+    "X": "Программы (ODK, tb-core, InvenTree, CozoDB, OpenObserve, CS-Cart)",
+    "Y": "Цех (Двор, Склад, Плазма, Сварка, Агрегатирование, Испытания, Артель)",
+    "Z": "Нейро-Поле (SNN, GoKAN, CfC ODE, Tsetlin, PINN, Hopfield)",
+    "t": "Время Сборки (Шампур ДРАКОН)"
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "name": "ODK: Полевой сбор доноров во дворе",
+      "type": "action",
+      "program": "ODK",
+      "x": -140, "y": -160, "z": -40, "t": 0.08,
+      "desc": "Фиксация GPS, фото шильдика, условий передачи (дар, бартер, пай)"
+    },
+    {
+      "id": 2,
+      "name": "tb-core: Выпуск паспортов Catena-X & AAS",
+      "type": "action",
+      "program": "tb-core",
+      "x": -90, "y": -110, "z": 20, "t": 0.20,
+      "desc": "Цифровой паспорт AAS v3.0, статус REMAN READY, подпись Ed25519"
+    },
+    {
+      "id": 3,
+      "name": "InvenTree: Складской учёт и BOM партий",
+      "type": "action",
+      "program": "InvenTree",
+      "x": -40, "y": -60, "z": 60, "t": 0.32,
+      "desc": "40 000 GoKAN сплайнов рассчитывают взаимозаменяемость партий крепежа"
+    },
+    {
+      "id": 4,
+      "name": "ТРИЛЕММА: Стыковка фланцев ДВС/Насос?",
+      "type": "trilemma",
+      "condition_param": "flange_match",
+      "program": "OFacT",
+      "x": 0, "y": -10, "z": 10, "t": 0.44,
+      "trits": {
+        "+1": {"name": "Direct Fit", "target": 6, "desc": "Прямой монтаж болт-в-болт (Шампур)"},
+        "0": {"name": "Adapter Needed", "target": 5, "desc": "Раскрой переходной плиты ezdxf (X=+1)"},
+        "-1": {"name": "Incompatible", "target": 99, "desc": "Критический дефект, вето останов (X=+2)"}
+      }
+    },
+    {
+      "id": 5,
+      "name": "ezdxf & PINN: ЧПУ-раскрой переходника 12 мм",
+      "type": "pinn_barrier",
+      "program": "ezdxf",
+      "x": 50, "y": -10, "z": -30, "t": 0.52,
+      "desc": "Параметрическая генерация DXF плиты. Запас прочности PINN n=2.18 >= 1.5"
+    },
+    {
+      "id": 6,
+      "name": "CozoDB: Робо-сборка в ячейках Tesla Unboxed",
+      "type": "robot_cell",
+      "program": "CozoDB",
+      "x": 20, "y": 50, "z": 80, "t": 0.65,
+      "desc": "CELL-01 Плазма -> CELL-02 Сварка рамы -> CELL-03 Стыковка Fanuc M-900iB"
+    },
+    {
+      "id": 7,
+      "name": "ТРИЛЕММА: Гидротест 180 бар без утечек?",
+      "type": "trilemma",
+      "condition_param": "hydro_test",
+      "program": "OpenObserve",
+      "x": 80, "y": 110, "z": 30, "t": 0.80,
+      "trits": {
+        "+1": {"name": "180 бар Normal", "target": 8, "desc": "Ноль утечек, SNN 0 спайков (Шампур)"},
+        "0": {"name": "Капельная течь", "target": 6, "desc": "Протяжка фитингов, повтор (X=+1)"},
+        "-1": {"name": "Гидроудар >200 бар", "target": 99, "desc": "ВЕТО Цетлина, сброс аварийного клапана (X=+2)"}
+      }
+    },
+    {
+      "id": 8,
+      "name": "CS-Cart & LETS: Выпуск трактора в артель",
+      "type": "finish",
+      "program": "CS-Cart",
+      "x": 130, "y": 170, "z": -20, "t": 0.95,
+      "desc": "Серийный номер LT1-2026-0042. Списание 40 ч Timebank LETS. Нулевая сумма"
+    }
+  ],
+  "connections": [
+    {"from": 1, "to": 2, "type": "shampur"},
+    {"from": 2, "to": 3, "type": "shampur"},
+    {"from": 3, "to": 4, "type": "shampur"},
+    {"from": 4, "to": 5, "type": "trit_nul", "label": "0: Адаптер"},
+    {"from": 4, "to": 6, "type": "trit_pos", "label": "+1: Прямой"},
+    {"from": 5, "to": 6, "type": "return_to_shampur"},
+    {"from": 6, "to": 7, "type": "shampur"},
+    {"from": 7, "to": 8, "type": "trit_pos", "label": "+1: Сдано"},
+    {"from": 7, "to": 6, "type": "trit_nul", "label": "0: Подтяжка"},
+    {"from": 7, "to": 99, "type": "trit_neg", "label": "-1: Вето"}
+  ]
+}

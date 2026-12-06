@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>4D ДРАКОН // Троичный Пространственно-Временной Редактор Смыслов</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --panel-bg: rgba(15, 23, 42, 0.95);
+      --border: #1e293b;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --purple: #a855f7;
+      --text: #f8fafc;
+      --text-dim: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Верхнее меню */
+    header {
+      background: #090e24;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 100;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: 0.5px;
+    }
+    .badge {
+      font-size: 11px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .scheme-selector {
+      background: #030712;
+      border: 1px solid #334155;
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      outline: none;
+    }
+    .top-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-emerald { background: var(--emerald); color: #022c22; }
+    .btn-amber { background: var(--amber); color: #000; }
+    .btn-outline { background: transparent; border: 1px solid #334155; color: var(--text-dim); }
+    .btn-outline:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    /* Главная рабочая область */
+    .workspace {
+      display: flex;
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Левая панель инструментов (Палитра ДРАКОН-4D) */
+    .toolbox {
+      width: 250px;
+      background: var(--panel-bg);
+      border-right: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 10;
+      backdrop-filter: blur(8px);
+    }
+    .toolbox-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .tool-item {
+      background: #030712;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+    .tool-item:hover {
+      border-color: var(--cyan);
+      background: #0c1a3a;
+    }
+    .tool-icon {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+    }
+
+    /* 3D/4D Canvas Вьюпорт */
+    #viewport-container {
+      flex: 1;
+      height: 100%;
+      position: relative;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Правая панель свойств узла (Inspector) */
+    .inspector {
+      width: 300px;
+      background: var(--panel-bg);
+      border-left: 1px solid var(--border);
+      padding: 14px;
+      z-index: 10;
+      backdrop-filter: blur(8px);
+      overflow-y: auto;
+    }
+    .inspector h2 {
+      font-size: 13px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .form-group {
+      margin-bottom: 10px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+    .form-input {
+      width: 100%;
+      background: #030712;
+      border: 1px solid #334155;
+      color: #fff;
+      padding: 6px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      outline: none;
+    }
+    .form-input:focus { border-color: var(--cyan); }
+
+    /* Нижняя временная шкала (Timeline 4D) */
+    .timeline {
+      background: #090e24;
+      border-top: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 100;
+    }
+    .time-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .time-slider-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .time-slider {
+      flex: 1;
+      cursor: pointer;
+    }
+    .time-badge {
+      font-family: monospace;
+      font-size: 13px;
+      color: var(--cyan);
+      font-weight: 700;
+      min-width: 70px;
+    }
+
+    /* Оверлей 4D координатной сетки */
+    .hud-overlay {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      background: rgba(3, 7, 18, 0.85);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 11px;
+      color: var(--text-dim);
+      pointer-events: none;
+      line-height: 1.5;
+    }
+    .hud-overlay b { color: var(--cyan); }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЕЕ МЕНЮ -->
+  <header>
+    <div class="brand">
+      <h1>🐉 ДРАКОН-4D // РЕДАКТОР СМЫСЛОВ</h1>
+      <span class="badge">Троичный Язык {-1, 0, +1} • 4D Пространство-Время</span>
+      <select class="scheme-selector" id="scheme-select" onchange="loadSelectedScheme(this.value)">
+        <option value="lifetrac_v1">Сборка Мини-Трактора LifeTrac V1</option>
+        <option value="powercube_v1">Силовой Блок PowerCube V1</option>
+      </select>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-outline" onclick="createNewNode()">➕ Добавить узел</button>
+      <button class="btn btn-amber" onclick="saveCurrentScheme()">💾 Сохранить схему</button>
+      <button class="btn btn-emerald" onclick="executeSchemeInHardware()">🚀 Запустить в железе (4D Run)</button>
+      <button class="btn btn-outline" onclick="exportJSON()">📥 Экспорт JSON</button>
+    </div>
+  </header>
+
+  <!-- РАБОЧАЯ ОБЛАСТЬ -->
+  <div class="workspace">
+    <!-- ПАЛИТРА ИНСТРУМЕНТОВ -->
+    <div class="toolbox">
+      <div class="toolbox-title">Канонические Иконы 4D</div>
+      
+      <div class="tool-item" onclick="addNodeOfType('action')">
+        <div class="tool-icon" style="background:var(--cyan);"></div>
+        <span>🟦 Действие (Action)</span>
+      </div>
+
+      <div class="tool-item" onclick="addNodeOfType('trilemma')">
+        <div class="tool-icon" style="background:var(--amber);"></div>
+        <span>🔶 Троичная Трилемма {-1,0,+1}</span>
+      </div>
+
+      <div class="tool-item" onclick="addNodeOfType('pinn_barrier')">
+        <div class="tool-icon" style="background:var(--rose);"></div>
+        <span>🛡️ PINN-Барьер (Закон Гука)</span>
+      </div>
+
+      <div class="tool-item" onclick="addNodeOfType('robot_cell')">
+        <div class="tool-icon" style="background:var(--purple);"></div>
+        <span>🤖 Робо-Ячейка Unboxed</span>
+      </div>
+
+      <div class="tool-item" onclick="addNodeOfType('finish')">
+        <div class="tool-icon" style="background:var(--emerald);"></div>
+        <span>🟩 Выпуск / Конец (LETS)</span>
+      </div>
+
+      <div class="toolbox-title" style="margin-top:10px;">Программы Комплекса</div>
+      <div style="font-size:11px; color:#64748b; line-height:1.6;">
+        • InvenTree ERP (:8001)<br>
+        • tb-core Catena-X (:3300)<br>
+        • CozoDB Unboxed (:8002)<br>
+        • OpenObserve O2 (:5080)<br>
+        • ezdxf CAD раскрой<br>
+        • CS-Cart витрина (:8080)
+      </div>
+
+      <div class="toolbox-title" style="margin-top:10px;">Троичные Триты</div>
+      <div style="font-size:11px; line-height:1.5;">
+        <span style="color:var(--emerald);"><b>+1</b> Шампур (X=0)</span><br>
+        <span style="color:var(--amber);"><b>0</b> Адаптация (X=1)</span><br>
+        <span style="color:var(--rose);"><b>-1</b> Вето (X=2)</span>
+      </div>
+    </div>
+
+    <!-- 4D CANVAS VIEWPORT -->
+    <div id="viewport-container">
+      <canvas id="viewport-4d"></canvas>
+      <div class="hud-overlay">
+        <b>4D Пространство-Время:</b><br>
+        Ось X: Программы комплекса<br>
+        Ось Y: Участки завода (Двор &rarr; Цех &rarr; Поле)<br>
+        Ось Z: Нейро-Поле Вернадского (200k GoKAN)<br>
+        Ось t: Вектор времени сборки (Шампур)
+      </div>
+    </div>
+
+    <!-- ИНСПЕКТОР СВОЙСТВ УЗЛА -->
+    <div class="inspector" id="inspector-panel">
+      <h2>Свойства 4D-Узла</h2>
+      <div id="inspector-content">
+        <p style="font-size:12px; color:var(--text-dim);">Выберите узел на 4D-сцене для редактирования его пространственных координат и логики.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- НИЖНЯЯ ВРЕМЕННАЯ ШКАЛА 4D -->
+  <div class="timeline">
+    <div class="time-ctrl">
+      <button class="btn btn-outline" style="padding:4px 8px;" onclick="stepTime(-0.05)">◀</button>
+      <button class="btn btn-outline" style="padding:4px 8px;" id="btn-play" onclick="togglePlay()">▶ Старт</button>
+      <button class="btn btn-outline" style="padding:4px 8px;" onclick="stepTime(0.05)">▶</button>
+    </div>
+    <div class="time-slider-container">
+      <span style="font-size:12px; color:var(--text-dim);">Время $t$:</span>
+      <input type="range" class="time-slider" id="timeline-slider" min="0" max="100" value="0" oninput="setTime(this.value)">
+      <span class="time-badge" id="time-display">t = 0.00</span>
+    </div>
+    <div style="font-size:12px; color:var(--text-dim);" id="current-op-name">
+      Текущий шаг: Ожидание запуска...
+    </div>
+  </div>
+
+  <script>
+    // ------------------------------------------------------------------------
+    // ДРАКОН-4D: РЕНДЕРЕР ТРЁХМЕРНОГО ПРОСТРАНСТВА И ВРЕМЕНИ
+    // ------------------------------------------------------------------------
+    const canvas = document.getElementById('viewport-4d');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+
+    let cameraAngleY = 0.5;
+    let cameraAngleX = 0.35;
+    let cameraDistance = 450;
+    let currentTimeT = 0.0;
+    let isPlaying = false;
+    let playInterval = null;
+
+    let currentScheme = null;
+    let selectedNodeId = null;
+
+    function resize() {
+      width = canvas.parentElement.clientWidth;
+      height = canvas.parentElement.clientHeight;
+      canvas.width = width;
+      canvas.height = height;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Загрузка схемы по умолчанию
+    async function loadSelectedScheme(schemeId) {
+      try {
+        const res = await fetch(`/api/drakon4d/schemes/${schemeId}`);
+        currentScheme = await res.json();
+        if (currentScheme.nodes && currentScheme.nodes.length > 0) {
+          selectNode(currentScheme.nodes[0].id);
+        }
+      } catch (e) {
+        console.error("Ошибка загрузки схемы:", e);
+      }
+    }
+    loadSelectedScheme('lifetrac_v1');
+
+    function project3Dto2D(x, y, z) {
+      let cosY = Math.cos(cameraAngleY), sinY = Math.sin(cameraAngleY);
+      let x1 = x * cosY - z * sinY;
+      let z1 = z * cosY + x * sinY;
+
+      let cosX = Math.cos(cameraAngleX), sinX = Math.sin(cameraAngleX);
+      let y2 = y * cosX - z1 * sinX;
+      let z2 = z1 * cosX + y * sinX;
+
+      let scale = cameraDistance / (cameraDistance + z2 + 250);
+      return {
+        x: width / 2 + x1 * scale,
+        y: height / 2 + y2 * scale,
+        scale: scale,
+        z: z2
+      };
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, width, height);
+
+      // Сетка 4D-поля (X, Y)
+      ctx.strokeStyle = "rgba(30, 41, 59, 0.4)";
+      ctx.lineWidth = 1;
+      for (let i = -160; i <= 160; i += 40) {
+        let p1 = project3Dto2D(i, 180, -160);
+        let p2 = project3Dto2D(i, 180, 160);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+
+        let p3 = project3Dto2D(-160, 180, i);
+        let p4 = project3Dto2D(160, 180, i);
+        ctx.beginPath();
+        ctx.moveTo(p3.x, p3.y);
+        ctx.lineTo(p4.x, p4.y);
+        ctx.stroke();
+      }
+
+      if (currentScheme && currentScheme.nodes) {
+        const nodes = currentScheme.nodes;
+
+        // Связи шампура
+        ctx.lineWidth = 3;
+        for (let i = 0; i < nodes.length - 1; i++) {
+          let n1 = nodes[i];
+          let n2 = nodes[i + 1];
+          let p1 = project3Dto2D(n1.x, n1.y, n1.z);
+          let p2 = project3Dto2D(n2.x, n2.y, n2.z);
+
+          let reached = currentTimeT >= n2.t;
+          ctx.strokeStyle = reached ? "#10b981" : "rgba(56, 189, 248, 0.4)";
+          if (n2.type === 'trilemma' || n2.type === 'pinn_barrier') {
+            ctx.strokeStyle = reached ? "#f59e0b" : "rgba(245, 158, 11, 0.4)";
+          }
+
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+
+        // Отрисовка узлов
+        nodes.forEach(n => {
+          let p = project3Dto2D(n.x, n.y, n.z);
+          let isSelected = (n.id === selectedNodeId);
+          let reached = (currentTimeT >= n.t);
+
+          let nodeColor = "#38bdf8";
+          if (n.type === 'trilemma') nodeColor = "#f59e0b";
+          if (n.type === 'pinn_barrier') nodeColor = "#f43f5e";
+          if (n.type === 'robot_cell') nodeColor = "#a855f7";
+          if (n.type === 'finish') nodeColor = "#10b981";
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, (isSelected ? 11 : 8) * p.scale, 0, Math.PI * 2);
+          ctx.fillStyle = reached ? nodeColor : "#334155";
+          ctx.fill();
+          ctx.strokeStyle = isSelected ? "#fff" : "rgba(255,255,255,0.7)";
+          ctx.lineWidth = isSelected ? 2.5 : 1.5;
+          ctx.stroke();
+
+          // Подпись
+          ctx.font = `${Math.round(11 * p.scale)}px sans-serif`;
+          ctx.fillStyle = reached ? "#fff" : "#94a3b8";
+          ctx.fillText(n.name, p.x + 12 * p.scale, p.y + 4 * p.scale);
+        });
+
+        // 4D Квант времени
+        let activeIndex = 0;
+        for (let i = 0; i < nodes.length; i++) {
+          if (currentTimeT >= nodes[i].t) activeIndex = i;
+        }
+        let activeNode = nodes[activeIndex];
+        if (activeNode) {
+          let ap = project3Dto2D(activeNode.x, activeNode.y, activeNode.z);
+          let r = (14 + Math.sin(Date.now() / 120) * 5) * ap.scale;
+          ctx.beginPath();
+          ctx.arc(ap.x, ap.y, r, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.8)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          document.getElementById('current-op-name').innerText = `Текущий шаг: [t=${activeNode.t.toFixed(2)}] ${activeNode.name}`;
+        }
+      }
+
+      requestAnimationFrame(render);
+    }
+    render();
+
+    // Мышь: Вращение сцены
+    let isDragging = false, lastX, lastY;
+    canvas.addEventListener('mousedown', e => {
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      checkNodeClick(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+    canvas.addEventListener('mousemove', e => {
+      if (isDragging) {
+        let dx = e.clientX - lastX;
+        let dy = e.clientY - lastY;
+        cameraAngleY += dx * 0.008;
+        cameraAngleX += dy * 0.008;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      }
+    });
+
+    // Зум колесиком
+    canvas.addEventListener('wheel', e => {
+      cameraDistance = Math.max(200, Math.min(900, cameraDistance + e.deltaY * 0.5));
+    });
+
+    function checkNodeClick(cx, cy) {
+      if (!currentScheme || !currentScheme.nodes) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = cx - rect.left;
+      const y = cy - rect.top;
+
+      for (let n of currentScheme.nodes) {
+        let p = project3Dto2D(n.x, n.y, n.z);
+        let dist = Math.hypot(p.x - x, p.y - y);
+        if (dist <= 15 * p.scale) {
+          selectNode(n.id);
+          return;
+        }
+      }
+    }
+
+    function selectNode(id) {
+      selectedNodeId = id;
+      const node = currentScheme.nodes.find(n => n.id === id);
+      if (!node) return;
+
+      const panel = document.getElementById('inspector-content');
+      panel.innerHTML = `
+        <div class="form-group">
+          <label>ID узла:</label>
+          <input class="form-input" type="text" value="${node.id}" disabled>
+        </div>
+        <div class="form-group">
+          <label>Название операции:</label>
+          <input class="form-input" id="inp-name" type="text" value="${node.name}" onchange="updateNodeProperty('name', this.value)">
+        </div>
+        <div class="form-group">
+          <label>Тип иконы:</label>
+          <select class="form-input" id="inp-type" onchange="updateNodeProperty('type', this.value)">
+            <option value="action" ${node.type==='action'?'selected':''}>Действие (Action)</option>
+            <option value="trilemma" ${node.type==='trilemma'?'selected':''}>Троичная Трилемма {-1,0,+1}</option>
+            <option value="pinn_barrier" ${node.type==='pinn_barrier'?'selected':''}>PINN-Барьер (Гук/Навье)</option>
+            <option value="robot_cell" ${node.type==='robot_cell'?'selected':''}>Робо-Ячейка Unboxed</option>
+            <option value="finish" ${node.type==='finish'?'selected':''}>Выпуск / Конец</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Программа:</label>
+          <input class="form-input" id="inp-program" type="text" value="${node.program||'CORE'}" onchange="updateNodeProperty('program', this.value)">
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <div class="form-group">
+            <label>X (Программа):</label>
+            <input class="form-input" type="number" value="${node.x}" onchange="updateNodeProperty('x', parseFloat(this.value))">
+          </div>
+          <div class="form-group">
+            <label>Y (Цех):</label>
+            <input class="form-input" type="number" value="${node.y}" onchange="updateNodeProperty('y', parseFloat(this.value))">
+          </div>
+          <div class="form-group">
+            <label>Z (Нейро-Поле):</label>
+            <input class="form-input" type="number" value="${node.z}" onchange="updateNodeProperty('z', parseFloat(this.value))">
+          </div>
+          <div class="form-group">
+            <label>t (Время сборки):</label>
+            <input class="form-input" type="number" step="0.01" min="0" max="1" value="${node.t}" onchange="updateNodeProperty('t', parseFloat(this.value))">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Описание и регламент:</label>
+          <textarea class="form-input" rows="3" onchange="updateNodeProperty('desc', this.value)">${node.desc||''}</textarea>
+        </div>
+        <button class="btn btn-outline" style="width:100%; color:#f43f5e; border-color:#f43f5e; margin-top:10px;" onclick="deleteSelectedNode()">🗑️ Удалить узел</button>
+      `;
+    }
+
+    function updateNodeProperty(prop, value) {
+      if (!currentScheme || !selectedNodeId) return;
+      const node = currentScheme.nodes.find(n => n.id === selectedNodeId);
+      if (node) {
+        node[prop] = value;
+      }
+    }
+
+    function deleteSelectedNode() {
+      if (!currentScheme || !selectedNodeId) return;
+      currentScheme.nodes = currentScheme.nodes.filter(n => n.id !== selectedNodeId);
+      selectedNodeId = null;
+      document.getElementById('inspector-content').innerHTML = `<p style="font-size:12px; color:var(--text-dim);">Узел удалён. Выберите другой узел.</p>`;
+    }
+
+    function createNewNode() {
+      if (!currentScheme) return;
+      let newId = Date.now() % 10000;
+      let newNode = {
+        id: newId,
+        name: `Новая 4D операция #${newId}`,
+        type: "action",
+        program: "InvenTree",
+        x: 0, y: 0, z: 0, t: 0.5,
+        desc: "Описание новой технологической операции"
+      };
+      currentScheme.nodes.push(newNode);
+      selectNode(newId);
+    }
+
+    function addNodeOfType(type) {
+      if (!currentScheme) return;
+      let newId = Date.now() % 10000;
+      let newNode = {
+        id: newId,
+        name: `Узел [${type}] #${newId}`,
+        type: type,
+        program: (type === 'robot_cell') ? 'CozoDB' : (type === 'pinn_barrier') ? 'ezdxf' : 'tb-core',
+        x: Math.floor(Math.random() * 80 - 40),
+        y: Math.floor(Math.random() * 80 - 40),
+        z: Math.floor(Math.random() * 60 - 30),
+        t: Math.min(1.0, currentTimeT + 0.1),
+        desc: "Новый оператор ДРАКОН-4D"
+      };
+      currentScheme.nodes.push(newNode);
+      selectNode(newId);
+    }
+
+    // Временная шкала
+    function setTime(val) {
+      currentTimeT = parseFloat(val) / 100.0;
+      document.getElementById('time-display').innerText = `t = ${currentTimeT.toFixed(2)}`;
+    }
+
+    function stepTime(delta) {
+      let nextT = Math.max(0.0, Math.min(1.0, currentTimeT + delta));
+      document.getElementById('timeline-slider').value = nextT * 100;
+      setTime(nextT * 100);
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      document.getElementById('btn-play').innerText = isPlaying ? "⏸ Пауза" : "▶ Старт";
+      if (isPlaying) {
+        playInterval = setInterval(() => {
+          if (currentTimeT >= 1.0) {
+            currentTimeT = 0.0;
+          } else {
+            stepTime(0.01);
+          }
+        }, 50);
+      } else {
+        clearInterval(playInterval);
+      }
+    }
+
+    // Сохранение и Запуск в железе
+    async function saveCurrentScheme() {
+      if (!currentScheme) return;
+      try {
+        const res = await fetch(`/api/drakon4d/schemes/${currentScheme.id}`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(currentScheme)
+        });
+        const d = await res.json();
+        alert(`4D-схема [${currentScheme.title}] успешно сохранена в репозитории проекта!`);
+      } catch (e) {
+        alert("Ошибка сохранения: " + e.message);
+      }
+    }
+
+    async function executeSchemeInHardware() {
+      if (!currentScheme) return;
+      try {
+        const res = await fetch(`/api/drakon4d/execute/${currentScheme.id}`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({flange_match: "direct", hydro_test: "normal"})
+        });
+        const d = await res.json();
+        
+        let msg = `=== РЕЗУЛЬТАТ 4D ИСПОЛНЕНИЯ В ЖЕЛЕЗЕ ===\n`;
+        msg += `Схема: ${d.scheme_id}\n`;
+        msg += `Статус Шампура: ${d.shampur_status} (Трит: ${d.overall_trit > 0 ? '+1' : d.overall_trit})\n`;
+        msg += `Время сквозного прогона: ${d.execution_time_ms} мс (0 умножений)\n\n`;
+        d.trace.forEach(tr => {
+          msg += `[t=${tr.t_coordinate}] Трит ${tr.trit > 0 ? '+1' : tr.trit}: ${tr.name} (${tr.program})\n`;
+        });
+        alert(msg);
+
+        // Плавный прогон времени
+        currentTimeT = 0.0;
+        togglePlay();
+      } catch (e) {
+        alert("Ошибка исполнения: " + e.message);
+      }
+    }
+
+    function exportJSON() {
+      if (!currentScheme) return;
+      const str = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(currentScheme, null, 2));
+      const a = document.createElement('a');
+      a.setAttribute("href", str);
+      a.setAttribute("download", `${currentScheme.id}.drakon4d.json`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+  </script>
+</body>
+</html>
