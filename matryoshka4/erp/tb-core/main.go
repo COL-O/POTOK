@@ -1,0 +1,245 @@
+package main
+
+import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"time"
+)
+
+func NewAppState() *AppState {
+	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		log.Fatalf("Failed to generate Ed25519 keypair: %v", err)
+	}
+
+	nodeID := "node-v4-master"
+	pubHex := hex.EncodeToString(pub)
+
+	app := &AppState{
+		Node: NodeIdentity{
+			NodeID:     nodeID,
+			Name:       "Узел Варанаси // Сборочный цех",
+			Role:       "цех",
+			PublicKey:  pubHex,
+			PrivateKey: priv,
+			TrustLevel: "MASTER",
+		},
+		LamportClock: 0,
+		Passports:    make(map[string]CatenaPartPassport),
+		Members:      make(map[string]*MemberAccount),
+		LETSTxLog:    make([]LETSTransaction, 0),
+		Reservations: make(map[string]TractorReservation),
+		RepairFundH:  0.0,
+		Plans:        make(map[string]AssemblyPlan),
+		OpLog:        make([]OpLogEntry, 0),
+		Peers:        make(map[string]NodeIdentity),
+	}
+
+	// Инициализация демонстрационных соратников и узлов для проверки
+	app.seedInitialData()
+	return app
+}
+
+func (app *AppState) seedInitialData() {
+	// 1. Участники кооператива: сумма LETS = 0 (+150 - 150 = 0)
+	app.Members["master_ivan"] = &MemberAccount{
+		MemberID:    "master_ivan",
+		Name:        "Иван Мастер",
+		NodeID:      app.Node.NodeID,
+		LETSBalance: 150.0,
+		TimebankH:   24.0,
+		KarmaPoints: 35.0,
+		SharesCount: 2,
+	}
+	app.Members["donor_petr"] = &MemberAccount{
+		MemberID:    "donor_petr",
+		Name:        "Пётр Двор",
+		NodeID:      "node-v4-dvor",
+		LETSBalance: -150.0,
+		TimebankH:   10.0,
+		KarmaPoints: 50.0,
+		SharesCount: 1,
+	}
+
+	// 2. Базовые паспорта узлов
+	now := time.Now().UTC()
+	eng := CatenaPartPassport{
+		ID:               "pass-eng-01",
+		CatenaID:         "CX-ENG-490DK",
+		Name:             "Дизель Lifan 2V78F (30 л.с.)",
+		Category:         "engine",
+		Condition:        ConditionUsed,
+		RemanStatus:      RemanReady,
+		ConditionPercent: 88.0,
+		RemanTimeHours:   2.5,
+		DistanceKm:       5.0,
+		Location:         "Двор-1",
+		TransferTerms:    "дар",
+		Interfaces: map[string]string{
+			"power_hp": "30",
+			"flange":   "SAE_4",
+		},
+		OwnerNodeID: app.Node.NodeID,
+		CreatedAt:   now,
+		UpdatedAt:   now,
+	}
+	app.Passports[eng.ID] = eng
+
+	pump := CatenaPartPassport{
+		ID:               "pass-hyd-01",
+		CatenaID:         "CX-PUMP-NSH32",
+		Name:             "Насос шестерённый НШ-32",
+		Category:         "hydraulics",
+		Condition:        ConditionReman,
+		RemanStatus:      RemanReady,
+		ConditionPercent: 92.0,
+		RemanTimeHours:   1.0,
+		DistanceKm:       2.0,
+		Location:         "Цех-Главный",
+		TransferTerms:    "пай",
+		Interfaces: map[string]string{
+			"pressure_bar": "200",
+			"shaft":        "spline_13T",
+		},
+		OwnerNodeID: app.Node.NodeID,
+		CreatedAt:   now,
+		UpdatedAt:   now,
+	}
+	app.Passports[pump.ID] = pump
+
+	chassis := CatenaPartPassport{
+		ID:               "pass-chs-01",
+		CatenaID:         "CX-CHS-LT1",
+		Name:             "Рама несущая LifeTrac V1",
+		Category:         "chassis",
+		Condition:        ConditionUsed,
+		RemanStatus:      RemanReady,
+		ConditionPercent: 85.0,
+		RemanTimeHours:   3.0,
+		DistanceKm:       0.5,
+		Location:         "Цех-Главный",
+		TransferTerms:    "бартер",
+		Interfaces:       map[string]string{},
+		OwnerNodeID:      app.Node.NodeID,
+		CreatedAt:        now,
+		UpdatedAt:        now,
+	}
+	app.Passports[chassis.ID] = chassis
+}
+
+func main() {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "3300"
+	}
+
+	app := NewAppState()
+	mux := http.NewServeMux()
+
+	// 1. Здоровье и статус
+	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"status":"healthy","service":"tb-core","matryoshka_version":"4.0"}`))
+	})
+	mux.HandleFunc("/ui", func(w http.ResponseWriter, r *http.Request) {
+		paths := []string{"matryoshka4/core/hub/hub.html", "../../core/hub/hub.html", "core/hub/hub.html"}
+		for _, p := range paths {
+			if _, err := os.Stat(p); err == nil {
+				http.ServeFile(w, r, p)
+				return
+			}
+		}
+		http.Error(w, "hub.html not found", http.StatusNotFound)
+	})
+	mux.HandleFunc("/ui/", func(w http.ResponseWriter, r *http.Request) {
+		paths := []string{"matryoshka4/core/hub/hub.html", "../../core/hub/hub.html", "core/hub/hub.html"}
+		for _, p := range paths {
+			if _, err := os.Stat(p); err == nil {
+				http.ServeFile(w, r, p)
+				return
+			}
+		}
+		http.Error(w, "hub.html not found", http.StatusNotFound)
+	})
+	mux.HandleFunc("/api/v1/status", func(w http.ResponseWriter, r *http.Request) {
+		app.mu.RLock()
+		defer app.mu.RUnlock()
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"service":       "tb-core",
+			"node":          app.Node,
+			"lamport":       app.LamportClock,
+			"passports":     len(app.Passports),
+			"members":       len(app.Members),
+			"plans":         len(app.Plans),
+			"op_log_len":    len(app.OpLog),
+			"repair_fund_h": app.RepairFundH,
+		})
+	})
+
+	// 2. Паспорта Catena-X
+	mux.HandleFunc("/api/v1/passports", app.HandlePassportsListCreate)
+	mux.HandleFunc("/api/v1/passports/", app.HandlePassportByID)
+
+	// 3. OFacT планировщик и дефицит
+	mux.HandleFunc("/api/v1/ofact/plan", app.HandleOFacTPlan)
+	mux.HandleFunc("/api/v1/ofact/deficit", app.HandleDeficitList)
+
+	// 4. Кооперация (Timebank, LETS, бронь)
+	mux.HandleFunc("/api/v1/coop/balances", app.HandleCoopBalances)
+	mux.HandleFunc("/api/v1/coop/transfer", app.HandleCoopTransfer)
+	mux.HandleFunc("/api/v1/coop/work", app.HandleCoopWorkLog)
+	mux.HandleFunc("/api/v1/coop/book-tractor", app.HandleTractorBooking)
+
+	// 5. ODK полевой сбор
+	mux.HandleFunc("/api/v1/odk/formList", app.HandleODKFormList)
+	mux.HandleFunc("/api/v1/odk/submission", app.HandleODKSubmission)
+
+	// 6. Печать QR и путевых листов
+	mux.HandleFunc("/api/v1/print/qr/", app.HandlePrintQR)
+	mux.HandleFunc("/api/v1/print/waybill/", app.HandlePrintWaybill)
+
+	// 7. Федерация и USB-синк
+	mux.HandleFunc("/api/v4/federation/hello", app.HandleFederationHello)
+	mux.HandleFunc("/api/v4/federation/sync", app.HandleFederationSync)
+	mux.HandleFunc("/api/v1/usb/export", app.HandleUSBExport)
+	mux.HandleFunc("/api/v1/usb/import", app.HandleUSBImport)
+
+	// 8. Вебхук для CS-Cart (бронь узлов при заказе сборки)
+	mux.HandleFunc("/api/v1/cscart-assembly", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			OrderID int    `json:"order_id"`
+			Model   string `json:"model"`
+			Buyer   string `json:"buyer"`
+		}
+		json.NewDecoder(r.Body).Decode(&req)
+		plan := app.PlanAssemblyOFacT(req.Model)
+
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"order_id":    req.OrderID,
+			"status":      "allocated",
+			"plan_id":     plan.PlanID,
+			"ofact_score": plan.TotalScore,
+			"deficit":     plan.DeficitSlots,
+		})
+	})
+
+	server := &http.Server{
+		Addr:         "0.0.0.0:" + port,
+		Handler:      mux,
+		ReadTimeout:  15 * time.Second,
+		WriteTimeout: 15 * time.Second,
+	}
+
+	fmt.Printf("[tb-core] Сервис Матрёшка-4.0 слушает на 0.0.0.0:%s\n", port)
+	if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		log.Fatalf("Server failed: %v", err)
+	}
+}

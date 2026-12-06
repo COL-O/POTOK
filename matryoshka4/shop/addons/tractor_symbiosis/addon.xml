@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<addon scheme="2.0">
+    <id>tractor_symbiosis</id>
+    <version>4.0.0</version>
+    <priority>1000</priority>
+    <status>active</status>
+    <default_language>ru</default_language>
+    <authors>
+        <author>
+            <name>POTOK // Матрёшка-4.0</name>
+            <email>circle@potok.local</email>
+        </author>
+    </authors>
+    <supplier>POTOK Open Remanufacturing</supplier>
+    <settings>
+        <sections>
+            <section id="general">
+                <items>
+                    <item id="tb_core_url">
+                        <name>URL сервиса tb-core</name>
+                        <type>input</type>
+                        <default_value>http://127.0.0.1:3300</default_value>
+                    </item>
+                </items>
+            </section>
+        </sections>
+    </settings>
+</addon>
