@@ -70,6 +70,7 @@
 
   <nav>
     <button class="tab-btn active" onclick="switchTab('overview')">ОБЗОР И ПУЛЬС</button>
+    <button class="tab-btn" onclick="switchTab('configurator')">КОНФИГУРАТОР (DUAL-BOM)</button>
     <button class="tab-btn" onclick="switchTab('passports')">ПАСПОРТА CATENA-X</button>
     <button class="tab-btn" onclick="switchTab('ofact')">СБОРКА OFacT</button>
     <button class="tab-btn" onclick="switchTab('coop')">КООПЕРАЦИЯ & LETS</button>
@@ -104,6 +105,31 @@
           <button class="btn btn-outline" onclick="loadDeficit()">Обновить дефицит</button>
         </div>
         <div id="deficit-table-box">Загрузка дефицита...</div>
+      </div>
+    </div>
+
+    <!-- TAB: CONFIGURATOR (DUAL-BOM) -->
+    <div id="tab-configurator" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          <span>Интерактивный конфигуратор техники по образу объекта (Dual-BOM)</span>
+          <a class="btn btn-outline" href="/guide" target="_blank">Открыть техкарту сборки</a>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--muted);">
+          Сформулируйте свои пожелания к машине (текстом или параметрами). Система построит <b>Эталонный образ (Ideal BOM)</b>, сличит его с <b>фактическим наличием на складе и во дворах (Stock BOM)</b> и рассчитает необходимые переходные адаптеры.
+        </p>
+        <div style="display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap;">
+          <input type="text" id="cfg-text" placeholder="Например: Тяжёлый дизельный трактор 30 л.с. для вспашки целины с фронтальным куном" style="flex: 2; min-width: 280px; padding: 10px; background: #131a24; border: 1px solid #283548; color: #fff; border-radius: 4px;">
+          <select id="cfg-role" style="padding: 10px; background: #131a24; border: 1px solid #283548; color: #fff; border-radius: 4px;">
+            <option value="пахота">Назначение: Пахота / Земледелие</option>
+            <option value="погрузка">Назначение: Погрузка / Манипуляции</option>
+            <option value="строительство">Назначение: Строительство (CEB-пресс)</option>
+          </select>
+          <input type="number" id="cfg-power" value="30" placeholder="Мощность (л.с.)" style="width: 120px; padding: 10px; background: #131a24; border: 1px solid #283548; color: #fff; border-radius: 4px;">
+          <button class="btn" onclick="runDualBOM()">Собрать образ и сличить</button>
+        </div>
+
+        <div id="cfg-result-box" style="margin-top: 16px;"></div>
       </div>
     </div>
 
@@ -263,6 +289,68 @@
         document.getElementById('coop-table-box').innerHTML = html;
       } catch (e) {
         document.getElementById('coop-table-box').innerText = 'Ошибка загрузки кооперации: ' + e;
+      }
+    }
+
+    async function runDualBOM() {
+      const text = encodeURIComponent(document.getElementById('cfg-text').value);
+      const role = encodeURIComponent(document.getElementById('cfg-role').value);
+      const power = encodeURIComponent(document.getElementById('cfg-power').value);
+      document.getElementById('cfg-result-box').innerHTML = 'Синтез эталонного образа и сканирование склада...';
+
+      try {
+        const res = await fetch(`http://127.0.0.1:3300/api/v1/configurator/build?text=${text}&role=${role}&power=${power}`);
+        const plan = await res.json();
+
+        let html = `
+          <div style="background:#0f1622; padding:16px; border-radius:6px; border:1px solid #283548; margin-bottom:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <span class="badge" style="background:#0284c7; color:#fff;">МОДЕЛЬ: ${plan.machine_model}</span>
+                <span style="margin-left:12px; font-size:0.9rem; color:#e2e8f0;">Готовность к сборке сегодня: <b style="color:#22c55e;">${plan.ready_percentage}%</b></span>
+              </div>
+              <a class="btn btn-outline" style="font-size:0.8rem;" href="/guide" target="_blank">Интерактивная техкарта сборки &rarr;</a>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Сборочный слот</th>
+                <th>1. Эталонный образ (Ideal BOM)</th>
+                <th>2. Фактическое наличие (Stock BOM)</th>
+                <th>Статус стыковки</th>
+                <th>Компенсация / Действие</th>
+              </tr>
+            </thead>
+            <tbody>`;
+
+        plan.items.forEach(it => {
+          let badge = '';
+          if (it.match_status === 'PERFECT') badge = '<span class="badge badge-reman">ИДЕАЛЬНО</span>';
+          else if (it.match_status === 'ADAPTER_NEEDED') badge = '<span class="badge badge-used">НУЖЕН АДАПТЕР</span>';
+          else badge = '<span class="badge" style="background:#ef4444; color:#fff;">ДЕФИЦИТ</span>';
+
+          html += `<tr>
+            <td><b>${it.slot_name}</b><br><small style="color:var(--muted);">${it.category}</small></td>
+            <td><b>${it.ideal_part_name}</b><br><small style="color:var(--muted);">${it.ideal_spec}</small></td>
+            <td>${it.stock_part_name ? `<b>${it.stock_part_name}</b><br><small style="color:var(--muted);">${it.stock_location} | ${it.stock_condition} (${it.stock_wear_percent}%)</small>` : '<i style="color:#ef4444;">Отсутствует</i>'}</td>
+            <td>${badge}</td>
+            <td>${it.adapter_required ? `<span style="color:#38bdf8;">${it.adapter_required}</span><br>` : ''}<small style="color:var(--muted);">${it.compromise_notes}</small></td>
+          </tr>`;
+        });
+
+        html += `</tbody></table>
+          <div style="margin-top:16px; background:#131a24; padding:14px; border-radius:6px; border:1px solid #283548;">
+            <b style="color:#38bdf8;">Технологический маршрут сборки (Routing Operations):</b>
+            <ol style="margin-top:8px; padding-left:20px; font-size:0.85rem; color:#cbd5e1;">
+              ${plan.assembly_routing.map(r => `<li style="padding:2px 0;">${r}</li>`).join('')}
+            </ol>
+          </div>`;
+
+        document.getElementById('cfg-result-box').innerHTML = html;
+      } catch (e) {
+        document.getElementById('cfg-result-box').innerText = 'Ошибка сборки Dual-BOM: ' + e;
       }
     }
 
