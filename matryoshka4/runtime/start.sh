@@ -19,11 +19,11 @@ if [ -f "$M4_ROOT/runtime/scripts/start_inventree.sh" ]; then
     echo $! > "$M4_DATA/inventree.pid"
 fi
 
-# 1b. Запуск Node-RED (IoT & цеховая автоматизация :1880)
-if command -v node-red >/dev/null 2>&1; then
-    echo "Запуск Node-RED на :1880..."
-    nohup node-red --userDir "$M4_DATA/nodered" --port 1880 --no-telemetry > "$M4_LOGS/nodered.log" 2>&1 &
-    echo $! > "$M4_DATA/nodered.pid"
+# 1b. Запуск OpenObserve v1.1.2 (O2 — Телеметрия, логи и зрение организма :5080)
+if [ -f "$M4_ROOT/runtime/scripts/start_openobserve.sh" ]; then
+    echo "Запуск OpenObserve на :5080..."
+    nohup "$M4_ROOT/runtime/scripts/start_openobserve.sh" > "$M4_LOGS/openobserve.log" 2>&1 &
+    echo $! > "$M4_DATA/openobserve.pid"
 fi
 
 # 1c. Запуск Автономного Робо-Завода (CozoDB :8002)

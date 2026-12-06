@@ -65,6 +65,7 @@
       <div class="status-pill"><div class="dot" id="dot-org"></div> Организм :8003</div>
       <div class="status-pill"><div class="dot" id="dot-robo"></div> Робо-Завод CozoDB :8002</div>
       <div class="status-pill"><div class="dot" id="dot-inv"></div> InvenTree :8001</div>
+      <div class="status-pill"><div class="dot" id="dot-o2"></div> OpenObserve :5080</div>
       <div class="status-pill"><div class="dot" id="dot-tb"></div> tb-core :3300</div>
       <div class="status-pill"><div class="dot" id="dot-hub"></div> хаб :8200</div>
       <div class="status-pill"><div class="dot warn" id="dot-lets"></div> LETS: <span id="lets-status">проверка...</span></div>
@@ -74,6 +75,7 @@
   <nav>
     <button class="tab-btn active" onclick="switchTab('overview')">ОБЗОР И ПУЛЬС</button>
     <button class="tab-btn" onclick="switchTab('organism')">ЖИВОЙ ОРГАНИЗМ (:8003)</button>
+    <button class="tab-btn" onclick="switchTab('observe')">OPENOBSERVE O2 (:5080)</button>
     <button class="tab-btn" onclick="switchTab('robofactory')">РОБО-ЗАВОД (COZODB :8002)</button>
     <button class="tab-btn" onclick="switchTab('configurator')">КОНФИГУРАТОР (DUAL-BOM)</button>
     <button class="tab-btn" onclick="switchTab('passports')">ПАСПОРТА CATENA-X</button>
@@ -201,6 +203,23 @@
         </p>
         <div style="border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 620px; margin-top: 10px;">
           <iframe src="http://localhost:8003/" style="width: 100%; height: 100%; border: none;"></iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: OPENOBSERVE -->
+    <div id="tab-observe" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          <span>OpenObserve v1.1.2 // Зрение Организма и Потоковая Телеметрия (:5080)</span>
+          <a class="btn" href="http://localhost:5080/" target="_blank">Открыть полноэкранный пульт O2 :5080</a>
+        </div>
+        <p style="font-size: 0.9rem; color: var(--muted);">
+          Центральный контур наблюдаемости. Приём логов, метрик и событий через <code>POST /api/default/{stream}/_json</code>,
+          SQL-поиск по потокам <code>shopfloor_telemetry</code>, <code>agent_events</code>, <code>catena_passports</code>, <code>vibration_stream</code>.
+        </p>
+        <div style="border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 620px; margin-top: 10px;">
+          <iframe src="http://localhost:5080/" style="width: 100%; height: 100%; border: none;"></iframe>
         </div>
       </div>
     </div>
