@@ -167,6 +167,8 @@ func main() {
 		}
 		http.Error(w, "assembly_guide.html not found", http.StatusNotFound)
 	})
+	// Раздача сгенерированного сайта GitBuilding
+	mux.Handle("/gitbuilding/", http.StripPrefix("/gitbuilding/", http.FileServer(http.Dir("matryoshka4/build_guide/_site"))))
 	mux.HandleFunc("/ui/", func(w http.ResponseWriter, r *http.Request) {
 		paths := []string{"matryoshka4/core/hub/hub.html", "../../core/hub/hub.html", "core/hub/hub.html"}
 		for _, p := range paths {
