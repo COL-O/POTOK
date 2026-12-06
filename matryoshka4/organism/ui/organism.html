@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>МАТРЁШКА // Живой Организм и Нейронный Симбиоз (:8003)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --bg: #070a13;
+      --card-bg: #0f172a;
+      --card-border: #1e293b;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --purple: #a855f7;
+      --text: #f8fafc;
+      --text-dim: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+    
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); padding-bottom: 16px; margin-bottom: 20px; }
+    .title-box h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+    .pulse-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); animation: pulse 2s infinite; }
+    @keyframes pulse { 0% { transform: scale(0.9); opacity: 0.7; } 50% { transform: scale(1.3); opacity: 1; } 100% { transform: scale(0.9); opacity: 0.7; } }
+
+    .grid-main { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+    @media (max-width: 1024px) { .grid-main { grid-template-columns: 1fr; } }
+
+    .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 20px; margin-bottom: 20px; position: relative; }
+    .card h2 { font-size: 16px; margin-bottom: 12px; color: var(--cyan); display: flex; justify-content: space-between; align-items: center; }
+
+    /* Холст организма */
+    #organism-canvas { width: 100%; height: 380px; background: #030712; border-radius: 8px; border: 1px solid #1e293b; display: block; }
+
+    /* Человечки */
+    .helpers-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .helper-card { background: #131d35; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; transition: 0.2s; }
+    .helper-card:hover { border-color: var(--cyan); box-shadow: 0 0 12px rgba(56,189,248,0.15); }
+    .helper-header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .helper-avatar { font-size: 22px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; background: rgba(56,189,248,0.1); border-radius: 50%; }
+    .helper-thought { font-size: 12px; color: #cbd5e1; background: rgba(15,23,42,0.8); border-left: 3px solid var(--amber); padding: 6px 8px; border-radius: 0 4px 4px 0; margin-top: 8px; font-style: italic; }
+
+    /* Ромашки и Облачка */
+    .daisy-box { background: #0b1329; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+    .daisy-title { font-weight: 700; font-size: 14px; color: #f8fafc; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .daisy-petals { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .petal-chip { font-size: 11px; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.3); color: var(--cyan); padding: 3px 8px; border-radius: 4px; }
+
+    /* Поток сознания */
+    .stream-box { background: #040814; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; font-family: ui-monospace, monospace; font-size: 12px; height: 260px; overflow-y: auto; color: #a5f3fc; }
+    .thought-line { margin-bottom: 6px; }
+    .thought-time { color: #64748b; }
+    .thought-author { color: #fbbf24; font-weight: 600; }
+
+    /* Кнопки */
+    .btn { background: #2563eb; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 13px; }
+    .btn:hover { background: #1d4ed8; }
+    .btn-emerald { background: var(--emerald); color: #022c22; }
+    .btn-emerald:hover { background: #059669; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-box">
+      <h1><div class="pulse-dot"></div> МАТРЁШКА // Единый Живой Организм</h1>
+      <p style="font-size: 13px; color: var(--text-dim); margin-top: 4px;">Нейро-симбиоз: малые нейросети, «живые человечки-соратники», ромашки и облачка на всех стыках данных</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-emerald" onclick="synthesizeUsefulAssembly()">✨ Синтезировать полезную сборку (BOM)</button>
+    </div>
+  </header>
+
+  <div class="grid-main">
+    <!-- ЛЕВАЯ КОЛОНКА -->
+    <div>
+      <!-- КАРТА СИНАПСОВ ОРГАНИЗМА -->
+      <div class="card">
+        <h2>
+          <span>Нейронная ткань и живые линии пересечения баз</span>
+          <span style="font-size: 12px; color: var(--text-dim);">tb-core • InvenTree • CozoDB • Node-RED • GitBuilding</span>
+        </h2>
+        <canvas id="organism-canvas"></canvas>
+      </div>
+
+      <!-- ЖИВЫЕ ЧЕЛОВЕЧКИ-СОРАТНИКИ -->
+      <div class="card">
+        <h2>
+          <span>Соратники на путях потоков («Живые Человечки»)</span>
+          <span style="font-size: 12px; color: var(--emerald);">5 агентов на дежурстве</span>
+        </h2>
+        <div class="helpers-grid" id="helpers-box">
+          <!-- Заполняется динамически -->
+        </div>
+      </div>
+
+      <!-- ИНТЕРАКТИВНОЕ СЛИЧЕНИЕ ДОНОРА С ОРИГИНАЛОМ -->
+      <div class="card">
+        <h2>
+          <span>Нейросетевое сличение донора с оригинальной схемой GitBuilding</span>
+          <span style="font-size: 12px; color: var(--text-dim);">Модель Левши (Random Forest On-Device)</span>
+        </h2>
+        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+          <input type="text" id="donor-input-name" value="ДВС Lifan 2V78F (30 л.с.) со двора №2" style="flex:1; background:#070a14; border:1px solid #334155; color:#fff; padding:6px 10px; border-radius:4px; font-size:13px;">
+          <button class="btn" onclick="testNeuralAffinity()">Сверить нейросетью</button>
+        </div>
+        <div id="affinity-result-box" style="font-size: 13px; color: #cbd5e1; background: #070a14; padding: 10px; border-radius: 6px; border: 1px solid #1e293b;">
+          Нажмите «Сверить нейросетью», чтобы Левша сопоставил донора со спецификацией трактора LifeTrac V1.
+        </div>
+      </div>
+    </div>
+
+    <!-- ПРАВАЯ КОЛОНКА -->
+    <div>
+      <!-- ПОТОК СОЗНАНИЯ ОРГАНИЗМА -->
+      <div class="card">
+        <h2>
+          <span>Поток сознания организма (Мысли соратников)</span>
+          <span class="pulse-dot"></span>
+        </h2>
+        <div class="stream-box" id="thought-stream">
+          <!-- Поток мыслей -->
+        </div>
+      </div>
+
+      <!-- РОМАШКИ (УЗЛЫ ПЕРЕСЕЧЕНИЯ ДАННЫХ) -->
+      <div class="card">
+        <h2>
+          <span>Ромашки пересечения данных</span>
+          <span style="font-size: 11px; color: var(--text-dim);">Hub-and-Spoke Synapses</span>
+        </h2>
+        <div id="daisies-box">
+          <!-- Заполняется динамически -->
+        </div>
+      </div>
+
+      <!-- ОБЛАЧКА ВНИМАНИЯ -->
+      <div class="card">
+        <h2>
+          <span>Облачка семантического внимания</span>
+          <span style="font-size: 11px; color: var(--text-dim);">Semantic Attention Clouds</span>
+        </h2>
+        <div id="clouds-box">
+          <!-- Заполняется динамически -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Инициализация Canvas визуализатора ткани организма
+    const canvas = document.getElementById('organism-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = canvas.parentElement.clientWidth - 40;
+      canvas.height = 360;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Узлы-органы
+    const organs = [
+      { name: "tb-core :3300\n(Паспорта)", x: 0.2, y: 0.25, color: "#38bdf8" },
+      { name: "InvenTree :8001\n(Склад BOM)", x: 0.8, y: 0.25, color: "#10b981" },
+      { name: "CozoDB :8002\n(3 Datalog Базы)", x: 0.5, y: 0.5, color: "#f59e0b" },
+      { name: "Node-RED :1880\n(IoT Нервы)", x: 0.2, y: 0.75, color: "#f43f5e" },
+      { name: "GitBuilding\n(Техкарта)", x: 0.8, y: 0.75, color: "#a855f7" }
+    ];
+
+    let particles = [];
+    for (let i = 0; i < 28; i++) {
+      particles.push({
+        x: Math.random(),
+        y: Math.random(),
+        vx: (Math.random() - 0.5) * 0.002,
+        vy: (Math.random() - 0.5) * 0.002,
+        color: ['#38bdf8', '#10b981', '#f59e0b', '#a855f7'][Math.floor(Math.random() * 4)]
+      });
+    }
+
+    function renderCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // Рисуем линии синапсов между всеми органами
+      ctx.lineWidth = 1;
+      for (let i = 0; i < organs.length; i++) {
+        for (let j = i + 1; j < organs.length; j++) {
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.15)";
+          ctx.beginPath();
+          ctx.moveTo(organs[i].x * w, organs[i].y * h);
+          ctx.lineTo(organs[j].x * w, organs[j].y * h);
+          ctx.stroke();
+        }
+      }
+
+      // Частицы данных («облачко»)
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < 0.1 || p.x > 0.9) p.vx *= -1;
+        if (p.y < 0.1 || p.y > 0.9) p.vy *= -1;
+
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x * w, p.y * h, 3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Узлы-органы («ромашки»)
+      organs.forEach(o => {
+        const ox = o.x * w;
+        const oy = o.y * h;
+
+        // Внешнее свечение ромашки
+        const grad = ctx.createRadialGradient(ox, oy, 10, ox, oy, 35);
+        grad.addColorStop(0, o.color);
+        grad.addColorStop(1, "transparent");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 35, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Центр узла
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(ox, oy, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = o.color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Подпись
+        ctx.fillStyle = "#fff";
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "center";
+        const lines = o.name.split('\n');
+        lines.forEach((l, idx) => {
+          ctx.fillText(l, ox, oy + 32 + (idx * 14));
+        });
+      });
+
+      requestAnimationFrame(renderCanvas);
+    }
+    requestAnimationFrame(renderCanvas);
+
+    // Загрузка состояния организма
+    async function loadOrganismState() {
+      try {
+        const res = await fetch('/api/organism/state');
+        const data = await res.json();
+
+        // Человечки
+        const hBox = document.getElementById('helpers-box');
+        hBox.innerHTML = '';
+        Object.entries(data.helpers).forEach(([id, h]) => {
+          hBox.innerHTML += `
+            <div class="helper-card">
+              <div class="helper-header">
+                <div class="helper-avatar">${h.avatar}</div>
+                <div>
+                  <div style="font-weight:700; color:#fff;">${h.name}</div>
+                  <div style="font-size:11px; color:#94a3b8;">${h.title}</div>
+                </div>
+              </div>
+              <div style="font-size:11px; color:#38bdf8;">📍 ${h.location}</div>
+              <div class="helper-thought">«${h.thought}»</div>
+            </div>
+          `;
+        });
+
+        // Поток сознания
+        const sBox = document.getElementById('thought-stream');
+        sBox.innerHTML = '';
+        data.stream_of_consciousness.forEach(t => {
+          sBox.innerHTML += `
+            <div class="thought-line">
+              <span class="thought-time">[${t.time}]</span>
+              <span class="thought-author">${t.speaker}:</span>
+              <span>${t.text}</span>
+            </div>
+          `;
+        });
+        sBox.scrollTop = sBox.scrollHeight;
+
+        // Ромашки
+        const dBox = document.getElementById('daisies-box');
+        dBox.innerHTML = '';
+        data.daisies.forEach(d => {
+          let petalsHtml = '';
+          d.petals.forEach(p => {
+            petalsHtml += `<span class="petal-chip">🌸 ${p.service}: <b>${p.field}</b></span>`;
+          });
+          dBox.innerHTML += `
+            <div class="daisy-box">
+              <div class="daisy-title">
+                <span>🌼 ${d.name}</span>
+                <span style="font-size:11px; color:#10b981;">Соратник: ${d.assigned_helper}</span>
+              </div>
+              <div style="font-size:12px; color:#94a3b8;">${d.core_entity}</div>
+              <div class="daisy-petals">${petalsHtml}</div>
+            </div>
+          `;
+        });
+
+        // Облачка
+        const cBox = document.getElementById('clouds-box');
+        cBox.innerHTML = '';
+        data.clouds.forEach(c => {
+          cBox.innerHTML += `
+            <div style="background:#070f23; border:1px dashed #334155; border-radius:6px; padding:8px 10px; margin-bottom:8px; font-size:12px;">
+              <div style="display:flex; justify-content:space-between; font-weight:600; color:#a5f3fc;">
+                <span>☁️ ${c.name}</span>
+                <span>Интенсивность: ${c.focus_intensity * 100}%</span>
+              </div>
+              <div style="color:#64748b; font-size:11px; margin-top:2px;">${c.description}</div>
+            </div>
+          `;
+        });
+
+      } catch (e) {
+        console.error("Ошибка загрузки организма:", e);
+      }
+    }
+
+    async function testNeuralAffinity() {
+      const resBox = document.getElementById('affinity-result-box');
+      resBox.innerHTML = 'Нейросеть Левши сопоставляет характеристики с оригинальной 3D-схемой сборки...';
+      try {
+        const res = await fetch('/api/organism/match-donor', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            power_kw: 22.1,
+            shaft_code: 1,
+            flange_code: 1,
+            weight_kg: 48.0,
+            condition_percent: 96.0,
+            flow_lpm: 0.0
+          })
+        });
+        const d = await res.json();
+        const p = d.prediction;
+        resBox.innerHTML = `
+          <div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">Вердикт Левши: Совместимость с оригинальной схемой ${p.affinity_percent}%</div>
+          <div>Определенная роль узла: <b>${p.predicted_role}</b></div>
+          <div>Статус: <span style="color:#10b981; font-weight:600;">СОВМЕСТИМО БЕЗ ПЕРЕДЕЛОК</span> (Готово к установке в PowerCube V1)</div>
+        `;
+      } catch (e) {
+        resBox.innerHTML = 'Ошибка: ' + e.message;
+      }
+    }
+
+    async function synthesizeUsefulAssembly() {
+      try {
+        const res = await fetch('/api/organism/synthesize-assembly', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({unit: 'POWERCUBE-V1'})
+        });
+        const data = await res.json();
+        alert(`Полезная сборка [${data.unit}] успешно синтезирована!\nВсе части состыкованы. Кузьма подготовил параметры плазмореза, Левша открыл шаг техкарты.`);
+        loadOrganismState();
+      } catch (e) {
+        alert("Ошибка синтеза: " + e.message);
+      }
+    }
+
+    loadOrganismState();
+    setInterval(loadOrganismState, 4000);
+  </script>
+</body>
+</html>

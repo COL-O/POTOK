@@ -33,6 +33,13 @@ if [ -f "$M4_ROOT/runtime/scripts/start_robofactory.sh" ]; then
     echo $! > "$M4_DATA/robofactory.pid"
 fi
 
+# 1d. Запуск Нервной Системы Единого Организма (:8003)
+if [ -f "$M4_ROOT/runtime/scripts/start_organism.sh" ]; then
+    echo "Запуск Нервной Системы Единого Организма на :8003..."
+    nohup "$M4_ROOT/runtime/scripts/start_organism.sh" > "$M4_LOGS/organism.log" 2>&1 &
+    echo $! > "$M4_DATA/organism.pid"
+fi
+
 # 2. Если на машине развернут PostgreSQL ERP (:5438)
 if [ -d "$M4_ROOT/erp/pgdata" ]; then
     echo "Запуск PostgreSQL ERP :$IOTA_PG_PORT..."
