@@ -231,6 +231,12 @@ func main() {
 		})
 	})
 
+	// 9. Мировые практики: GVCS Рецепты, Cat Reman Core Deposit, Kalundborg Симбиоз, Логистика манипулятора
+	mux.HandleFunc("/api/v1/gvcs/recipes", app.HandleGVCSRecipes)
+	mux.HandleFunc("/api/v1/core/exchange", app.HandleCoreExchange)
+	mux.HandleFunc("/api/v1/symbiosis/flows", app.HandleSymbiosisFlows)
+	mux.HandleFunc("/api/v1/logistics/manipulator-route", app.HandleManipulatorRoute)
+
 	server := &http.Server{
 		Addr:         "0.0.0.0:" + port,
 		Handler:      mux,
