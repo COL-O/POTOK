@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>4D ДРАКОН // Карта Смыслов и Сквозной Цикл Матрёшки-4</title>
+  <style>
+    :root {
+      --bg: #030712;
+      --card-bg: #0b1329;
+      --border: #1e293b;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --purple: #a855f7;
+      --text: #f8fafc;
+      --text-dim: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Верхняя панель управления 4D */
+    header {
+      background: #070d1e;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+    .title h1 {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .time-slider {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+    .btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn:hover { background: #1d4ed8; }
+    .btn-emerald { background: var(--emerald); color: #022c22; }
+
+    /* Рабочая область 4D проекции */
+    .viewport {
+      display: flex;
+      flex: 1;
+      position: relative;
+    }
+    #canvas-container {
+      flex: 1;
+      height: 100%;
+      position: relative;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Боковая панель ДРАКОН-шампура */
+    .drakon-sidebar {
+      width: 380px;
+      background: rgba(11, 19, 41, 0.95);
+      border-left: 1px solid var(--border);
+      padding: 15px;
+      overflow-y: auto;
+      backdrop-filter: blur(8px);
+      z-index: 5;
+    }
+    .drakon-sidebar h2 {
+      font-size: 13px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* ДРАКОН-иконы */
+    .drakon-node {
+      background: #040817;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      position: relative;
+      transition: 0.3s;
+    }
+    .drakon-node.active {
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+      background: #0c1a3a;
+    }
+    .drakon-node.shampur::before {
+      content: "";
+      position: absolute;
+      left: -12px;
+      top: 50%;
+      width: 8px;
+      height: 2px;
+      background: var(--cyan);
+    }
+    .drakon-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 1px 6px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-bottom: 4px;
+    }
+    .tag-action { background: rgba(56, 189, 248, 0.2); color: var(--cyan); }
+    .tag-question { background: rgba(245, 158, 11, 0.2); color: var(--amber); }
+    .tag-pinn { background: rgba(244, 63, 94, 0.2); color: var(--rose); }
+    .tag-robot { background: rgba(168, 85, 247, 0.2); color: var(--purple); }
+    .tag-finish { background: rgba(16, 185, 129, 0.2); color: var(--emerald); }
+
+    /* Оверлей 4D координатной сетки */
+    .dim-overlay {
+      position: absolute;
+      bottom: 15px;
+      left: 15px;
+      background: rgba(3, 7, 18, 0.85);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 11px;
+      color: var(--text-dim);
+      pointer-events: none;
+      line-height: 1.5;
+    }
+    .dim-overlay b { color: var(--cyan); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title">
+      <h1>🐉 4D ДРАКОН // УНИВЕРСАЛЬНЫЙ СОСТАВИТЕЛЬ СМЫСЛОВ</h1>
+      <span class="badge">GVCS LifeTrac V1 • Язык Космодромов «Буран» • 4D Проекция</span>
+    </div>
+    <div class="controls">
+      <div class="time-slider">
+        <span>Время $t$:</span>
+        <input type="range" id="t-slider" min="0" max="100" value="30" oninput="updateTimeSlider(this.value)" style="width: 140px;">
+        <span id="t-val" style="color:var(--cyan); font-weight:700;">t = 30%</span>
+      </div>
+      <button class="btn btn-emerald" onclick="runLiveAssemblyCycle()">🚀 Запустить сквозную сборку</button>
+      <button class="btn" onclick="toggleAutoRotate()">🔄 Вращение 3D</button>
+    </div>
+  </header>
+
+  <div class="viewport">
+    <!-- 4D Canvas -->
+    <div id="canvas-container">
+      <canvas id="canvas-4d"></canvas>
+      <div class="dim-overlay">
+        <b>4D Пространство Смыслов Комплекса:</b><br>
+        Ось X: 5 Программ (InvenTree, tb-core, CozoDB, OpenObserve, CS-Cart)<br>
+        Ось Y: 4 Ячейки Цеха (Двор, Раскрой/Сварка, Мехсборка, Испытания)<br>
+        Ось Z: Нейро-Поле Вернадского (200k GoKAN, Liquid CfC, Tsetlin, HDC)<br>
+        Ось t: Вектор Времени Сборки Трактора (Шампур ДРАКОН)
+      </div>
+    </div>
+
+    <!-- Боковая панель ДРАКОН-Шампура -->
+    <div class="drakon-sidebar">
+      <h2>
+        <span>Царский Шампур ДРАКОН</span>
+        <span style="font-size:11px; color:#10b981;">«Правее — хуже»</span>
+      </h2>
+
+      <div class="drakon-node shampur" id="node-1">
+        <span class="drakon-tag tag-action">ODK Collect // Двор</span>
+        <div style="font-weight:700; color:#fff;">1. Оцифровка доноров во дворе</div>
+        <div style="color:#94a3b8; font-size:11px; margin-top:2px;">Фото шильдика, GPS-метка, условия: дар/бартер/выкуп/пай. Сеть Хопфилда узнаёт ДВС Lifan 2V78F.</div>
+      </div>
+
+      <div class="drakon-node shampur" id="node-2">
+        <span class="drakon-tag tag-action">tb-core (:3300) // AAS</span>
+        <div style="font-weight:700; color:#fff;">2. Выпуск паспортов Catena-X</div>
+        <div style="color:#94a3b8; font-size:11px; margin-top:2px;">Цифровой двойник AAS v3.0, статус REMAN READY, часы восстановления 2.5 ч, подпись Ed25519.</div>
+      </div>
+
+      <div class="drakon-node shampur" id="node-3">
+        <span class="drakon-tag tag-action">InvenTree (:8001) // BOM</span>
+        <div style="font-weight:700; color:#fff;">3. Склад & Build Order</div>
+        <div style="color:#94a3b8; font-size:11px; margin-top:2px;">40 000 GoKAN сплайнов рассчитывают взаимозаменяемость партий крепежа и фитингов за 0.89 мс.</div>
+      </div>
+
+      <div class="drakon-node shampur" id="node-4">
+        <span class="drakon-tag tag-question">OFacT // Выбор</span>
+        <div style="font-weight:700; color:#f59e0b;">4. Совпадение посадок ДВС/Насос?</div>
+        <div style="color:#94a3b8; font-size:11px; margin-top:2px;">
+          Да &darr; (Прямой монтаж)<br>
+          <span style="color:#f59e0b;">Нет &rarr; [Ветка вправо: ezdxf генерация переходной плиты ADAPT-LIFAN-NSH32.dxf]</span>
+        </div>
+      </div>
+
+      <div class="drakon-node shampur" id="node-5">
+        <span class="drakon-tag tag-pinn">PINN // Закон Гука</span>
+        <div style="font-weight:700; color:#f43f5e;">5. Расчёт прочности плиты PINN</div>
+        <div style="color:#94a3b8; font-size:11px; margin-top:2px;">Запас текучести стали Ст3сп n = 2.18 &ge; 1.5. Физически безопасно.</div>
+      </div>
+
+      <div class="drakon-node shampur" id="node-6">
+        <span class="drakon-tag tag-robot">CozoDB (:8002) // Unboxed</span>
+        <div style="font-weight:700; color:#a855f7;">6. Робо-сборка в 4 ячейках</div>
+        <div style="color:#94a3b8; font-size:11px; margin-top:2px;">CELL-01 Плазма &rarr; CELL-02 Сварка рамы &rarr; CELL-03 Агрегатирование &rarr; CELL-04 Гидротест. AGV навигация.</div>
+      </div>
+
+      <div class="drakon-node shampur" id="node-7">
+        <span class="drakon-tag tag-question">OpenObserve (:5080) // Тест</span>
+        <div style="font-weight:700; color:#f59e0b;">7. Опрессовка 180 бар без утечек?</div>
+        <div style="color:#94a3b8; font-size:11px; margin-top:2px;">
+          Да &darr; (SNN 0 спайков, норма)<br>
+          <span style="color:#ef4444;">Нет &rarr; [Ветка вправо: Вето автомата Цетлина, сброс клапана]</span>
+        </div>
+      </div>
+
+      <div class="drakon-node shampur" id="node-8">
+        <span class="drakon-tag tag-finish">CS-Cart (:8080) & LETS</span>
+        <div style="font-weight:700; color:#10b981;">8. Выпуск трактора в артель</div>
+        <div style="color:#94a3b8; font-size:11px; margin-top:2px;">Трактор LT1-2026-0042 выставлен в витрину. Списание 40 ч Timebank LETS с нулевой суммой. Отходы &rarr; Kalundborg.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ------------------------------------------------------------------------
+    // 4D ПРОЕКЦИЯ: 3D ПРОСТРАНСТВО + ВРЕМЯ (CANVAS WEBGL / THREE.JS SIMULATION)
+    // ------------------------------------------------------------------------
+    const canvas = document.getElementById('canvas-4d');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    let autoRotate = true;
+    let angleY = 0.4;
+    let angleX = 0.3;
+    let currentTimeT = 0.30; // 0.0 .. 1.0
+
+    function resize() {
+      width = canvas.parentElement.clientWidth;
+      height = canvas.parentElement.clientHeight;
+      canvas.width = width;
+      canvas.height = height;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Вершины Дерева Смыслов ДРАКОН (X: Программы, Y: Ячейки, Z: Нейро-Поле, T: Порядок сборки)
+    const drakonSteps = [
+      { id: 1, name: "ODK: Сбор во дворе", x: -140, y: -160, z: -40, t: 0.10, color: "#38bdf8" },
+      { id: 2, name: "tb-core: Catena-X", x: -90, y: -110, z: 20, t: 0.22, color: "#38bdf8" },
+      { id: 3, name: "InvenTree: Склад BOM", x: -40, y: -60, z: 60, t: 0.35, color: "#38bdf8" },
+      { id: 4, name: "OFacT: Подбор слотов", x: 0, y: -10, z: 10, t: 0.48, color: "#f59e0b" },
+      { id: 5, name: "ezdxf: Раскрой плиты", x: 50, y: -10, z: -30, t: 0.55, color: "#f43f5e", branch: true },
+      { id: 6, name: "CozoDB: Робо-сборка", x: 20, y: 50, z: 80, t: 0.68, color: "#a855f7" },
+      { id: 7, name: "OpenObserve: 180 бар", x: 80, y: 110, z: 30, t: 0.82, color: "#f59e0b" },
+      { id: 8, name: "CS-Cart: Выпуск LETS", x: 130, y: 170, z: -20, t: 0.95, color: "#10b981" }
+    ];
+
+    function project3Dto2D(x, y, z) {
+      // Вращение по Y
+      let cosY = Math.cos(angleY), sinY = Math.sin(angleY);
+      let x1 = x * cosY - z * sinY;
+      let z1 = z * cosY + x * sinY;
+
+      // Вращение по X
+      let cosX = Math.cos(angleX), sinX = Math.sin(angleX);
+      let y2 = y * cosX - z1 * sinX;
+      let z2 = z1 * cosX + y * sinX;
+
+      // Перспектива
+      let fov = 450;
+      let scale = fov / (fov + z2 + 250);
+      return {
+        x: width / 2 + x1 * scale,
+        y: height / 2 + y2 * scale,
+        scale: scale,
+        z: z2
+      };
+    }
+
+    function render4D() {
+      ctx.clearRect(0, 0, width, height);
+
+      if (autoRotate) {
+        angleY += 0.003;
+      }
+
+      // 1. Рисуем сетку 4D поля Вернадского (200k GoKAN сплайнов)
+      ctx.strokeStyle = "rgba(30, 41, 59, 0.4)";
+      ctx.lineWidth = 1;
+      for (let i = -150; i <= 150; i += 50) {
+        let p1 = project3Dto2D(i, 180, -150);
+        let p2 = project3Dto2D(i, 180, 150);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+
+        let p3 = project3Dto2D(-150, 180, i);
+        let p4 = project3Dto2D(150, 180, i);
+        ctx.beginPath();
+        ctx.moveTo(p3.x, p3.y);
+        ctx.lineTo(p4.x, p4.y);
+        ctx.stroke();
+      }
+
+      // 2. Рисуем ДРАКОН-Шампур (главная магистраль времени t)
+      ctx.lineWidth = 3;
+      for (let i = 0; i < drakonSteps.length - 1; i++) {
+        let n1 = drakonSteps[i];
+        let n2 = drakonSteps[i + 1];
+        let p1 = project3Dto2D(n1.x, n1.y, n1.z);
+        let p2 = project3Dto2D(n2.x, n2.y, n2.z);
+
+        // Градиент по времени сборки
+        let reached = currentTimeT >= n2.t;
+        ctx.strokeStyle = reached ? "#10b981" : "rgba(56, 189, 248, 0.4)";
+        if (n2.branch) {
+          ctx.strokeStyle = "#f43f5e"; // Ветка вправо
+        }
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      }
+
+      // 3. Бегущий 4D импульс времени (квант сборки)
+      let activeIndex = 0;
+      for (let i = 0; i < drakonSteps.length; i++) {
+        if (currentTimeT >= drakonSteps[i].t) {
+          activeIndex = i;
+        }
+      }
+      let currNode = drakonSteps[activeIndex];
+      let currP = project3Dto2D(currNode.x, currNode.y, currNode.z);
+
+      // Волновой круг в 4D
+      let waveR = 15 + Math.sin(Date.now() / 150) * 6;
+      ctx.beginPath();
+      ctx.arc(currP.x, currP.y, waveR * currP.scale, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.8)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 4. Отрисовка узлов ДРАКОН-дерева
+      drakonSteps.forEach((n, idx) => {
+        let p = project3Dto2D(n.x, n.y, n.z);
+        let isPast = currentTimeT >= n.t;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, (idx === activeIndex ? 10 : 7) * p.scale, 0, Math.PI * 2);
+        ctx.fillStyle = isPast ? n.color : "#475569";
+        ctx.fill();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Подпись
+        ctx.font = `${Math.round(11 * p.scale)}px sans-serif`;
+        ctx.fillStyle = idx === activeIndex ? "#fff" : "#94a3b8";
+        ctx.fillText(n.name, p.x + 12 * p.scale, p.y + 4 * p.scale);
+      });
+
+      // Подсветка активной ноды в сайдбаре
+      for (let i = 1; i <= 8; i++) {
+        let el = document.getElementById(`node-${i}`);
+        if (el) {
+          if (i === activeIndex + 1) {
+            el.classList.add('active');
+          } else {
+            el.classList.remove('active');
+          }
+        }
+      }
+
+      requestAnimationFrame(render4D);
+    }
+    render4D();
+
+    function updateTimeSlider(val) {
+      currentTimeT = parseFloat(val) / 100.0;
+      document.getElementById('t-val').innerText = `t = ${val}%`;
+    }
+
+    function toggleAutoRotate() {
+      autoRotate = !autoRotate;
+    }
+
+    // Вращение мышью
+    let isDragging = false, lastX, lastY;
+    canvas.addEventListener('mousedown', e => { isDragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+    canvas.addEventListener('mousemove', e => {
+      if (isDragging) {
+        let dx = e.clientX - lastX;
+        let dy = e.clientY - lastY;
+        angleY += dx * 0.008;
+        angleX += dy * 0.008;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      }
+    });
+
+    async function runLiveAssemblyCycle() {
+      let slider = document.getElementById('t-slider');
+      for (let t = 0; t <= 100; t += 2) {
+        slider.value = t;
+        updateTimeSlider(t);
+        await new Promise(r => setTimeout(r, 40));
+      }
+      alert("Сквозной прогон по ДРАКОН-шампуру завершён!\nТрактор LifeTrac V1 собран, испытан на 180 бар и выпущен в артель.");
+    }
+  </script>
+</body>
+</html>
