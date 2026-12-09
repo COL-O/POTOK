@@ -1328,6 +1328,49 @@ def post_cozo_shvedova_obsidian_rebuild():
     return jsonify(res)
 
 
+# =========================================================================
+# ОБУЧЕНИЕ И ОБЩЕНИЕ ВСЕХ НАНО-МОДЕЛЕЙ НА БАЗЕ УПК ЖИНКИНА И ШВЕДОВОЙ
+# =========================================================================
+
+@drakon4d_bp.route("/api/cozo/shvedova/teach-models", methods=["POST"])
+def post_cozo_shvedova_teach_models():
+    """Запуск комплексного обучения всех 600 000+ нано-моделей на базе УПК"""
+    from organism.upk_neural_trainer import upk_neural_brain
+    data = request.get_json(silent=True) or {}
+    epochs = int(data.get("epochs", 5))
+    res = upk_neural_brain.teach_all_models(epochs=epochs)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/cozo/shvedova/models-status", methods=["GET"])
+def get_cozo_shvedova_models_status():
+    """Метрики обученности, точность, число моделей и словарный запас"""
+    from organism.upk_neural_trainer import upk_neural_brain
+    return jsonify(upk_neural_brain.get_status())
+
+
+@drakon4d_bp.route("/api/cozo/shvedova/dialogue", methods=["POST"])
+def post_cozo_shvedova_dialogue():
+    """Двусторонний диалог между человеком / агентом и обученными моделями"""
+    from organism.upk_neural_trainer import upk_neural_brain
+    data = request.get_json(silent=True) or {}
+    prompt = data.get("prompt", "Сварить несущий шов рамы трактора")
+    speaker = data.get("speaker", "Мастер Цеха")
+    res = upk_neural_brain.converse_with_models(prompt, speaker)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/cozo/shvedova/transcribe", methods=["POST"])
+def post_cozo_shvedova_transcribe():
+    """Двухполосная образная транскрипция любого русского текста в идеограммы УПК"""
+    from organism.upk_neural_trainer import upk_neural_brain
+    data = request.get_json(silent=True) or {}
+    text = data.get("text", "Мастер выполняет раскрой плиты и опрессовку 180 бар")
+    res = upk_neural_brain.transcribe_text_to_upk(text)
+    return jsonify(res)
+
+
+
 
 
 
