@@ -964,6 +964,51 @@ def post_iota_budding_sync():
         return jsonify({"status": "ERROR", "message": f"Budding sync failed: {e}"}), 500
 
 
+# -----------------------------------------------------------------------------
+# БОЛЬШОЕ 4D ДЕРЕВО И МЕЖАГЕНТНЫЙ ЯЗЫК Д-РА-КОН
+# -----------------------------------------------------------------------------
+
+@drakon4d_bp.route("/api/drakon4d/grand-tree", methods=["GET"])
+def get_grand_4d_tree_scheme():
+    """Возвращает Большое 4D Дерево Смыслов и Логики комплекса ПОТОК"""
+    from organism.drakon4d_communicator import grand_drakon_tree
+    return jsonify(grand_drakon_tree.get_grand_tree())
+
+
+@drakon4d_bp.route("/api/drakon4d/communicate", methods=["POST"])
+def post_drakon4d_communicate():
+    """Отправка межагентного сообщения на языке 4D Д-РА-КОН"""
+    from organism.drakon4d_communicator import grand_drakon_tree
+    data = request.get_json(silent=True) or {}
+    src = data.get("source_model", "GoKAN-Core")
+    dst = data.get("target_model", "RoboFactory-Cell")
+    nid = int(data.get("node_id", 0))
+    trit = int(data.get("trit", 1))
+    intent = data.get("intent", "STATUS_CONFIRMED")
+    payload = data.get("payload", {})
+    res = grand_drakon_tree.send_drakon_message(src, dst, nid, trit, intent, payload)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/drakon4d/tree/telemetry", methods=["GET", "POST"])
+def get_drakon4d_tree_telemetry():
+    """Проекция текущей телеметрии комплекса на Большое 4D Дерево"""
+    from organism.drakon4d_communicator import grand_drakon_tree
+    tel = None
+    if request.method == "POST":
+        tel = request.get_json(silent=True)
+    res = grand_drakon_tree.project_telemetry_onto_tree(tel)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/drakon4d/node/<int:node_id>/languages", methods=["GET"])
+def get_drakon4d_node_languages(node_id):
+    """Перевод контекста узла 4D Дерева на языки всех типов нано-моделей"""
+    from organism.drakon4d_communicator import grand_drakon_tree
+    res = grand_drakon_tree.translate_node_to_model_languages(node_id)
+    return jsonify(res)
+
+
 
 
 
