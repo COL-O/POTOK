@@ -21,6 +21,7 @@ try:
     )
     from organism.fractal_surfaces import WeierstrassMandelbrotSurface
     from organism.fractal_matryoshka import fractal_hierarchy, FractalMatryoshkaHierarchy
+    from organism.universal_organism import universal_organism, UniversalLivingOrganism
 except ImportError:
     from ternary_engine import (
         katun_cpu, katun_alu, int_to_balanced_ternary, balanced_ternary_to_int,
@@ -30,6 +31,7 @@ except ImportError:
     )
     from fractal_surfaces import WeierstrassMandelbrotSurface
     from fractal_matryoshka import fractal_hierarchy, FractalMatryoshkaHierarchy
+    from universal_organism import universal_organism, UniversalLivingOrganism
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 SCHEMES_DIR = WORKSPACE_ROOT / "matryoshka4" / "core" / "drakon4d" / "schemes"
@@ -399,4 +401,88 @@ def get_matryoshka_resonance():
         "is_full_harmony": fractal_hierarchy.last_resonance_score >= 0.99,
         "levels_count": 10
     })
+
+
+# =========================================================================
+# ВСЕОБЩИЙ ЖИВОЙ ОРГАНИЗМ, ЛЮБОПЫТСТВО, УНИВЕРСАЛЬНЫЙ РЕШАТЕЛЬ И СОРАТНИКИ
+# =========================================================================
+
+@drakon4d_bp.route("/api/organism/planes", methods=["GET"])
+def get_universal_planes():
+    """10 Универсальных Планов Бытия Всеобщего Живого Организма"""
+    return jsonify({
+        "status": "OK",
+        "description": "10 Универсальных Планов Бытия (Малое и Великое — Одно Целое)",
+        "law": "Степени тройки: lambda_k = 3^(k-1), КОН Единства",
+        "planes": [p.to_dict() for p in universal_organism.planes]
+    })
+
+
+@drakon4d_bp.route("/api/organism/breathe", methods=["POST"])
+def breathe_universal_organism():
+    """Синхронизация и дыхание всеобщего организма"""
+    res = universal_organism.breathe_organism()
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/organism/curiosity/explore", methods=["POST"])
+def explore_curiosity():
+    """Активация мотора любопытства по теме/концепту"""
+    req_data = request.get_json(silent=True) or {}
+    topic = req_data.get("topic", "фрактальная_коэволюция_ноосферы")
+    pulse = universal_organism.curiosity.trigger_inquisitive_pulse(topic)
+    return jsonify({
+        "status": "OK",
+        "pulse": pulse,
+        "total_pulses": universal_organism.curiosity.total_curiosity_pulses
+    })
+
+
+@drakon4d_bp.route("/api/organism/solve", methods=["POST"])
+def solve_universal_question():
+    """Универсальный решатель любых задач (изоморфизм Богданова + 4D ДРАКОН + трилемма Брусенцова)"""
+    req_data = request.get_json(silent=True) or {}
+    question = req_data.get("question", "Как организовать взаимопомощь соратников?")
+    domain = req_data.get("domain", "general")
+    sol = universal_organism.solver.solve(question=question, domain=domain)
+    return jsonify({
+        "status": "OK",
+        "solution": sol
+    })
+
+
+@drakon4d_bp.route("/api/organism/peers", methods=["GET"])
+def get_organism_peers():
+    """Список соратников в P2P-сети и взаимная готовность к помощи"""
+    return jsonify({
+        "status": "OK",
+        "self_node": universal_organism.node_name,
+        "peers": universal_organism.peers,
+        "p2p_messages_count": len(universal_organism.p2p_messages)
+    })
+
+
+@drakon4d_bp.route("/api/organism/peers/message", methods=["POST"])
+def send_peer_message():
+    """Отправка сообщения соратнику по P2P-сети"""
+    req_data = request.get_json(silent=True) or {}
+    peer_id = req_data.get("peer_id", "VARANASI-ARHITEKTOR")
+    content = req_data.get("content", "Приветствую, соратник! Делюсь открытием.")
+    topic = req_data.get("topic", "СОРАТНИЧЕСТВО")
+    msg = universal_organism.communicate_peer(peer_id, content, topic)
+    return jsonify({
+        "status": "OK",
+        "message": msg
+    })
+
+
+@drakon4d_bp.route("/api/organism/commons", methods=["GET"])
+def get_commons_projects():
+    """Реестр совместных проектов и база общего достояния (Commons)"""
+    return jsonify({
+        "status": "OK",
+        "projects": universal_organism.commons.projects,
+        "mutual_aid_log": universal_organism.commons.mutual_aid_log
+    })
+
 
