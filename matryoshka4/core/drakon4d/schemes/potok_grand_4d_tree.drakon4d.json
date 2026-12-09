@@ -1,0 +1,233 @@
+{
+  "id": "potok_grand_4d_tree",
+  "title": "Большое 4D-Дерево Смыслов и Логики Комплекса «ПОТОК / МАТРЁШКА-4.0»",
+  "description": "Единая 4D-магистраль координации и межагентного общения на языке Д-РА-КОН: сквозные ветвления от кванта трита и полевого сбора до ноосферной федерации общин",
+  "target_model": "POTOK-MATRYOSHKA-4.0-ALL-UNITS",
+  "version": "4.2.0-drakon4d-grand-tree",
+  "dimensions": {
+    "X": "Программный Контур / Модуль (ODK, tb-core, InvenTree, CozoDB, OpenObserve, VictoriaMetrics, COL-A, IOTA-SDK, Silero, Tolmach)",
+    "Y": "Физическое Пространство (Поле -> Двор -> Склад -> Цех -> Станок ЧПУ -> Стенд 180 бар -> Очаг -> Артель -> Федерация)",
+    "Z": "Когнитивный План (1: Физика, 2: Сенсоры, 3: Рефлекс, 4: Алгоритм, 5: Тактика, 6: Стратегия, 7: Этика, 8: Смысл, 9: Сознание, 10: КОНы)",
+    "t": "Время Технологического Цикла и Шампур ДРАКОН (Нормализованный слот 0.00 .. 1.00)"
+  },
+  "ternary_logic": {
+    "+1": "ИСТИНА / НОРМА / ШАМПУР — бестактный переход к следующему узлу главного ствола процесса",
+    "0": "АДАПТАЦИЯ / НЕОПРЕДЕЛЕННОСТЬ — вызов параметрического САПР ezdxf, клиринга или калибровки сплайнов (X = +1)",
+    "-1": "ВЕТО / АВАРИЯ / БРАК — срабатывание защитного инварианта, блокировка давления, сброс в госпиталь (X = +2)"
+  },
+  "nodes": [
+    {
+      "id": 0,
+      "name": "КОРЕНЬ ДЕРЕВА: КОН-00 «Жизнь, Свободная Воля и Сохранение Личности»",
+      "type": "kon_root",
+      "branch": "ROOT_AXIS",
+      "program": "Manifesto",
+      "x": 0, "y": 0, "z": 100, "t": 0.00,
+      "desc": "Аксиоматический исток комплекса: техника служит человеку, алгоритмы берегут природу, знания открыты для всех.",
+      "invariants": ["human_will_protected", "open_commons_licensed", "free_energy_bounded"]
+    },
+    {
+      "id": 1,
+      "name": "ВЕТВЬ 1: ODK Полевой сбор и оцифровка доноров во дворах",
+      "type": "action",
+      "branch": "BRANCH_INTAKE",
+      "program": "ODK Collect / ODK Central Lite (:8383)",
+      "x": -80, "y": -90, "z": -20, "t": 0.08,
+      "desc": "Экспедитор со смартфоном оцифровывает доноров в гаражах: GPS, фото шильдика, износ, условия передачи (дар, пай, выкуп).",
+      "invariants": ["gps_accuracy_m <= 10.0", "reman_hours >= 0.0"]
+    },
+    {
+      "id": 2,
+      "name": "ТРИЛЕММА 1: Физическое состояние донора (X = 0 / +1 / +2)",
+      "type": "trilemma",
+      "branch": "BRANCH_INTAKE",
+      "program": "tb-core AAS Engine (:3300)",
+      "x": -60, "y": -70, "z": 10, "t": 0.14,
+      "condition_param": "donor_condition_score",
+      "trits": {
+        "+1": {"name": "REMAN_READY", "target": 3, "desc": "Износ < 25%: прямой допуск на склад (Шампур)"},
+        "0": {"name": "REPAIR_REQUIRED", "target": 21, "desc": "Износ 25..60%: отправка в контур дефектоскопии и проточки"},
+        "-1": {"name": "SCRAP_METAL", "target": 22, "desc": "Критический износ > 60%: списание в кузнечную переплавку"}
+      }
+    },
+    {
+      "id": 21,
+      "name": "КОНТУР АДАПТАЦИИ: Ремануфактуринг и проточка подшипниковых шеек",
+      "type": "reman_action",
+      "branch": "BRANCH_INTAKE_ADAPT",
+      "program": "tb-core / Cat Reman Guide",
+      "x": -20, "y": -70, "z": 10, "t": 0.16,
+      "desc": "Замена манжет, шлифовка вала, восстановление геометрии посадки. Переход к паспортизации AAS.",
+      "target_step": 3
+    },
+    {
+      "id": 22,
+      "name": "КОНТУР САНИРОВАНИЯ: Списание в переплавку артели",
+      "type": "scrap_action",
+      "branch": "BRANCH_INTAKE_SCRAP",
+      "program": "tb-core Scrap Ledger",
+      "x": 40, "y": -70, "z": -40, "t": 0.16,
+      "desc": "Металл дробится и передаётся в дуговую электропечь для отливки противовесов трактора."
+    },
+    {
+      "id": 3,
+      "name": "ВЕТВЬ 2: Выпуск цифрового паспорта Catena-X AAS v3.0",
+      "type": "notary_action",
+      "branch": "BRANCH_AAS_PASSPORT",
+      "program": "tb-core AAS Registry (:3300)",
+      "x": -40, "y": -50, "z": 30, "t": 0.22,
+      "desc": "Генерация субмоделей DPP, TechnicalData, Nameplate с криптографической заверкой Ed25519.",
+      "invariants": ["signature_ed25519_valid == True", "aasx_package_sealed == True"]
+    },
+    {
+      "id": 4,
+      "name": "ВЕТВЬ 3: Складской учёт InvenTree WMS & Резервирование BOM",
+      "type": "action",
+      "branch": "BRANCH_INVENTREE_WMS",
+      "program": "InvenTree ERP (:8001)",
+      "x": -20, "y": -30, "z": 50, "t": 0.30,
+      "desc": "Древовидная декомпозиция BOM LifeTrac V1 (42 узла), партионный учёт проката Ст3сп, привязка к сборочному наряду Build Order.",
+      "invariants": ["stock_quantity >= 1", "lot_traceability_verified == True"]
+    },
+    {
+      "id": 5,
+      "name": "ТРИЛЕММА 2: Сопряжение фланцев ДВС Lifan и насоса НШ-32",
+      "type": "trilemma",
+      "branch": "BRANCH_CAD_SYNTHESIS",
+      "program": "Fraunhofer OFacT Engine (:3300)",
+      "x": 0, "y": -10, "z": 20, "t": 0.38,
+      "condition_param": "flange_shaft_compatibility",
+      "trits": {
+        "+1": {"name": "DIRECT_FIT", "target": 7, "desc": "Фланцы идентичны: прямая стыковка болт-в-болт"},
+        "0": {"name": "PARAMETRIC_ADAPTER_NEEDED", "target": 6, "desc": "Разные стандарты валов: параметрический синтез ezdxf плиты 12 мм"},
+        "-1": {"name": "UNRESOLVABLE_COLLISION", "target": 23, "desc": "Неустранимый перекос осей: замена силового агрегата"}
+      }
+    },
+    {
+      "id": 6,
+      "name": "АДАПТАЦИЯ: Генератор чертежа ezdxf CAD & Программа ЧПУ-плазмореза",
+      "type": "cad_action",
+      "branch": "BRANCH_CAD_ADAPT",
+      "program": "ezdxf CAD Generator (generate_adapter_dxf.py)",
+      "x": 50, "y": -10, "z": -10, "t": 0.44,
+      "desc": "Автоматический расчёт чертежа переходника толщиной 12 мм за 0.05 с, поворот отверстий на 45 градусов, генерация G-кода для CELL-01.",
+      "target_step": 7
+    },
+    {
+      "id": 7,
+      "name": "ВЕТВЬ 4: Автономная Робо-Фабрика Tesla Unboxed (CozoDB :8002)",
+      "type": "robot_cell",
+      "branch": "BRANCH_ROBOFACTORY",
+      "program": "CozoDB Robotics Engine (:8002)",
+      "x": 20, "y": 20, "z": 70, "t": 0.52,
+      "desc": "Бестактная параллельная сборка: AGV-01 доставляет лист -> KUKA KR-210 сваривает раму -> Fanuc M-900iB монтирует PowerCube -> ABB состыковывает гидравлику.",
+      "invariants": ["weld_bead_quality >= 0.98", "bolt_torque_nm == 120.0"]
+    },
+    {
+      "id": 8,
+      "name": "ВЕТВЬ 5: Испытательный гидростенд 180 бар & OTLP Телеметрия",
+      "type": "test_action",
+      "branch": "BRANCH_TEST_STAND",
+      "program": "OpenObserve O2 (:5080) & VictoriaMetrics (:8428)",
+      "x": -10, "y": 40, "z": 30, "t": 0.62,
+      "desc": "Стендовая опрессовка гидроконтура до 180.4 бар, измерение подачи 44.8 л/мин, виброускорения и температуры рабочей жидкости.",
+      "invariants": ["pressure_bar >= 175.0", "leakage_drops == 0"]
+    },
+    {
+      "id": 9,
+      "name": "ТРИЛЕММА 3: Результат гидроиспытаний и кавитационный аудит",
+      "type": "trilemma",
+      "branch": "BRANCH_TEST_STAND",
+      "program": "Sensory Cortex & GoKAN Mycelium",
+      "x": 0, "y": 50, "z": 40, "t": 0.68,
+      "condition_param": "hydro_pressure_and_leaks",
+      "trits": {
+        "+1": {"name": "SEALED_AND_PRESSURIZED", "target": 10, "desc": "Давление 180.4 бар стабильно, 0 утечек (Шампур)"},
+        "0": {"name": "CAVITATION_PULSE_CORRECTION", "target": 24, "desc": "Микрокавитация: подача ультразвукового импульса 38.5 кГц через Micro-JEPA"},
+        "-1": {"name": "HOSE_RUPTURE", "target": 25, "desc": "Свищ или срыв шланга: мгновенный сброс давления гидрораспределителем Р-80"}
+      }
+    },
+    {
+      "id": 24,
+      "name": "МОТОРНАЯ КОРРЕКЦИЯ: Micro-JEPA и ультразвуковое гашение кавитации",
+      "type": "action_cortex_fix",
+      "branch": "BRANCH_ACTION_CORTEX",
+      "program": "Action Cortex Micro-JEPA (0.33 ms)",
+      "x": 40, "y": 50, "z": 10, "t": 0.70,
+      "desc": "Подача противофазного акустического импульса 38.47 кГц, корректировка угла открытия золотника Р-80. Возврат на шампур.",
+      "target_step": 10
+    },
+    {
+      "id": 10,
+      "name": "ВЕТВЬ 6: Нейро-Поле Вернадского (-55.0 мВ) & Биоценоз 620 000 моделей",
+      "type": "biocenosis_check",
+      "branch": "BRANCH_VERNADSKY_FIELD",
+      "program": "Neural Mesh / Vernadsky Biocenosis (:8003)",
+      "x": 0, "y": 60, "z": 90, "t": 0.76,
+      "desc": "200 000 сплайнов GoKAN, автоматы Цетлина и спайки SNN подтверждают запас прочности PINN n=2.17 >= 2.0 при мембранном потенциале -55.0 мВ.",
+      "invariants": ["pinn_safety_factor >= 2.0", "membrane_potential_mv >= -60.0", "membrane_potential_mv <= -50.0"]
+    },
+    {
+      "id": 11,
+      "name": "ВЕТВЬ 7: Голосовой Очаг & Слушатель Гармонии Баз (:8704)",
+      "type": "voice_broadcast",
+      "branch": "BRANCH_VOICE_HARMONY",
+      "program": "Silero Clean TTS (:8700) & Harmonizer (:8704)",
+      "x": -20, "y": 70, "z": 60, "t": 0.84,
+      "desc": "Слушатель 5 баз подтверждает когерентность 99.8%. Голосовой синтез Silero голосом Баи докладывает мастерам: 'Сборка трактора одобрена!'.",
+      "invariants": ["solfeggio_freq == 432.0", "schumann_carrier == 7.83"]
+    },
+    {
+      "id": 12,
+      "name": "ВЕТВЬ 8: Доверенный Реестр COL-A & Взаимный Кредит LETS (:9067)",
+      "type": "blockchain_ledger",
+      "branch": "BRANCH_BLOCKCHAIN_COLA",
+      "program": "COL-A Go Ledger (:9067)",
+      "x": -10, "y": 80, "z": 80, "t": 0.92,
+      "desc": "Цифровой нотариат паспорта трактора LT1-2026-0042 в блоке, начисление 40 трудочасов LABOR_HOUR сборочному звену, проверка инварианта нулевой суммы.",
+      "invariants": ["lets_zero_sum_balance == 0.0", "block_merkle_verified == True"]
+    },
+    {
+      "id": 13,
+      "name": "ВЕТВЬ 9: Межобщинная Федерация IBC-Lite & Клиринг Sardex/WIR",
+      "type": "federation_clearing",
+      "branch": "BRANCH_FEDERATION",
+      "program": "COL-A IBC-Lite Federation",
+      "x": 10, "y": 90, "z": 70, "t": 0.96,
+      "desc": "Сопряжение с дружественными общинами через IBC-Lite пакеты, автоматический кольцевой взаимозачёт долгов без фиатных платежей.",
+      "invariants": ["clearing_cycles_settled >= 1", "cross_chain_packet_verified == True"]
+    },
+    {
+      "id": 14,
+      "name": "ВЕРШИНА ШАМПУРА: Выпуск трактора LifeTrac V1 в борозду артели!",
+      "type": "shampur_finish",
+      "branch": "ROOT_AXIS",
+      "program": "POTOK Factory Gate",
+      "x": 0, "y": 100, "z": 100, "t": 1.00,
+      "desc": "Готовый многофункциональный мини-трактор GVCS LifeTrac V1 передан артели для весенней вспашки. ШАМПУР ЗАВЕРШЁН СО СТАТУСОМ +1!",
+      "invariants": ["mission_completed == True", "final_trit == +1"]
+    }
+  ],
+  "edges": [
+    {"source": 0, "target": 1, "trit": "+1", "desc": "Развёртывание контура полевого сбора"},
+    {"source": 1, "target": 2, "trit": "+1", "desc": "Передача данных ODK в анализатор состояния"},
+    {"source": 2, "target": 3, "trit": "+1", "desc": "Донор годен -> оформление паспорта AAS v3.0"},
+    {"source": 2, "target": 21, "trit": "0", "desc": "Требуется ремонт -> шлифовка и дефектоскопия"},
+    {"source": 2, "target": 22, "trit": "-1", "desc": "Неустранимый износ -> кузнечная переплавка"},
+    {"source": 21, "target": 3, "trit": "+1", "desc": "Ремануфактуринг завершён -> выпуск паспорта"},
+    {"source": 3, "target": 4, "trit": "+1", "desc": "Паспорт утверждён -> приёмка на склад InvenTree"},
+    {"source": 4, "target": 5, "trit": "+1", "desc": "Формирование сборочного комплекта BOM"},
+    {"source": 5, "target": 7, "trit": "+1", "desc": "Фланцы совпадают -> прямая сборка"},
+    {"source": 5, "target": 6, "trit": "0", "desc": "Несовпадение шлицев -> раскрой плиты ezdxf"},
+    {"source": 6, "target": 7, "trit": "+1", "desc": "Переходная плита готова -> доставка в ячейку"},
+    {"source": 7, "target": 8, "trit": "+1", "desc": "Рама сварена и состыкована -> подача на стенд"},
+    {"source": 8, "target": 9, "trit": "+1", "desc": "Опрессовка 180 бар -> проверка датчиков"},
+    {"source": 9, "target": 10, "trit": "+1", "desc": "Давление в норме, утечек 0 -> верификация поля"},
+    {"source": 9, "target": 24, "trit": "0", "desc": "Микрокавитация -> ультразвуковое гашение"},
+    {"source": 24, "target": 10, "trit": "+1", "desc": "Кавитация устранена -> верификация поля"},
+    {"source": 10, "target": 11, "trit": "+1", "desc": "PINN n=2.17 подтверждён -> голосовой доклад"},
+    {"source": 11, "target": 12, "trit": "+1", "desc": "Голосовой очаг в гармонии -> нотариат в COL-A"},
+    {"source": 12, "target": 13, "trit": "+1", "desc": "Трудочасы начислены -> клиринг в федерации"},
+    {"source": 13, "target": 14, "trit": "+1", "desc": "Федерация одобрила -> выезд трактора в поле!"}
+  ]
+}
