@@ -46,6 +46,7 @@ start_service "InvenTree BOM & WMS" "$M4_PORT_INVENTREE" "$M4_ROOT/runtime/scrip
 start_service "IOTA-SDK ERP" "$M4_PORT_IOTA" "$M4_ROOT/runtime/scripts/start_iota.sh" "$M4_DATA/iota.pid" "$M4_LOGS/iota.log"
 
 # 3. Нервная система и наблюдаемость
+start_service "Go Core Организм (L1/L2 Шина)" "$M4_PORT_CORE_BUS" "$M4_ROOT/runtime/scripts/start_core_organism.sh" "$M4_DATA/core_organism.pid" "$M4_LOGS/core_organism.log"
 start_service "Нервная Система Организма" "$M4_PORT_ORGANISM" "$M4_ROOT/runtime/scripts/start_organism.sh" "$M4_DATA/organism.pid" "$M4_LOGS/organism.log"
 start_service "OpenObserve (O2)" "$M4_PORT_OBSERVE" "$M4_ROOT/runtime/scripts/start_openobserve.sh" "$M4_DATA/openobserve.pid" "$M4_LOGS/openobserve.log"
 

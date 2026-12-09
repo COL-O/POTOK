@@ -74,6 +74,7 @@ check_port "$M4_PORT_TB" "tb-core (Catena-X / OFacT / Coop :3300)"
 
 echo ""
 echo "3. Нервная система и наблюдаемость:"
+check_port "$M4_PORT_CORE_BUS" "Go Core Организм (L1/L2 Шина :$M4_PORT_CORE_BUS)"
 check_port "$M4_PORT_ORGANISM" "Нервная система (Neural Mesh :8003)"
 check_port "$M4_PORT_OBSERVE" "OpenObserve (O2 :5080)"
 check_port "$M4_PORT_HUB" "Хаб Матрёшки v4 (:8200)"
@@ -104,6 +105,7 @@ else
     echo -e "[ \033[36mINFO\033[0m ] Caddy шлюз (:8080) не запущен — прямое подключение к портам сервисов активно"
 fi
 check_http "http://127.0.0.1:$M4_PORT_TB/health" "tb-core health"
+check_http "http://127.0.0.1:$M4_PORT_CORE_BUS/health" "Go Core Организм health (:8085)"
 check_http "http://127.0.0.1:$M4_PORT_TB/api/v1/status" "tb-core status"
 check_http "http://127.0.0.1:$M4_PORT_TB/guide" "GitBuilding техкарты"
 check_http "http://127.0.0.1:$M4_PORT_INVENTREE/api/" "InvenTree REST API"

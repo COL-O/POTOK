@@ -278,27 +278,39 @@ func main() {
 		&growth.TDMPC2Organ{BlendSteps: 4},
 	)
 
-	dashboard := NewDashboardServer(":8080", coreBus, registry, frontRouter, polygonRouter, growthRouter, memoryStore)
+	dashPort := os.Getenv("ORGANISM_PORT")
+	if dashPort == "" {
+		dashPort = ":8080"
+	} else if dashPort[0] != ':' {
+		dashPort = ":" + dashPort
+	}
+	dashboard := NewDashboardServer(dashPort, coreBus, registry, frontRouter, polygonRouter, growthRouter, memoryStore)
 	if err := dashboard.Start(); err != nil {
-		log.Fatalf("Ошибка запуска HTTP-дашборда :8080: %v", err)
+		log.Fatalf("Ошибка запуска HTTP-дашборда %s: %v", dashPort, err)
 	}
 	defer func() {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
 		_ = dashboard.Shutdown(ctx)
 	}()
-	fmt.Println("[Dashboard] HTTP-сервер прозрачности готов на :8080 (/health, /metrics, /prometheus)")
+	fmt.Printf("[Dashboard] HTTP-сервер прозрачности готов на %s (/health, /metrics, /prometheus)\n", dashPort)
 
+	udpPort := os.Getenv("ORGANISM_UDP_PORT")
+	if udpPort == "" {
+		udpPort = ":9000"
+	} else if udpPort[0] != ':' {
+		udpPort = ":" + udpPort
+	}
 	gateway := network.NewSensoryGateway(coreBus, frontRouter)
-	if err := gateway.StartUDP(":9000"); err != nil {
-		log.Fatalf("Ошибка запуска UDP-шлюза :9000: %v", err)
+	if err := gateway.StartUDP(udpPort); err != nil {
+		log.Fatalf("Ошибка запуска UDP-шлюза %s: %v", udpPort, err)
 	}
 	defer func() {
 		if err := gateway.Stop(); err != nil {
 			log.Printf("[Shutdown] Ошибка остановки UDP-шлюза: %v", err)
 		}
 	}()
-	fmt.Println("[Gateway]   UDP-рецептор телеметрии и графов запущен на :9000")
+	fmt.Printf("[Gateway]   UDP-рецептор телеметрии и графов запущен на %s\n", udpPort)
 
 	id1 := coreBus.Publish(&routinePattern, bus.NullOffset, bus.NullOffset, 100, 10)
 	v1, _ := frontRouter.Step(id1)
