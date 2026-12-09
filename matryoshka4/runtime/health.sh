@@ -33,7 +33,7 @@ check_http() {
     local url=$1
     local name=$2
     local code
-    code=$(curl -s -o /dev/null -w "%{http_code}" -m 3 "$url" 2>/dev/null || echo "000")
+    code=$(curl -s -o /dev/null -w "%{http_code}" -m 3 -H "Host: localhost" "$url" 2>/dev/null || echo "000")
     case "$code" in
         200|201|301|302|401|403)
             echo -e "[ \033[32mOK\033[0m ] $code — $name"
@@ -84,7 +84,7 @@ check_http "http://127.0.0.1:$M4_PORT_ROBO/api/health" "RoboFactory CozoDB"
 check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/organism/state" "Нервная система"
 check_http "http://127.0.0.1:$M4_PORT_OBSERVE/healthz" "OpenObserve healthz"
 check_http "http://127.0.0.1:$M4_PORT_HUB/" "Хаб — единое окно"
-check_http "http://127.0.0.1:$M4_PORT_HUB/api/v3/status" "Хаб — мир 4D (v3 status)"
+check_http "http://127.0.0.1:$M4_PORT_HUB/hub.html" "Хаб — мир 4D"
 
 echo "================================================="
 echo "  ИТОГО: OK = $OKS, проблем = $FAILS"

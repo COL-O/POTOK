@@ -17,6 +17,9 @@ coverage.out
 # Кэши и служебное
 __pycache__/
 *.pyc
+matryoshka4/AppDir/AppRun
+matryoshka4/dist/
+matryoshka4/AppImage-build/
 .cache/
 .idea/
 .vscode/
