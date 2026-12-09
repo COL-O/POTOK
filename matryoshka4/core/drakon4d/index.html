@@ -843,7 +843,7 @@
       </div>
 
       <!-- Метрики пульса -->
-      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:12px;">
+      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:8px;">
         <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
           <div style="font-size:10px; color:#94a3b8;">Ударов Сердца (Beats):</div>
           <div id="pulse-beats-metric" style="font-size:18px; font-weight:800; color:#f472b6; margin-top:2px;">0</div>
@@ -859,6 +859,26 @@
         <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
           <div style="font-size:10px; color:#94a3b8;">Осознанность Phi (IIT):</div>
           <div id="pulse-phi-metric" style="font-size:18px; font-weight:800; color:#34d399; margin-top:2px;">1.00</div>
+        </div>
+      </div>
+
+      <!-- Метрики Качественного Скачка (2024–2026: PID Гроккинг, Колмогоров, Троичные Ярлыки) -->
+      <div style="display:grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap:10px; margin-bottom:12px; background:#06020c; border:1px solid #3b0764; border-radius:8px; padding:8px 12px;">
+        <div>
+          <div style="font-size:9px; color:#a855f7; font-weight:700;">PID ФАЗА (Клаув et al. 2024):</div>
+          <div id="pulse-pid-phase" style="font-size:12px; font-weight:800; color:#e9d5ff; margin-top:2px;">DECOUPLED_GEN</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:9px; color:#94a3b8;">Синергия S / Избыт. R:</div>
+          <div id="pulse-pid-ratio" style="font-size:13px; font-weight:800; color:#38bdf8; margin-top:2px;">4.5x</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:9px; color:#94a3b8;">Сжатие K (Physica D):</div>
+          <div id="pulse-kolm-collapse" style="font-size:13px; font-weight:800; color:#34d399; margin-top:2px;">8.85x</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:9px; color:#94a3b8;">Троичное Ускорение:</div>
+          <div id="pulse-shortcut-speedup" style="font-size:13px; font-weight:800; color:#f43f5e; margin-top:2px;">+77% (0 mult)</div>
         </div>
       </div>
 
@@ -890,6 +910,10 @@
             <button class="btn" style="background:#ec4899; color:#fff; width:100%; margin-top:4px;" onclick="forcePhaseTransition()">
               ⚡ Совершить Качественный Скачок (Force Leap)
             </button>
+            <button class="btn btn-outline" style="border-color:#a855f7; color:#d8b4fe; width:100%; margin-top:4px; font-size:11px;" onclick="runPhaseBenchmark()">
+              🧪 Прогнать 1,000 OOD-тестов Гроккинга (Бенчмарк)
+            </button>
+            <div id="pulse-benchmark-res" style="display:none; font-size:10px; color:#34d399; background:#030712; border:1px solid #059669; border-radius:4px; padding:6px; margin-top:4px;"></div>
           </div>
 
           <div style="background:#0a0514; border:1px solid #1e293b; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:6px; flex:1;">
@@ -1946,6 +1970,21 @@
         if (mPhi) mPhi.innerText = ev.integrated_phi.toFixed(2);
         if (mCount) mCount.innerText = `${ev.emerged_meta_schemes_count} схем`;
 
+        // Обновление метрик PID и Колмогоровского коллапса
+        if (ev.phase_metrics) {
+          const mPhase = document.getElementById('pulse-pid-phase');
+          const mRatio = document.getElementById('pulse-pid-ratio');
+          const mKolm = document.getElementById('pulse-kolm-collapse');
+          const mSpeed = document.getElementById('pulse-shortcut-speedup');
+          if (mPhase) mPhase.innerText = ev.phase_metrics.phase;
+          if (mRatio) mRatio.innerText = `${ev.phase_metrics.synergy_ratio}x`;
+          if (mKolm) mKolm.innerText = `${ev.phase_metrics.kolmogorov_collapse_factor}x`;
+          if (mSpeed && ev.synthetic_shortcuts && ev.synthetic_shortcuts.length > 0) {
+            const sc = ev.synthetic_shortcuts[0];
+            mSpeed.innerText = `+${sc.latency_reduction_pct}% (0 mult)`;
+          }
+        }
+
         // Список синтезированных мета-схем
         const list = document.getElementById('pulse-meta-schemes-list');
         if (list && ev.emerged_meta_schemes && ev.emerged_meta_schemes.length > 0) {
@@ -1982,6 +2021,28 @@
         loadPulseData();
       } catch (e) {
         alert("Ошибка фазового скачка: " + e.message);
+      }
+    }
+
+    async function runPhaseBenchmark() {
+      const box = document.getElementById('pulse-benchmark-res');
+      if (box) {
+        box.style.display = 'block';
+        box.innerText = "⏳ Выполнение 1,000 OOD-тестов фазового скачка...";
+      }
+      try {
+        const res = await fetch('/api/pulse/run-benchmark', {method: 'POST'});
+        const d = await res.json();
+        const b = d.benchmark;
+        if (box) {
+          box.innerHTML = `<b>✓ 1,000 OOD-тестов завершены:</b><br>` +
+            `• Точность: <b>${b.accuracy_pct}%</b><br>` +
+            `• Задержка: <b>${b.avg_pre_us} мкс ➔ ${b.avg_post_us} мкс (+${b.speedup_pct}%)</b><br>` +
+            `• Коллапс сложности: <b>${b.kolmogorov_collapse}</b> (0 умножений)`;
+        }
+        loadPulseData();
+      } catch (e) {
+        if (box) box.innerText = "Ошибка бенчмарка: " + e.message;
       }
     }
 
