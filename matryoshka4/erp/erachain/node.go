@@ -274,3 +274,13 @@ func (n *ErachainNode) GetInfo() NodeInfo {
 		UptimeSec:      int64(time.Since(n.StartTime).Seconds()),
 	}
 }
+
+// GetMempool возвращает список транзакций в текущем мемпуле
+func (n *ErachainNode) GetMempool() []Transaction {
+	n.mu.RLock()
+	defer n.mu.RUnlock()
+	res := make([]Transaction, len(n.Mempool))
+	copy(res, n.Mempool)
+	return res
+}
+

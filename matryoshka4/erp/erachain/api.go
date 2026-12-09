@@ -5,7 +5,9 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -56,7 +58,17 @@ func (api *ErachainAPI) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/erachain/p2p/tx", api.handleP2PTx)
 	mux.HandleFunc("/api/v1/erachain/p2p/block", api.handleP2PBlock)
 
-	// 8. Веб-интерфейс реестра
+	// 8. Голосовое управление и озвучка (Vosk STT, Silero TTS)
+	mux.HandleFunc("/api/v1/erachain/voice/command", api.handleVoiceCommand)
+	mux.HandleFunc("/api/v1/erachain/voice/tts", api.handleVoiceTTS)
+	mux.HandleFunc("/api/v1/erachain/voice/stt", api.handleVoiceSTT)
+
+	// 9. Мемпул, настройки ноды и экосистема МАТРЁШКА
+	mux.HandleFunc("/api/v1/erachain/mempool", api.handleMempool)
+	mux.HandleFunc("/api/v1/erachain/settings", api.handleSettings)
+	mux.HandleFunc("/api/v1/erachain/ecosystem/status", api.handleEcosystemStatus)
+
+	// 10. Веб-интерфейс реестра в стиле светлой темы OpenObserve
 	mux.HandleFunc("/", api.handleWebDashboard)
 }
 
@@ -504,140 +516,233 @@ func (api *ErachainAPI) handleP2PBlock(w http.ResponseWriter, r *http.Request) {
 	api.sendJSON(w, http.StatusOK, map[string]string{"status": "ACCEPTED"})
 }
 
+func (api *ErachainAPI) handleVoiceCommand(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		Text string `json:"text"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Text) == "" {
+		http.Error(w, "Empty text command", http.StatusBadRequest)
+		return
+	}
+
+	cmd := strings.ToLower(strings.TrimSpace(req.Text))
+	info := api.node.GetInfo()
+
+	var action, target, spoken string
+	params := make(map[string]interface{})
+
+	if strings.Contains(cmd, "статус") || strings.Contains(cmd, "состояние") || strings.Contains(cmd, "инфо") {
+		action = "STATUS"
+		target = "overview"
+		spoken = fmt.Sprintf("Узел номер %d в сети. Высота цепочки блоков: %d. Верифицировано персон: %d. Заверено документов: %d.",
+			info.NodeNumber, info.BlockHeight, info.TotalPersons, info.TotalNotarized)
+	} else if strings.Contains(cmd, "блок") {
+		action = "NAVIGATE"
+		target = "blocks"
+		spoken = fmt.Sprintf("Открыт проводник блоков. Текущая высота реестра: %d блоков.", info.BlockHeight)
+	} else if strings.Contains(cmd, "нотари") || strings.Contains(cmd, "чертеж") || strings.Contains(cmd, "автор") {
+		action = "NAVIGATE"
+		target = "notary"
+		spoken = fmt.Sprintf("Открыт цифровой нотариат. В реестре зафиксировано %d документов под лицензией CERN Open Hardware.", info.TotalNotarized)
+	} else if strings.Contains(cmd, "персон") || strings.Contains(cmd, "соратник") || strings.Contains(cmd, "люди") {
+		action = "NAVIGATE"
+		target = "persons"
+		spoken = fmt.Sprintf("Открыт реестр соратников. Зарегистрировано %d верифицированных персон.", info.TotalPersons)
+	} else if strings.Contains(cmd, "бирж") || strings.Contains(cmd, "декс") || strings.Contains(cmd, "dex") || strings.Contains(cmd, "ордер") || strings.Contains(cmd, "бартер") {
+		action = "NAVIGATE"
+		target = "dex"
+		spoken = "Открыта децентрализованная биржа DEX прямого безкомиссионного обмена паев и трудочасов."
+	} else if strings.Contains(cmd, "актив") || strings.Contains(cmd, "баланс") || strings.Contains(cmd, "пай") || strings.Contains(cmd, "трудочас") {
+		action = "NAVIGATE"
+		target = "assets"
+		spoken = fmt.Sprintf("Открыт реестр активов и балансов. В обращении %d типов учетных единиц созидательного вклада.", info.TotalAssets)
+	} else if strings.Contains(cmd, "пир") || strings.Contains(cmd, "сеть") || strings.Contains(cmd, "p2p") {
+		action = "NAVIGATE"
+		target = "p2p"
+		spoken = fmt.Sprintf("Открыта P2P сеть. Подключено активных пиров: %d.", info.PeersCount)
+	} else if strings.Contains(cmd, "настройк") || strings.Contains(cmd, "ключ") || strings.Contains(cmd, "конфиг") {
+		action = "NAVIGATE"
+		target = "settings"
+		spoken = fmt.Sprintf("Открыты параметры узла %s. Порты REST: 9067, P2P: 9066.", info.NodeID)
+	} else if strings.Contains(cmd, "api") || strings.Contains(cmd, "консол") || strings.Contains(cmd, "запрос") {
+		action = "NAVIGATE"
+		target = "api"
+		spoken = "Открыта интерактивная API консоль прямого вызова эндпоинтов реестра."
+	} else if strings.Contains(cmd, "экосистем") || strings.Contains(cmd, "дракон") || strings.Contains(cmd, "матрёшк") {
+		action = "NAVIGATE"
+		target = "ecosystem"
+		spoken = "Открыт мост экосистемы МАТРЁШКА: 4D ДРАКОН, Catena-X, InvenTree, CozoDB и ClickHouse."
+	} else if strings.Contains(cmd, "обнов") || strings.Contains(cmd, "синк") || strings.Contains(cmd, "синхрониз") {
+		action = "REFRESH"
+		target = "all"
+		spoken = "Данные узла и реестра успешно синхронизированы."
+	} else {
+		action = "UNKNOWN"
+		target = "overview"
+		spoken = fmt.Sprintf("Команда '%s' принята. Доступны разделы: статус ноды, блоки, нотариат, персоны, активы, биржа, api консоль.", req.Text)
+	}
+
+	api.sendJSON(w, http.StatusOK, map[string]interface{}{
+		"status":          "OK",
+		"action":          action,
+		"target":          target,
+		"spoken_response": spoken,
+		"parameters":      params,
+		"received_text":   req.Text,
+		"timestamp":       time.Now().Unix(),
+	})
+}
+
+func (api *ErachainAPI) handleVoiceTTS(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		Text    string `json:"text"`
+		Speaker string `json:"speaker"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Text) == "" {
+		http.Error(w, "Invalid text for TTS", http.StatusBadRequest)
+		return
+	}
+	if req.Speaker == "" {
+		req.Speaker = "kseniya"
+	}
+
+	// Проверяем доступность локального Silero TTS
+	sileroActive := false
+	if conn, err := net.DialTimeout("tcp", "127.0.0.1:8700", 100*time.Millisecond); err == nil {
+		conn.Close()
+		sileroActive = true
+	} else if conn2, err2 := net.DialTimeout("tcp", "127.0.0.1:8701", 100*time.Millisecond); err2 == nil {
+		conn2.Close()
+		sileroActive = true
+	}
+
+	api.sendJSON(w, http.StatusOK, map[string]interface{}{
+		"status":        "OK",
+		"silero_active": sileroActive,
+		"text":          req.Text,
+		"speaker":       req.Speaker,
+		"mode":          "BROWSER_AND_SILERO",
+		"message":       "Синтез речи готов к воспроизведению",
+	})
+}
+
+func (api *ErachainAPI) handleVoiceSTT(w http.ResponseWriter, r *http.Request) {
+	voskActive := false
+	if conn, err := net.DialTimeout("tcp", "127.0.0.1:8702", 100*time.Millisecond); err == nil {
+		conn.Close()
+		voskActive = true
+	}
+
+	api.sendJSON(w, http.StatusOK, map[string]interface{}{
+		"status":      "OK",
+		"vosk_active": voskActive,
+		"model":       "vosk-model-small-ru-0.22",
+		"supported":   []string{"web-speech-api", "vosk-tcp-8702", "direct-text"},
+	})
+}
+
+func (api *ErachainAPI) handleMempool(w http.ResponseWriter, r *http.Request) {
+	mp := api.node.GetMempool()
+	api.sendJSON(w, http.StatusOK, map[string]interface{}{
+		"status":       "OK",
+		"count":        len(mp),
+		"transactions": mp,
+	})
+}
+
+func (api *ErachainAPI) handleSettings(w http.ResponseWriter, r *http.Request) {
+	info := api.node.GetInfo()
+	api.node.mu.RLock()
+	defer api.node.mu.RUnlock()
+
+	settings := map[string]interface{}{
+		"status": "OK",
+		"node": map[string]interface{}{
+			"node_number":        info.NodeNumber,
+			"is_genesis_node":    info.IsGenesisNode,
+			"node_id":            info.NodeID,
+			"address":            info.Address,
+			"public_key":         fmt.Sprintf("%x", api.node.KeyPair.PublicKey),
+			"rest_port":          9067,
+			"p2p_port":           9066,
+			"data_dir":           "matryoshka4/data/erachain",
+			"fee_policy":         "0.00 ERA (Zero-Fee Policy)",
+			"consensus":          "Proof of Contribution & Web-of-Trust",
+			"block_interval":     "4s (on-demand)",
+			"supported_licenses": []string{"CERN-OHL-S-v2", "GPLv3", "CC-BY-SA-4.0", "Apache-2.0"},
+		},
+		"voice": map[string]interface{}{
+			"tts_port":      8700,
+			"stt_port":      8702,
+			"silero_engine": "Silero v4 Neural Russian",
+			"vosk_engine":   "Vosk Small Russian",
+		},
+	}
+	api.sendJSON(w, http.StatusOK, settings)
+}
+
+func (api *ErachainAPI) handleEcosystemStatus(w http.ResponseWriter, r *http.Request) {
+	checkPort := func(port int) bool {
+		conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 150*time.Millisecond)
+		if err != nil {
+			return false
+		}
+		conn.Close()
+		return true
+	}
+
+	services := []map[string]interface{}{
+		{"name": "Erachain-Go Node #0", "port": 9067, "url": "http://127.0.0.1:9067", "category": "DLT / Нотариат", "active": true},
+		{"name": "Erachain P2P Gossip", "port": 9066, "category": "P2P Сеть", "active": true},
+		{"name": "Нервная Система & 4D ДРАКОН", "port": 8003, "url": "http://127.0.0.1:8003", "category": "Нейро-Симбиоз", "active": checkPort(8003)},
+		{"name": "tb-core Catena-X & OFacT", "port": 3300, "url": "http://127.0.0.1:3300", "category": "Цифровые Паспорта", "active": checkPort(3300)},
+		{"name": "InvenTree BOM & WMS", "port": 8001, "url": "http://127.0.0.1:8001", "category": "Склад и Детали", "active": checkPort(8001)},
+		{"name": "RoboFactory CozoDB Datalog", "port": 8002, "url": "http://127.0.0.1:8002", "category": "Робо-Сборка", "active": checkPort(8002)},
+		{"name": "ClickHouse OLAP chdb", "port": 8123, "url": "http://127.0.0.1:8123", "category": "Аналитика", "active": checkPort(8123)},
+		{"name": "OpenObserve O2 Телеметрия", "port": 5080, "url": "http://127.0.0.1:5080", "category": "Наблюдаемость", "active": checkPort(5080)},
+		{"name": "Silero TTS Озвучка", "port": 8700, "url": "http://127.0.0.1:8700", "category": "Голос / Синтез", "active": checkPort(8700) || checkPort(8701)},
+		{"name": "Vosk STT Распознавание", "port": 8702, "category": "Голос / Ввод", "active": checkPort(8702)},
+	}
+
+	api.sendJSON(w, http.StatusOK, map[string]interface{}{
+		"status":   "OK",
+		"services": services,
+	})
+}
+
 func (api *ErachainAPI) handleWebDashboard(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" && r.URL.Path != "/index.html" {
 		http.NotFound(w, r)
 		return
 	}
+
+	possiblePaths := []string{
+		"matryoshka4/erp/erachain/web/index.html",
+		"web/index.html",
+		"/home/user/POTOK/matryoshka4/erp/erachain/web/index.html",
+	}
+	for _, p := range possiblePaths {
+		if content, err := os.ReadFile(p); err == nil && len(content) > 0 {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(content)
+			return
+		}
+	}
+
 	info := api.node.GetInfo()
-
 	html := fmt.Sprintf(`<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <title>🏛️ ERACHAIN-GO // Доверенный Реестр Вклада и Авторства</title>
-  <style>
-    :root {
-      --bg: #030712;
-      --card-bg: #090f20;
-      --border: #1e293b;
-      --cyan: #38bdf8;
-      --amber: #f59e0b;
-      --emerald: #10b981;
-      --text: #f8fafc;
-      --dim: #94a3b8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; padding: 20px; }
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
-    h1 { font-size: 18px; color: var(--cyan); display: flex; align-items: center; gap: 8px; }
-    .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(56,189,248,0.15); border: 1px solid var(--cyan); color: var(--cyan); }
-    .grid-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
-    .metric-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; }
-    .metric-title { font-size: 11px; color: var(--dim); margin-bottom: 4px; }
-    .metric-val { font-size: 18px; font-weight: 800; color: var(--amber); }
-    .grid-main { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .section-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
-    .section-title { font-size: 13px; font-weight: 700; color: var(--cyan); margin-bottom: 10px; display: flex; justify-content: space-between; }
-    .item-row { background: #030712; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 11px; }
-    .mono { font-family: monospace; }
-  </style>
-</head>
-<body>
-  <header>
-    <div>
-      <h1>🏛️ ERACHAIN-GO // Доверенный Реестр Вклада и Авторства</h1>
-      <div style="font-size:11px; color:var(--dim); margin-top:3px;">Узел #%d • Сайдчейн открытого производства «ПОТОК» • Порт :9067</div>
-    </div>
-    <div>
-      <span class="badge">Генезис Нода #%d: %s</span>
-    </div>
-  </header>
-
-  <div class="grid-metrics">
-    <div class="metric-card">
-      <div class="metric-title">Высота Блокчейна:</div>
-      <div class="metric-val" style="color:var(--cyan);">#%d</div>
-    </div>
-    <div class="metric-card">
-      <div class="metric-title">Верифицированных Персон:</div>
-      <div class="metric-val" style="color:var(--emerald);">%d</div>
-    </div>
-    <div class="metric-card">
-      <div class="metric-title">Заверенных Чертежей / CAD:</div>
-      <div class="metric-val" style="color:var(--amber);">%d</div>
-    </div>
-    <div class="metric-card">
-      <div class="metric-title">Учетных Единиц / Паев:</div>
-      <div class="metric-val">%d</div>
-    </div>
-  </div>
-
-  <div class="grid-main">
-    <div class="section-card">
-      <div class="section-title">
-        <span>📜 Неизменяемая цепочка блоков (Ledger)</span>
-        <span style="font-size:11px; color:var(--dim);">PoC / Zero-Fee</span>
-      </div>
-      <div style="max-height:40vh; overflow-y:auto;" id="blocks-container">
-        <!-- Блоки -->
-      </div>
-    </div>
-
-    <div class="section-card">
-      <div class="section-title">
-        <span>🛡️ Цифровой Нотариат и Защита Авторства</span>
-        <span style="font-size:11px; color:var(--emerald);">Open Commons</span>
-      </div>
-      <div style="max-height:40vh; overflow-y:auto;" id="notary-container">
-        <!-- Документы -->
-      </div>
-    </div>
-  </div>
-
-  <script>
-    async function refreshData() {
-      try {
-        const resB = await fetch('/api/v1/erachain/blocks');
-        const dataB = await resB.json();
-        const bCont = document.getElementById('blocks-container');
-        if (dataB.blocks && bCont) {
-          bCont.innerHTML = dataB.blocks.slice(-6).reverse().map(function(b) {
-            return '<div class="item-row">' +
-              '<div style="display:flex; justify-content:space-between; color:var(--cyan); font-weight:700;">' +
-                '<span>Блок #' + b.index + '</span>' +
-                '<span style="color:var(--dim); font-size:10px;">' + new Date(b.timestamp*1000).toLocaleTimeString() + '</span>' +
-              '</div>' +
-              '<div style="color:var(--dim); font-size:10px;" class="mono">Хэш: ' + b.block_hash.substring(0, 24) + '...</div>' +
-              '<div style="color:var(--text); margin-top:2px;">Транзакций: ' + b.transactions.length + ' | Форжер: ' + b.generator_address + '</div>' +
-            '</div>';
-          }).join('');
-        }
-
-        const resN = await fetch('/api/v1/erachain/notary/list');
-        const dataN = await resN.json();
-        const nCont = document.getElementById('notary-container');
-        if (dataN.documents && nCont) {
-          nCont.innerHTML = dataN.documents.map(function(d) {
-            return '<div class="item-row">' +
-              '<div style="display:flex; justify-content:space-between; color:var(--amber); font-weight:700;">' +
-                '<span>[' + d.doc_type + '] ' + d.title + '</span>' +
-                '<span style="color:var(--emerald);">' + d.license + '</span>' +
-              '</div>' +
-              '<div style="color:var(--dim); font-size:10px;" class="mono">SHA-256: ' + d.doc_hash.substring(0, 24) + '...</div>' +
-              '<div style="color:var(--dim); margin-top:2px;">Автор: ' + (d.author_name || d.author_address) + ' | Блок #' + d.block_height + '</div>' +
-            '</div>';
-          }).join('');
-        }
-      } catch (e) {
-        console.warn('Erachain refresh err:', e);
-      }
-    }
-    refreshData();
-    setInterval(refreshData, 3000);
-  </script>
-</body>
-</html>`, info.NodeNumber, info.NodeNumber, info.Address, info.BlockHeight, info.TotalPersons, info.TotalNotarized, info.TotalAssets)
+<html lang="ru"><head><meta charset="UTF-8"><title>Erachain Node #%d</title></head>
+<body><h2>Erachain Node #%d (%s)</h2><p>Height: %d</p></body></html>`,
+		info.NodeNumber, info.NodeNumber, info.Address, info.BlockHeight)
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
