@@ -1057,6 +1057,39 @@ def api_organism_telemetry_query():
     return jsonify(res)
 
 
+# -----------------------------------------------------------------------------
+# NANOLINGUA: ЯЗЫКОВОЙ МОСТ И ДИАЛОГ С НАНО-СОРАТНИКАМИ
+# -----------------------------------------------------------------------------
+
+@app.route("/api/v1/allies/transduce", methods=["POST"])
+def api_allies_transduce():
+    """Трансляция человеческого текста или регламента в импульсы нано-соратников"""
+    from organism.nano_lingua import nano_transductor
+    req_data = request.get_json(silent=True) or {}
+    text = req_data.get("text", "")
+    category = req_data.get("category", "GENERAL")
+    res = nano_transductor.transduce_to_allies(text, category)
+    return jsonify(res)
+
+
+@app.route("/api/v1/allies/consensus", methods=["GET"])
+def api_allies_consensus():
+    """Сборка состояния консенсуса всех 620 000 нано-моделей на понятном русском языке"""
+    from organism.nano_lingua import nano_interpreter
+    res = nano_interpreter.collect_and_translate_state()
+    return jsonify(res)
+
+
+@app.route("/api/v1/allies/chat", methods=["POST"])
+def api_allies_chat():
+    """Живой диалог человека с ансамблем нано-сотрудников"""
+    from organism.nano_lingua import nano_interpreter
+    req_data = request.get_json(silent=True) or {}
+    question = req_data.get("question", req_data.get("text", "Как обстановка в цеху?"))
+    res = nano_interpreter.answer_human_question(question)
+    return jsonify(res)
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("ORGANISM_PORT", 8003))
     print(f"=== ЗАПУСК НЕРВНОЙ СИСТЕМЫ ЕДИНОГО ОРГАНИЗМА (PORT {port}) ===")
