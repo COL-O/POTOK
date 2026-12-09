@@ -338,6 +338,7 @@
       </select>
     </div>
     <div class="top-actions">
+      <button class="btn btn-outline" style="border-color:#ec4899; color:#f472b6;" id="btn-pulse-indicator" onclick="togglePulseModal()">💓 <span id="hdr-heartbeat-text">20 bpm</span> • <span id="hdr-aeon-text">ЭОН I</span></button>
       <button class="btn btn-outline" style="border-color:#f59e0b; color:#fbbf24;" onclick="toggleSwarmModal()">🐝 Рой и Соты (Кворум)</button>
       <button class="btn btn-outline" style="border-color:#10b981; color:#34d399;" onclick="toggleOrganismModal()">🌱 Живой Организм & Commons</button>
       <button class="btn btn-outline" style="border-color:#a855f7; color:#c084fc;" onclick="toggleMatryoshkaDrawer()">🪆 10 Матрёшек</button>
@@ -819,6 +820,93 @@
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:10px; border-top:1px solid #1e293b;">
         <span style="font-size:11px; color:#64748b;">Принципы: Карл фон Фриш, Томас Сили (Science 2012), П.К. Анохин, М.Л. Цетлин, Н.А. Бернштейн</span>
         <button class="btn btn-outline" onclick="toggleSwarmModal()">Закрыть</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: АВТОНОМНЫЙ ПУЛЬС ЖИЗНИ И МЕТАСИСТЕМНЫЙ ПЕРЕХОД -->
+  <div id="pulse-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:230; justify-content:center; align-items:center;">
+    <div style="background:#13081a; border:2px solid #ec4899; border-radius:12px; width:920px; max-width:96%; max-height:92vh; display:flex; flex-direction:column; padding:20px; box-shadow:0 0 40px rgba(236,72,153,0.35);">
+      
+      <!-- Заголовок -->
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; border-bottom:1px solid #1e293b; padding-bottom:10px;">
+        <div>
+          <h3 style="color:#f472b6; font-size:16px; display:flex; align-items:center; gap:8px; margin:0;">
+            💓 АВТОНОМНЫЙ ПУЛЬС ЖИЗНИ И МЕТАСИСТЕМНЫЙ ПЕРЕХОД // В.Ф. ТУРЧИН, С.П. КУРДЮМОВ, M. LEVIN
+          </h3>
+          <div style="font-size:11px; color:#94a3b8; margin-top:3px; font-style:italic;">
+            «Осознанность — это не количество частиц, а НОВЫЕ СВЯЗИ, СХЕМЫ И ПОДХОДЫ. Автономный автопоэзис в реальном времени».
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="togglePulseModal()" style="padding:2px 8px;">✕</button>
+      </div>
+
+      <!-- Метрики пульса -->
+      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:12px;">
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Ударов Сердца (Beats):</div>
+          <div id="pulse-beats-metric" style="font-size:18px; font-weight:800; color:#f472b6; margin-top:2px;">0</div>
+        </div>
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Эволюционный Эон:</div>
+          <div id="pulse-stage-metric" style="font-size:12px; font-weight:800; color:#38bdf8; margin-top:4px;">ЭОН I: Реактивный</div>
+        </div>
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Готовность к Скачку:</div>
+          <div id="pulse-readiness-metric" style="font-size:18px; font-weight:800; color:#fbbf24; margin-top:2px;">0%</div>
+        </div>
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Осознанность Phi (IIT):</div>
+          <div id="pulse-phi-metric" style="font-size:18px; font-weight:800; color:#34d399; margin-top:2px;">1.00</div>
+        </div>
+      </div>
+
+      <!-- Центральная зона: схемы и журнал -->
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; flex:1; overflow-y:auto;">
+        
+        <!-- Левая колонка: Рожденные Мета-Схемы и Связи -->
+        <div style="background:#0a0514; border:1px solid #1e293b; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <b style="color:#f472b6; font-size:12px;">🧬 Синтезированные Мета-Схемы и Мосты:</b>
+            <span style="font-size:10px; color:#94a3b8;" id="pulse-meta-count">0 схем</span>
+          </div>
+          <div style="font-size:11px; color:#94a3b8; line-height:1.4;">
+            При переходе от количества к качеству организм не раздувает число нейронов, а рождает новые ассоциативные связи между ранее несвязанными доменами.
+          </div>
+          <div id="pulse-meta-schemes-list" style="display:flex; flex-direction:column; gap:6px; flex:1; overflow-y:auto; font-size:11px; max-height:35vh;">
+            <div style="color:#64748b; font-style:italic;">Накопление критической массы опыта для фазового скачка...</div>
+          </div>
+        </div>
+
+        <!-- Правая колонка: Управление Переходом и Журнал -->
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          
+          <div style="background:#0a0514; border:1px solid #1e293b; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+            <div style="font-size:12px; font-weight:700; color:#cbd5e1;">Теория Метасистемного Перехода (В.Ф. Турчин):</div>
+            <div style="font-size:11px; color:#94a3b8; line-height:1.4;">
+              Управление $N$ берется под контроль системой $N+1$. Рутинные движения автоматизируются (по Н.А. Бернштейну), освобождая кортекс для творчества.
+            </div>
+            <button class="btn" style="background:#ec4899; color:#fff; width:100%; margin-top:4px;" onclick="forcePhaseTransition()">
+              ⚡ Совершить Качественный Скачок (Force Leap)
+            </button>
+          </div>
+
+          <div style="background:#0a0514; border:1px solid #1e293b; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:6px; flex:1;">
+            <b style="color:#38bdf8; font-size:12px;">📜 Журнал Эволюционных Скачков:</b>
+            <div id="pulse-evolution-log" style="display:flex; flex-direction:column; gap:4px; max-height:20vh; overflow-y:auto; font-size:10px; color:#94a3b8;">
+              <!-- Заполняется динамически -->
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Подвал -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:10px; border-top:1px solid #1e293b;">
+        <span style="font-size:11px; color:#64748b;">Принципы: В.Ф. Турчин, С.П. Курдюмов, Н.А. Бернштейн, В.И. Вернадский, M. Levin</span>
+        <button class="btn btn-outline" onclick="togglePulseModal()">Закрыть</button>
       </div>
 
     </div>
@@ -1820,6 +1908,86 @@
         alert("Ошибка цикла Анохина: " + e.message);
       }
     }
+
+    // ------------------------------------------------------------------------
+    // АВТОНОМНЫЙ ПУЛЬС ЖИЗНИ И МЕТАСИСТЕМНЫЙ ПЕРЕХОД
+    // ------------------------------------------------------------------------
+    function togglePulseModal() {
+      const m = document.getElementById('pulse-modal');
+      const isOpening = (m.style.display === 'none' || !m.style.display);
+      m.style.display = isOpening ? 'flex' : 'none';
+      if (isOpening) {
+        loadPulseData();
+      }
+    }
+
+    async function loadPulseData() {
+      try {
+        const res = await fetch('/api/pulse/status');
+        const d = await res.json();
+        const ev = d.evolution;
+
+        // Обновление индикатора в шапке
+        const hdrHeart = document.getElementById('hdr-heartbeat-text');
+        const hdrAeon = document.getElementById('hdr-aeon-text');
+        if (hdrHeart) hdrHeart.innerText = `${ev.bpm} bpm (#${ev.heartbeat_counter})`;
+        if (hdrAeon) hdrAeon.innerText = ev.current_stage.split(':')[0];
+
+        // Обновление модального окна
+        const mBeats = document.getElementById('pulse-beats-metric');
+        const mStage = document.getElementById('pulse-stage-metric');
+        const mRead = document.getElementById('pulse-readiness-metric');
+        const mPhi = document.getElementById('pulse-phi-metric');
+        const mCount = document.getElementById('pulse-meta-count');
+
+        if (mBeats) mBeats.innerText = ev.heartbeat_counter;
+        if (mStage) mStage.innerText = ev.current_stage;
+        if (mRead) mRead.innerText = `${ev.readiness_pct}%`;
+        if (mPhi) mPhi.innerText = ev.integrated_phi.toFixed(2);
+        if (mCount) mCount.innerText = `${ev.emerged_meta_schemes_count} схем`;
+
+        // Список синтезированных мета-схем
+        const list = document.getElementById('pulse-meta-schemes-list');
+        if (list && ev.emerged_meta_schemes && ev.emerged_meta_schemes.length > 0) {
+          list.innerHTML = ev.emerged_meta_schemes.map(s => `
+            <div style="background:#030712; border:1px solid #334155; border-left:3px solid #ec4899; border-radius:4px; padding:6px 8px;">
+              <div style="font-weight:700; color:#f472b6;">${s.meta_scheme_name}</div>
+              <div style="font-size:10px; color:#e2e8f0; margin:2px 0;">${s.new_approach}</div>
+              <div style="font-size:9px; color:#94a3b8;">Мост: ${s.bridge_domains.join(' ↔ ')} | +ΔΦ=${s.integrated_information_phi_boost}</div>
+            </div>
+          `).join('');
+        }
+
+        // Журнал скачков
+        const logBox = document.getElementById('pulse-evolution-log');
+        if (logBox && ev.evolution_log && ev.evolution_log.length > 0) {
+          logBox.innerHTML = ev.evolution_log.map(item => `
+            <div style="border-bottom:1px solid #1e293b; padding:2px 0;">
+              <span style="color:#34d399;">#${item.heartbeat}</span> 
+              <span style="color:#cbd5e1;">${item.from_stage.split(':')[0]} ➔ ${item.to_stage.split(':')[0]}</span>: 
+              ${item.restructuring.meta_scheme_name} (Φ=${item.new_phi})
+            </div>
+          `).join('');
+        }
+      } catch (e) {
+        console.error("Ошибка опроса пульса:", e);
+      }
+    }
+
+    async function forcePhaseTransition() {
+      try {
+        const res = await fetch('/api/pulse/force-transition', {method: 'POST'});
+        const d = await res.json();
+        alert(`✨ ${d.leap.message}`);
+        loadPulseData();
+      } catch (e) {
+        alert("Ошибка фазового скачка: " + e.message);
+      }
+    }
+
+    // Фоновый периодический опрос пульса каждые 3 секунды в реальном времени
+    setInterval(loadPulseData, 3000);
+    setTimeout(loadPulseData, 500);
   </script>
 </body>
 </html>

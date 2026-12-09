@@ -23,6 +23,7 @@ try:
     from organism.fractal_matryoshka import fractal_hierarchy, FractalMatryoshkaHierarchy
     from organism.universal_organism import universal_organism, UniversalLivingOrganism
     from organism.swarm_colony import swarm_colony, SuperorganismSwarmColony
+    from organism.autonomous_lifelong_pulse import autonomous_pulse
 except ImportError:
     from ternary_engine import (
         katun_cpu, katun_alu, int_to_balanced_ternary, balanced_ternary_to_int,
@@ -34,6 +35,7 @@ except ImportError:
     from fractal_matryoshka import fractal_hierarchy, FractalMatryoshkaHierarchy
     from universal_organism import universal_organism, UniversalLivingOrganism
     from swarm_colony import swarm_colony, SuperorganismSwarmColony
+    from autonomous_lifelong_pulse import autonomous_pulse
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 SCHEMES_DIR = WORKSPACE_ROOT / "matryoshka4" / "core" / "drakon4d" / "schemes"
@@ -542,6 +544,44 @@ def run_anokhin_learning():
         "learning_result": res,
         "updated_swarm_iq": swarm_colony.get_swarm_iq()
     })
+
+
+# =========================================================================
+# АВТОНОМНЫЙ ПУЛЬС ЖИЗНИ И МЕТАСИСТЕМНЫЙ ПЕРЕХОД
+# =========================================================================
+
+@drakon4d_bp.route("/api/pulse/status", methods=["GET"])
+def get_pulse_status():
+    """Текущий статус автономного пульса, стадия развития и готовность к переходу"""
+    return jsonify({
+        "status": "OK",
+        "evolution": autonomous_pulse.get_evolution_status()
+    })
+
+
+@drakon4d_bp.route("/api/pulse/force-transition", methods=["POST"])
+def force_evolutionary_transition():
+    """Принудительный запуск фазового скачка от количества к качеству"""
+    autonomous_pulse.transition_readiness_pct = 100.0
+    res = autonomous_pulse.beat()
+    return jsonify({
+        "status": "OK",
+        "leap": res["transition_event"],
+        "current_stage": autonomous_pulse.current_stage,
+        "phi": autonomous_pulse.integrated_phi
+    })
+
+
+@drakon4d_bp.route("/api/pulse/evolution-log", methods=["GET"])
+def get_evolution_log():
+    """История качественных скачков и топологических самоперестроек"""
+    return jsonify({
+        "status": "OK",
+        "total_transitions": len(autonomous_pulse.evolution_log),
+        "log": autonomous_pulse.evolution_log,
+        "shortcuts": autonomous_pulse.morphogenesis.synthetic_shortcuts
+    })
+
 
 
 

@@ -28,9 +28,13 @@ from organism.drakon4d_runtime import drakon4d_bp
 from organism.cortex import get_cortex
 from organism.nano_guilds import nano_swarm
 from organism.action_cortex import get_action_coordinator
+from organism.autonomous_lifelong_pulse import autonomous_pulse
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
+
+# Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
+autonomous_pulse.start()
 
 @app.route("/drakon4d/")
 @app.route("/drakon4d/index.html")
