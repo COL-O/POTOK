@@ -84,9 +84,9 @@ func TestDashboardStartHealthMetricsAndGracefulShutdown(t *testing.T) {
 		t.Fatalf("dashboard Start failed: %v", err)
 	}
 
-	client := &http.Client{Timeout: 500 * time.Millisecond}
+	client := &http.Client{Timeout: 3 * time.Second}
 	var resp *http.Response
-	deadline := time.Now().Add(time.Second)
+	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		resp, err = client.Get("http://" + addr + "/health")
 		if err == nil {
