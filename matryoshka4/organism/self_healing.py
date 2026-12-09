@@ -1,26 +1,21 @@
 #!/usr/bin/env python3
 """
-self_healing.py — Штаб Самопомощи и Непрерывного Автономного Самоисцеления Организма МАТРЁШКА-4.0 (:8003).
+self_healing.py — Штаб Самопомощи, Непрерывного Автономного Исцеления и Реестр Справочников Знаний (:8003).
 
-Ключевой принцип:
-«Организм НЕ ОЖИДАЕТ действий пользователя. При получении ошибки или обнаружении
-аномалии дозором, он НЕМЕДЛЕННО начинает процесс самоисцеления и самовосстановления
-на основе информации в своих базах CozoDB/ClickHouse, онтологии Valueflows, OSE и описания
-всего организма — параллельно отправляя разведывательные запросы к GitHub и внешним базам.»
-
-Реализует:
-1. Автономный Иммунный Дозор (Autonomous Immune Watchdog):
-   Непрерывная 24/7 проверка жизненно важных подсистем в такт пульсу жизни (20 bpm).
-2. Немедленный Иммунный Рефлекс (Immediate Autonomous Healing):
-   При фиксации сбоя мгновенно выполняет каскадное восстановление (перезапуск демонов,
-   снятие stale lock-файлов, проверка сетевых сокетов, ресинхронизация дельт).
-3. Параллельная Фоновая Разведка (Parallel External Intelligence):
-   В неблокирующем потоке опрашивает GitHub Issues репозитория COL-O/POTOK через CLI `gh`,
-   сопоставляет с базой знаний и готовит отчет без задержки процесса исцеления.
-4. Дерево Зависимостей Всего Организма (Whole Organism Topology DAG):
-   Топологический порядок восстановления от базового слоя данных до цеховых пультов.
-5. Хроника Автопоэзиса:
-   Фиксация инцидентов и результатов исцеления в долговременной памяти CozoDB и ClickHouse.
+Ключевые возможности:
+1. Автономный 24/7 Иммунный Дозор (Autonomous Immune Watchdog):
+   Непрерывная проверка всех подсистем в такт пульсу жизни (20 bpm).
+   НЕ ОЖИДАЕТ действий пользователя — немедленно начинает самовосстановление!
+2. Реестр Справочников и Внешних Баз Знаний (Knowledge Sources & Registries):
+   - Адрес по умолчанию: `COL-O/POTOK` (основной репозиторий на GitHub).
+   - Возможность в настройках динамически добавлять, настраивать и удалять адреса
+     репозиториев авторов модулей (Odoo, Dolibarr, IOTA-SDK, InvenTree, OSE),
+     локальные каталоги документации и веб-справочники.
+3. Параллельная Разведка (Non-blocking Cross-Repository Intelligence):
+   Асинхронный опрос подключенных источников и GitHub Issues через CLI `gh`.
+4. Топология Организма (DAG):
+   Топологический каскад восстановления: Locks/Storage -> COL-A -> tb-core -> IOTA -> Hub.
+5. Интерактивный UI с вкладкой управления справочниками и источниками знаний.
 """
 
 import os
@@ -39,7 +34,7 @@ WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 self_healing_bp = Blueprint("self_healing", __name__)
 
 # -----------------------------------------------------------------------------
-# 1. МОДЕЛЬ ДАННЫХ ИНЦИДЕНТА С ПОДДЕРЖКОЙ АВТОНОМНОГО ИСЦЕЛЕНИЯ
+# 1. МОДЕЛЬ ДАННЫХ ИНЦИДЕНТА
 # -----------------------------------------------------------------------------
 
 class Incident:
@@ -94,7 +89,311 @@ class Incident:
         }
 
 # -----------------------------------------------------------------------------
-# 2. ТОПОЛОГИЯ И СПЕЦИАЛИЗИРОВАННЫЕ ОТДЕЛЕНИЯ ОРГАНИЗМА
+# 2. МЕНЕДЖЕР СПРАВОЧНИКОВ И ВНЕШНИХ ИСТОЧНИКОВ ЗНАНИЙ (SOURCES & REGISTRIES)
+# -----------------------------------------------------------------------------
+
+DEFAULT_KNOWLEDGE_SOURCES = [
+    {
+        "id": "src_potok_main",
+        "name": "МАТРЁШКА / ПОТОК (Основной Репозиторий)",
+        "type": "github_repo",
+        "target": "COL-O/POTOK",
+        "description": "Главный репозиторий проекта: ядро Организма, COL-A (СОЛА), 4D ДРАКОН, tb-core, CozoDB, ClickHouse.",
+        "tags": ["core", "organism", "cola", "drakon", "potok", "general"],
+        "is_default": True,
+        "enabled": True
+    },
+    {
+        "id": "src_iota_sdk",
+        "name": "IOTA-SDK ERP & Warehouse Engine",
+        "type": "github_repo",
+        "target": "iota-uz/iota-sdk",
+        "description": "Официальный открытый репозиторий IOTA-SDK: складской учёт, наряды, отпочковывание и автономные узлы.",
+        "tags": ["iota", "erp", "warehouse", "budding", "shifts"],
+        "is_default": False,
+        "enabled": True
+    },
+    {
+        "id": "src_inventree",
+        "name": "InvenTree Open-Source WMS / BOM",
+        "type": "github_repo",
+        "target": "inventree/InvenTree",
+        "description": "Открытая система управления запасами деталей, Dual-BOM минитрактора LifeTrac и комплектующие.",
+        "tags": ["inventree", "bom", "warehouse", "components"],
+        "is_default": False,
+        "enabled": True
+    },
+    {
+        "id": "src_local_docs",
+        "name": "Энциклопедия и Монографии МАТРЁШКА-4.0",
+        "type": "local_doc",
+        "target": "docs/matryoshka4",
+        "description": "30+ монографий: COL-A, троичная школа Сетунь, биоценоз 200k GoKAN, пульс 20 bpm, Catena-X, IBC-Lite.",
+        "tags": ["docs", "encyclopedia", "all", "manuals"],
+        "is_default": False,
+        "enabled": True
+    },
+    {
+        "id": "src_ose_wiki",
+        "name": "Open Source Ecology GVCS Wiki",
+        "type": "web_doc",
+        "target": "https://wiki.opensourceecology.org",
+        "description": "Чертежи и спецификации 50 машин GVCS: минитрактор LifeTrac, PowerCube, кирпичный пресс CEB, плазморез.",
+        "tags": ["ose", "lifetrac", "powercube", "gvcs", "hardware"],
+        "is_default": False,
+        "enabled": True
+    },
+    {
+        "id": "src_valueflows",
+        "name": "Valueflows Economic Ontology (REA)",
+        "type": "web_doc",
+        "target": "http://valueflo.ws/",
+        "description": "Онтология Resource-Event-Agent для межобщинной состыковки, взаимного кредита Sardex и открытых сетей OVN.",
+        "tags": ["valueflows", "rea", "federation", "clearing", "ibc"],
+        "is_default": False,
+        "enabled": True
+    },
+    {
+        "id": "src_oca_coop",
+        "name": "OCA (Odoo Community Association) Кооперация",
+        "type": "github_repo",
+        "target": "OCA/vertical-cooperative",
+        "description": "Открытые модули кооперативного учета и взаимных расчетов артелей.",
+        "tags": ["odoo", "dolibarr", "coop", "cooperative"],
+        "is_default": False,
+        "enabled": True
+    }
+]
+
+class KnowledgeSourcesManager:
+    """Управление внешними адресами, справочниками и репозиториями с сохранением на диск"""
+    def __init__(self, config_path: Optional[Path] = None):
+        if config_path is None:
+            self.config_path = WORKSPACE_ROOT / "matryoshka4" / "data" / "organism" / "self_help_sources.json"
+        else:
+            self.config_path = config_path
+        self.sources: List[Dict[str, Any]] = []
+        self._lock = threading.Lock()
+        self.load()
+
+    def load(self):
+        with self._lock:
+            if self.config_path.exists():
+                try:
+                    with open(self.config_path, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                        if isinstance(data, list) and len(data) > 0:
+                            self.sources = data
+                            return
+                except Exception:
+                    pass
+            # Базовая преднастройка
+            self.sources = [dict(s) for s in DEFAULT_KNOWLEDGE_SOURCES]
+            self.save_unlocked()
+
+    def save_unlocked(self):
+        try:
+            self.config_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.config_path, "w", encoding="utf-8") as f:
+                json.dump(self.sources, f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
+
+    def save(self):
+        with self._lock:
+            self.save_unlocked()
+
+    def get_sources(self) -> List[Dict[str, Any]]:
+        with self._lock:
+            return [dict(s) for s in self.sources]
+
+    def get_default_repo(self) -> str:
+        with self._lock:
+            for s in self.sources:
+                if s.get("type") == "github_repo" and s.get("is_default") and s.get("enabled", True):
+                    return s.get("target", "COL-O/POTOK")
+            for s in self.sources:
+                if s.get("type") == "github_repo" and s.get("enabled", True):
+                    return s.get("target", "COL-O/POTOK")
+            return "COL-O/POTOK"
+
+    def set_default_repo(self, repo_target: str) -> bool:
+        with self._lock:
+            found = False
+            for s in self.sources:
+                if s.get("type") == "github_repo" and s.get("target") == repo_target:
+                    s["is_default"] = True
+                    s["enabled"] = True
+                    found = True
+                elif s.get("type") == "github_repo":
+                    s["is_default"] = False
+            if not found:
+                new_src = {
+                    "id": f"src_repo_{int(time.time())}",
+                    "name": f"GitHub: {repo_target}",
+                    "type": "github_repo",
+                    "target": repo_target,
+                    "description": f"Пользовательский репозиторий {repo_target}",
+                    "tags": ["custom", "github"],
+                    "is_default": True,
+                    "enabled": True
+                }
+                self.sources.insert(0, new_src)
+            self.save_unlocked()
+            return True
+
+    def add_source(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        with self._lock:
+            src_id = data.get("id") or f"src_{int(time.time())}_{len(self.sources)}"
+            new_source = {
+                "id": src_id,
+                "name": data.get("name", "Новый источник знаний"),
+                "type": data.get("type", "github_repo"),
+                "target": data.get("target", "").strip(),
+                "description": data.get("description", ""),
+                "tags": data.get("tags", []),
+                "is_default": bool(data.get("is_default", False)),
+                "enabled": bool(data.get("enabled", True))
+            }
+            if new_source["is_default"] and new_source["type"] == "github_repo":
+                for s in self.sources:
+                    if s.get("type") == "github_repo":
+                        s["is_default"] = False
+
+            self.sources.append(new_source)
+            self.save_unlocked()
+            return new_source
+
+    def update_source(self, source_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            for s in self.sources:
+                if s["id"] == source_id:
+                    if "name" in data: s["name"] = data["name"]
+                    if "target" in data: s["target"] = data["target"].strip()
+                    if "type" in data: s["type"] = data["type"]
+                    if "description" in data: s["description"] = data["description"]
+                    if "tags" in data: s["tags"] = data["tags"]
+                    if "enabled" in data: s["enabled"] = bool(data["enabled"])
+                    if data.get("is_default") and s.get("type") == "github_repo":
+                        for other in self.sources:
+                            other["is_default"] = False
+                        s["is_default"] = True
+                    self.save_unlocked()
+                    return dict(s)
+            return None
+
+    def delete_source(self, source_id: str) -> bool:
+        with self._lock:
+            initial_len = len(self.sources)
+            self.sources = [s for s in self.sources if s["id"] != source_id or s.get("is_default")]
+            if len(self.sources) < initial_len:
+                self.save_unlocked()
+                return True
+            return False
+
+    def reset_defaults(self):
+        with self._lock:
+            self.sources = [dict(s) for s in DEFAULT_KNOWLEDGE_SOURCES]
+            self.save_unlocked()
+
+    def search_all_sources(self, query: str, source_id: Optional[str] = None, limit: int = 5) -> List[Dict[str, Any]]:
+        results = []
+        sources_to_query = []
+        with self._lock:
+            for s in self.sources:
+                if not s.get("enabled", True):
+                    continue
+                if source_id and source_id != "all" and s["id"] != source_id:
+                    continue
+                sources_to_query.append(dict(s))
+
+        for src in sources_to_query:
+            stype = src.get("type")
+            target = src.get("target", "")
+            sname = src.get("name", "")
+
+            if stype == "github_repo":
+                cmd = ["gh", "issue", "list", "-R", target, "--limit", str(limit)]
+                if query and query.strip():
+                    cmd.extend(["--search", query.strip()])
+                try:
+                    res = subprocess.run(cmd, cwd=str(WORKSPACE_ROOT), capture_output=True, text=True, timeout=6)
+                    if res.returncode == 0 and res.stdout.strip():
+                        for line in res.stdout.strip().split("\n"):
+                            parts = line.split("\t")
+                            if len(parts) >= 3:
+                                results.append({
+                                    "source_id": src["id"],
+                                    "source_name": sname,
+                                    "source_type": "github_repo",
+                                    "target": target,
+                                    "number": parts[0].strip(),
+                                    "state": parts[1].strip(),
+                                    "title": parts[2].strip(),
+                                    "labels": parts[3].strip() if len(parts) > 3 else "",
+                                    "date": parts[4].strip() if len(parts) > 4 else "",
+                                    "url": f"https://github.com/{target}/issues/{parts[0].strip()}"
+                                })
+                except Exception:
+                    pass
+
+            elif stype == "local_doc":
+                docs_dir = WORKSPACE_ROOT / target
+                if docs_dir.exists() and docs_dir.is_dir():
+                    q_words = [w.lower() for w in query.split() if len(w) > 2]
+                    for md_file in docs_dir.glob("*.md"):
+                        try:
+                            content = md_file.read_text(encoding="utf-8", errors="ignore")
+                            content_lower = content.lower()
+                            matches = sum(1 for w in q_words if w in content_lower) if q_words else 1
+                            if matches > 0:
+                                lines = content.split("\n")
+                                doc_title = lines[0].replace("#", "").strip() if lines else md_file.name
+                                snippet = ""
+                                for i, l in enumerate(lines):
+                                    if any(w in l.lower() for w in q_words):
+                                        snippet = " ... " + l.strip() + " ... "
+                                        break
+                                if not snippet and len(lines) > 2:
+                                    snippet = lines[2].strip()
+
+                                results.append({
+                                    "source_id": src["id"],
+                                    "source_name": sname,
+                                    "source_type": "local_doc",
+                                    "target": str(md_file.relative_to(WORKSPACE_ROOT)),
+                                    "title": f"📖 {doc_title}",
+                                    "snippet": snippet[:180],
+                                    "url": f"/{md_file.relative_to(WORKSPACE_ROOT)}",
+                                    "state": "LOCAL_VERIFIED"
+                                })
+                                if len([r for r in results if r["source_id"] == src["id"]]) >= limit:
+                                    break
+                        except Exception:
+                            pass
+
+            elif stype == "web_doc":
+                q_lower = query.lower()
+                tags = src.get("tags", [])
+                desc = src.get("description", "").lower()
+                name_l = sname.lower()
+                if any(w in desc or w in name_l or w in tags for w in q_lower.split() if len(w) > 2) or not query.strip():
+                    results.append({
+                        "source_id": src["id"],
+                        "source_name": sname,
+                        "source_type": "web_doc",
+                        "target": target,
+                        "title": f"🌐 {sname} — Внешняя документация",
+                        "snippet": src.get("description", ""),
+                        "url": target,
+                        "state": "EXTERNAL_WIKI"
+                    })
+
+        return results
+
+
+# -----------------------------------------------------------------------------
+# 3. ОТДЕЛЕНИЯ И ТОПОЛОГИЯ ОРГАНИЗМА
 # -----------------------------------------------------------------------------
 
 DEPARTMENTS = {
@@ -210,19 +509,23 @@ ORGANISM_TOPOLOGY_DAG = [
 ]
 
 # -----------------------------------------------------------------------------
-# 3. ДВИЖОК НЕПРЕРЫВНОГО АВТОНОМНОГО САМОИСЦЕЛЕНИЯ
+# 4. ДВИЖОК НЕПРЕРЫВНОГО АВТОНОМНОГО САМОИСЦЕЛЕНИЯ
 # -----------------------------------------------------------------------------
 
 class SelfHealingEngine:
-    def __init__(self):
+    def __init__(self, sources_manager: Optional[KnowledgeSourcesManager] = None):
         self.incidents: List[Incident] = []
         self.incident_counter = 1
-        self.repo = "COL-O/POTOK"
-        self.autonomous_mode = True  # Всегда активно: не ждет человека, начинает автоисцеление сразу
+        self.sources_mgr = sources_manager or KnowledgeSourcesManager()
+        self.autonomous_mode = True
         self.autonomous_healed_count = 0
         self.last_watchdog_scan = 0
-        self.watchdog_interval_sec = 15  # Аудит каждые 15 сек при пульсе
+        self.watchdog_interval_sec = 15
         self._lock = threading.Lock()
+
+    @property
+    def repo(self) -> str:
+        return self.sources_mgr.get_default_repo()
 
     def route_to_department(self, module: str, error_message: str = "") -> str:
         mod = (module or "").lower().strip()
@@ -246,10 +549,6 @@ class SelfHealingEngine:
     def register_error(self, module: str, error_message: str, error_code: Optional[int] = None,
                        url: str = "", stack_trace: str = "", user_action: str = "",
                        immediate_heal: bool = True) -> Incident:
-        """
-        Регистрация ошибки. При autonomous_mode=True ОРГАНИЗМ НЕ ОЖИДАЕТ,
-        а немедленно начинает параллельный процесс самовосстановления и внешней разведки!
-        """
         dept_id = self.route_to_department(module, error_message)
         with self._lock:
             inc_id = f"INC-{time.strftime('%Y%m%d')}-{self.incident_counter:04d}"
@@ -267,7 +566,6 @@ class SelfHealingEngine:
             is_auto_triggered=False
         )
 
-        # 1. Диагностика по модели организма
         self.diagnose_incident(incident)
 
         with self._lock:
@@ -275,10 +573,10 @@ class SelfHealingEngine:
             if len(self.incidents) > 100:
                 self.incidents = self.incidents[:100]
 
-        # 2. ПАРАЛЛЕЛЬНАЯ РАЗВЕДКА (НЕ БЛОКИРУЕТ ИСЦЕЛЕНИЕ!)
+        # Параллельная разведка по всем подключенным справочникам
         self._start_parallel_intelligence(incident)
 
-        # 3. НЕМЕДЛЕННОЕ САМОВОССТАНОВЛЕНИЕ (НЕ ЖДЕТ ПОЛЬЗОВАТЕЛЯ!)
+        # Немедленное автономное исцеление (без ожидания человека)
         if immediate_heal and self.autonomous_mode and incident.auto_heal_action:
             incident.status = "HEALING_IN_PROGRESS"
             heal_res = self.execute_auto_heal(incident.auto_heal_action, incident.incident_id)
@@ -322,13 +620,12 @@ class SelfHealingEngine:
             inc.auto_heal_action = "package_budding"
         else:
             inc.diagnosis = f"Функциональное отклонение в модуле '{inc.module}'."
-            inc.suggested_fix = "Иммунная проверка целостности и поиск в GitHub Issues."
+            inc.suggested_fix = "Иммунная проверка целостности и поиск в справочниках."
             inc.auto_heal_action = "check_all_ports"
 
     def execute_auto_heal(self, action_id: str, incident_id: Optional[str] = None) -> Dict[str, Any]:
-        """Непосредственное исполнение действий иммунного самоисцеления"""
         t0 = time.time()
-        log_lines = [f"[Автономное Исцеление] Активация иммунного отклика: {action_id} (Время: {time.strftime('%H:%M:%S')})"]
+        log_lines = [f"[Автономное Исцеление] Иммунный отклик: {action_id} (Время: {time.strftime('%H:%M:%S')})"]
         success = False
 
         if action_id == "restart_cola":
@@ -417,7 +714,6 @@ class SelfHealingEngine:
         duration = round(time.time() - t0, 3)
         log_lines.append(f"[Итог Исцеления] Статус: {'УСПЕШНО' if success else 'ВНИМАНИЕ'}, Затрачено: {duration} сек.")
 
-        # Фиксация в инциденте
         if incident_id:
             with self._lock:
                 for inc in self.incidents:
@@ -437,16 +733,8 @@ class SelfHealingEngine:
             "logs": "\n".join(log_lines)
         }
 
-    # -------------------------------------------------------------------------
-    # АВТОНОМНЫЙ ИММУННЫЙ ДОЗОР (WATCHDOG 24/7)
-    # -------------------------------------------------------------------------
-
     def watchdog_cycle(self) -> Dict[str, Any]:
-        """
-        Периодический иммунный дозор. Вызывается непрерывно автономным пульсом (:8003).
-        Организм НЕ ЖДЕТ пользователя: если модуль упал в полевом сервере/тракторе,
-        дозор немедленно исцеляет его по топологии DAG!
-        """
+        """Непрерывный 24/7 дозор в такт пульсу жизни"""
         now = time.time()
         if now - self.last_watchdog_scan < self.watchdog_interval_sec:
             return {"status": "SKIPPED", "reason": "rate_limited"}
@@ -462,7 +750,6 @@ class SelfHealingEngine:
 
             if not all_ports_ok:
                 anomalies_detected.append(node["name"])
-                # Создание авто-инцидента
                 inc_id = f"INC-AUTO-{int(now)}-{node_id}"
                 incident = Incident(
                     incident_id=inc_id,
@@ -479,10 +766,8 @@ class SelfHealingEngine:
                     if len(self.incidents) > 100:
                         self.incidents = self.incidents[:100]
 
-                # Параллельная разведка
                 self._start_parallel_intelligence(incident)
 
-                # Немедленное автономное исцеление
                 if self.autonomous_mode:
                     incident.status = "HEALING_IN_PROGRESS"
                     h_res = self.execute_auto_heal(node["heal_action"], incident.incident_id)
@@ -492,7 +777,6 @@ class SelfHealingEngine:
                         self.autonomous_healed_count += 1
                         healed_items.append(node["name"])
 
-        # Проверка зависших lock-файлов
         lock_files = list(WORKSPACE_ROOT.glob("matryoshka4/data/**/*.lock"))
         if lock_files:
             self.execute_auto_heal("clear_cozo_lock")
@@ -506,29 +790,21 @@ class SelfHealingEngine:
             "total_autonomous_heals": self.autonomous_healed_count
         }
 
-    # -------------------------------------------------------------------------
-    # ПАРАЛЛЕЛЬНАЯ РАЗВЕДКА (GITHUB CLI + МЕСТНЫЕ БАЗЫ)
-    # -------------------------------------------------------------------------
-
     def _start_parallel_intelligence(self, incident: Incident):
-        """Запуск параллельного потока поиска в GitHub и базах знаний"""
+        """Параллельный опрос всех подключенных справочников и репозиториев"""
         def worker():
             try:
-                # 1. Поиск в GitHub Issues
                 q = f"{incident.module} {incident.error_message[:40]}"
-                issues = self.search_github_issues(q, limit=3)
-                incident.parallel_github_search = issues
-
-                # 2. Фиксация в долговременной памяти организма
+                results = self.sources_mgr.search_all_sources(q, limit=3)
+                incident.parallel_github_search = results
                 self._record_to_organism_memory(incident)
-            except Exception as e:
+            except Exception:
                 pass
 
         t = threading.Thread(target=worker, daemon=True)
         t.start()
 
     def _record_to_organism_memory(self, incident: Incident):
-        """Запись факта сбоя и самоисцеления в базу знаний организма"""
         try:
             from organism.cozo_organism_memory import cozo_memory
             if cozo_memory is not None:
@@ -544,9 +820,9 @@ class SelfHealingEngine:
         except OSError:
             return False
 
-    def search_github_issues(self, query: str, limit: int = 5) -> List[Dict[str, Any]]:
-        """Поиск похожих проблем в GitHub репозитории COL-O/POTOK через gh CLI"""
-        cmd = ["gh", "issue", "list", "-R", self.repo, "--limit", str(limit)]
+    def search_github_issues(self, query: str, limit: int = 5, repo: Optional[str] = None) -> List[Dict[str, Any]]:
+        target_repo = repo or self.sources_mgr.get_default_repo()
+        cmd = ["gh", "issue", "list", "-R", target_repo, "--limit", str(limit)]
         if query and query.strip():
             cmd.extend(["--search", query.strip()])
 
@@ -567,12 +843,13 @@ class SelfHealingEngine:
                     labels = parts[3].strip() if len(parts) > 3 else ""
                     date = parts[4].strip() if len(parts) > 4 else ""
                     issues.append({
+                        "source_repo": target_repo,
                         "number": num,
                         "state": state,
                         "title": title,
                         "labels": labels,
                         "date": date,
-                        "url": f"https://github.com/{self.repo}/issues/{num}"
+                        "url": f"https://github.com/{target_repo}/issues/{num}"
                     })
             return issues
         except Exception as e:
@@ -608,8 +885,9 @@ class SelfHealingEngine:
 """
         return {"title": title, "body": body}
 
-    def create_github_issue(self, title: str, body: str, labels: str = "bug,автономное-исцеление") -> Dict[str, Any]:
-        cmd = ["gh", "issue", "create", "-R", self.repo, "--title", title, "--body", body]
+    def create_github_issue(self, title: str, body: str, labels: str = "bug,автономное-исцеление", repo: Optional[str] = None) -> Dict[str, Any]:
+        target_repo = repo or self.sources_mgr.get_default_repo()
+        cmd = ["gh", "issue", "create", "-R", target_repo, "--title", title, "--body", body]
         if labels:
             cmd.extend(["--label", labels])
 
@@ -617,7 +895,7 @@ class SelfHealingEngine:
             res = subprocess.run(cmd, cwd=str(WORKSPACE_ROOT), capture_output=True, text=True, timeout=12)
             if res.returncode == 0:
                 url = res.stdout.strip()
-                return {"status": "OK", "url": url, "message": f"Issue успешно создан: {url}"}
+                return {"status": "OK", "url": url, "repo": target_repo, "message": f"Issue успешно создан в {target_repo}: {url}"}
             else:
                 return {"status": "ERROR", "error": res.stderr}
         except Exception as e:
@@ -647,6 +925,9 @@ class SelfHealingEngine:
         elif "отпочков" in q or "стан" in q or "edge" in q:
             recommendations.append("Утилита `matryoshka4/runtime/scripts/budding.sh` готова к сборке автономного узла.")
             action = "package_budding"
+        elif "справочник" in q or "репозитори" in q or "настройк" in q:
+            recommendations.append("Управление внешними адресами и справочниками доступно во вкладке '⚙️ Справочники и Базы Знаний'.")
+            action = "check_git_status"
         else:
             recommendations.append("Организм находится в режиме 24/7 автономного самоисцеления.")
 
@@ -656,6 +937,8 @@ class SelfHealingEngine:
             "answer": f"Ассистент Отделения «{dept['name']}» проанализировал ваш запрос.",
             "recommendations": recommendations,
             "recommended_action": action,
+            "default_repo": self.sources_mgr.get_default_repo(),
+            "sources_count": len(self.sources_mgr.get_sources()),
             "autonomous_mode": self.autonomous_mode
         }
 
@@ -665,7 +948,7 @@ self_healing_engine = SelfHealingEngine()
 
 
 # -----------------------------------------------------------------------------
-# 4. HTTP REST API
+# 5. HTTP REST API
 # -----------------------------------------------------------------------------
 
 @self_healing_bp.route("/self-help/")
@@ -704,10 +987,93 @@ def api_status():
         "departments": list(DEPARTMENTS.values()),
         "topology": ORGANISM_TOPOLOGY_DAG,
         "ports_health": ports_status,
-        "github_repo": self_healing_engine.repo,
+        "default_repo": self_healing_engine.sources_mgr.get_default_repo(),
+        "sources_count": len(self_healing_engine.sources_mgr.get_sources()),
         "uptime_sec": int(time.time())
     })
 
+
+# --- УПРАВЛЕНИЕ СПРАВОЧНИКАМИ И ИСТОЧНИКАМИ ЗНАНИЙ ---
+
+@self_healing_bp.route("/api/self-help/sources", methods=["GET"])
+def api_get_sources():
+    return jsonify({
+        "status": "OK",
+        "default_repo": self_healing_engine.sources_mgr.get_default_repo(),
+        "sources": self_healing_engine.sources_mgr.get_sources()
+    })
+
+
+@self_healing_bp.route("/api/self-help/sources", methods=["POST"])
+def api_add_source():
+    data = request.get_json(force=True, silent=True) or {}
+    if not data.get("name") or not data.get("target"):
+        return jsonify({"status": "ERROR", "error": "Поля 'name' и 'target' обязательны"}), 400
+
+    new_src = self_healing_engine.sources_mgr.add_source(data)
+    return jsonify({"status": "OK", "source": new_src})
+
+
+@self_healing_bp.route("/api/self-help/sources/<source_id>", methods=["PUT"])
+def api_update_source(source_id: str):
+    data = request.get_json(force=True, silent=True) or {}
+    updated = self_healing_engine.sources_mgr.update_source(source_id, data)
+    if updated:
+        return jsonify({"status": "OK", "source": updated})
+    return jsonify({"status": "ERROR", "error": "Источник не найден"}), 404
+
+
+@self_healing_bp.route("/api/self-help/sources/<source_id>", methods=["DELETE"])
+def api_delete_source(source_id: str):
+    ok = self_healing_engine.sources_mgr.delete_source(source_id)
+    if ok:
+        return jsonify({"status": "OK", "deleted_id": source_id})
+    return jsonify({"status": "ERROR", "error": "Нельзя удалить базовый источник по умолчанию"}), 400
+
+
+@self_healing_bp.route("/api/self-help/sources/default", methods=["POST"])
+def api_set_default_repo():
+    data = request.get_json(force=True, silent=True) or {}
+    target = data.get("target") or data.get("repo")
+    if not target:
+        return jsonify({"status": "ERROR", "error": "target репозитория обязателен"}), 400
+
+    self_healing_engine.sources_mgr.set_default_repo(target)
+    return jsonify({
+        "status": "OK",
+        "default_repo": self_healing_engine.sources_mgr.get_default_repo()
+    })
+
+
+@self_healing_bp.route("/api/self-help/sources/reset", methods=["POST"])
+def api_reset_sources():
+    self_healing_engine.sources_mgr.reset_defaults()
+    return jsonify({
+        "status": "OK",
+        "sources": self_healing_engine.sources_mgr.get_sources()
+    })
+
+
+@self_healing_bp.route("/api/self-help/sources/search", methods=["POST", "GET"])
+def api_search_sources():
+    if request.method == "POST":
+        data = request.get_json(force=True, silent=True) or {}
+        query = data.get("query", "")
+        source_id = data.get("source_id", "all")
+    else:
+        query = request.args.get("query", "")
+        source_id = request.args.get("source_id", "all")
+
+    results = self_healing_engine.sources_mgr.search_all_sources(query, source_id=source_id)
+    return jsonify({
+        "status": "OK",
+        "query": query,
+        "source_id": source_id,
+        "results": results
+    })
+
+
+# --- ИНЦИДЕНТЫ И АВТОЛЕЧЕНИЕ ---
 
 @self_healing_bp.route("/api/self-help/report-error", methods=["POST"])
 def api_report_error():
@@ -780,14 +1146,16 @@ def api_github_search():
     if request.method == "POST":
         data = request.get_json(force=True, silent=True) or {}
         query = data.get("query", "")
+        repo = data.get("repo")
     else:
         query = request.args.get("query", "")
+        repo = request.args.get("repo")
 
-    issues = self_healing_engine.search_github_issues(query)
+    issues = self_healing_engine.search_github_issues(query, repo=repo)
     return jsonify({
         "status": "OK",
         "query": query,
-        "repo": self_healing_engine.repo,
+        "repo": repo or self_healing_engine.repo,
         "issues": issues
     })
 
@@ -826,11 +1194,12 @@ def api_github_create_issue():
     title = data.get("title", "")
     body = data.get("body", "")
     labels = data.get("labels", "bug,автономное-исцеление")
+    repo = data.get("repo")
 
     if not title or not body:
         return jsonify({"status": "ERROR", "error": "title и body обязательны"}), 400
 
-    res = self_healing_engine.create_github_issue(title, body, labels)
+    res = self_healing_engine.create_github_issue(title, body, labels, repo=repo)
     return jsonify(res)
 
 

@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
 """
-test_self_healing.py — Модульные тесты Штаба Самопомощи и Иммунного Исцеления Организма.
+test_self_healing.py — Модульные тесты Штаба Самопомощи, Иммунного Исцеления и Реестра Справочников.
 """
 
 import sys
 import unittest
+import tempfile
 from pathlib import Path
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(WORKSPACE_ROOT / "matryoshka4"))
 
-from organism.self_healing import SelfHealingEngine, DEPARTMENTS
+from organism.self_healing import SelfHealingEngine, KnowledgeSourcesManager, DEPARTMENTS
 
 class TestSelfHealing(unittest.TestCase):
     def setUp(self):
-        self.engine = SelfHealingEngine()
+        self.tmp_dir = tempfile.TemporaryDirectory()
+        self.tmp_sources_path = Path(self.tmp_dir.name) / "test_sources.json"
+        self.sources_mgr = KnowledgeSourcesManager(config_path=self.tmp_sources_path)
+        self.engine = SelfHealingEngine(sources_manager=self.sources_mgr)
+
+    def tearDown(self):
+        self.tmp_dir.cleanup()
 
     def test_department_routing(self):
         # COL-A routing
@@ -88,6 +95,70 @@ class TestSelfHealing(unittest.TestCase):
         self.assertEqual(report["status"], "OK")
         self.assertIn("anomalies_count", report)
         self.assertIn("healed_count", report)
+
+    def test_default_knowledge_sources_and_repo(self):
+        # Проверка репозитория по умолчанию: COL-O/POTOK
+        self.assertEqual(self.sources_mgr.get_default_repo(), "COL-O/POTOK")
+        self.assertEqual(self.engine.repo, "COL-O/POTOK")
+
+        sources = self.sources_mgr.get_sources()
+        self.assertGreaterEqual(len(sources), 5)
+
+        targets = [s["target"] for s in sources]
+        self.assertIn("COL-O/POTOK", targets)
+        self.assertIn("iota-uz/iota-sdk", targets)
+        self.assertIn("inventree/InvenTree", targets)
+        self.assertIn("docs/matryoshka4", targets)
+
+    def test_add_update_delete_knowledge_source(self):
+        # 1. Добавление нового кастомного репозитория/справочника
+        new_source = self.sources_mgr.add_source({
+            "name": "Custom CNC Hardware Repository",
+            "type": "github_repo",
+            "target": "my-artel/cnc-plasma",
+            "description": "Спецификации и G-код для плазмореза",
+            "tags": ["cnc", "plasma", "hardware"],
+            "enabled": True
+        })
+        self.assertTrue(new_source["id"].startswith("src_"))
+        self.assertEqual(new_source["target"], "my-artel/cnc-plasma")
+
+        # 2. Обновление источника
+        updated = self.sources_mgr.update_source(new_source["id"], {
+            "description": "Обновленное описание G-код и лазерного раскроя",
+            "enabled": False
+        })
+        self.assertIsNotNone(updated)
+        self.assertFalse(updated["enabled"])
+        self.assertEqual(updated["description"], "Обновленное описание G-код и лазерного раскроя")
+
+        # 3. Удаление источника
+        del_ok = self.sources_mgr.delete_source(new_source["id"])
+        self.assertTrue(del_ok)
+        all_ids = [s["id"] for s in self.sources_mgr.get_sources()]
+        self.assertNotIn(new_source["id"], all_ids)
+
+    def test_set_default_repo(self):
+        # Смена репозитория по умолчанию
+        self.sources_mgr.set_default_repo("iota-uz/iota-sdk")
+        self.assertEqual(self.sources_mgr.get_default_repo(), "iota-uz/iota-sdk")
+        self.assertEqual(self.engine.repo, "iota-uz/iota-sdk")
+
+        # Возврат к COL-O/POTOK
+        self.sources_mgr.set_default_repo("COL-O/POTOK")
+        self.assertEqual(self.sources_mgr.get_default_repo(), "COL-O/POTOK")
+
+    def test_search_sources_local_and_web(self):
+        # Поиск по локальной монографии
+        results = self.sources_mgr.search_all_sources("нотариат реестр", source_id="src_local_docs")
+        self.assertTrue(len(results) > 0, "Локальный поиск должен найти монографию по нотариату или реестру")
+        self.assertEqual(results[0]["source_type"], "local_doc")
+        self.assertIn("docs/matryoshka4", results[0]["target"])
+
+        # Поиск по OSE Wiki
+        ose_results = self.sources_mgr.search_all_sources("lifetrac tractor", source_id="src_ose_wiki")
+        self.assertTrue(len(ose_results) > 0)
+        self.assertEqual(ose_results[0]["source_type"], "web_doc")
 
 if __name__ == "__main__":
     unittest.main()

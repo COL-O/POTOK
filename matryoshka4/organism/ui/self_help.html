@@ -2,20 +2,18 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>🚑 ШТАБ САМОПОМОЩИ И ИСЦЕЛЕНИЯ // МАТРЁШКА-4.0 (:8003)</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Штаб Самопомощи и Иммунного Исцеления — МАТРЁШКА-4</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --surface: #131d35;
-      --surface-subtle: #0f172a;
-      --card-border: #1e293b;
-      --border-focus: #38bdf8;
-      --cyan: #38bdf8;
+      --bg: #0b0f19;
+      --surface: #111827;
+      --card-border: #1f293d;
+      --rose: #f43f5e;
+      --rose-glow: rgba(244, 63, 94, 0.25);
+      --cyan: #06b6d4;
       --emerald: #10b981;
       --amber: #f59e0b;
-      --rose: #f43f5e;
-      --purple: #a855f7;
       --text: #f8fafc;
       --text-dim: #94a3b8;
       --text-muted: #64748b;
@@ -48,6 +46,59 @@
 
     .header-actions { display: flex; align-items: center; gap: 10px; }
 
+    /* НАВИГАЦИОННАЯ ПАНЕЛЬ ВКЛАДОК */
+    .tabs-bar {
+      background: #0d1322;
+      border-bottom: 1px solid var(--card-border);
+      padding: 0 24px;
+      display: flex;
+      gap: 4px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-dim);
+      padding: 10px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { color: #fff; background: rgba(255,255,255,0.03); }
+    .tab-btn.active {
+      color: var(--cyan);
+      border-bottom-color: var(--cyan);
+      background: rgba(6, 182, 212, 0.06);
+    }
+    .badge-count {
+      background: #1e293b;
+      color: var(--text-dim);
+      border-radius: 10px;
+      padding: 1px 7px;
+      font-size: 10px;
+    }
+    .tab-btn.active .badge-count {
+      background: rgba(6, 182, 212, 0.2);
+      color: var(--cyan);
+    }
+
+    /* СТРОКА СТАТУСА АВТОПОЭЗИСА */
+    .status-ribbon {
+      background: #090e1a;
+      border-bottom: 1px solid var(--card-border);
+      padding: 8px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+    }
+    .status-ribbon .left { display: flex; align-items: center; gap: 16px; }
+    .status-ribbon .right { display: flex; align-items: center; gap: 12px; }
+
     /* БАННЕР АКТИВНОГО ИНЦИДЕНТА */
     #incident-banner {
       display: none;
@@ -65,11 +116,14 @@
     .banner-body { font-size: 12px; color: #cbd5e1; margin-bottom: 10px; }
     .banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-    /* ОСНОВНОЙ КОНТЕЙНЕР */
-    .container { padding: 20px 24px; flex: 1; display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
+    /* СЕТКА СТРАНИЦЫ */
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .container { padding: 20px 24px; display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
     @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
 
-    /* НАВИГАЦИЯ ПО ОТДЕЛЕНИЯМ */
+    /* ЛЕВАЯ КОЛОНКА (ОТДЕЛЕНИЯ) */
     .sidebar { display: flex; flex-direction: column; gap: 16px; }
     .dept-card-list { display: flex; flex-direction: column; gap: 8px; }
     .dept-item {
@@ -87,131 +141,324 @@
     .dept-item.active { border-color: var(--rose); background: rgba(244,63,94,0.1); box-shadow: 0 0 10px rgba(244,63,94,0.15); }
     .dept-icon { font-size: 20px; width: 28px; text-align: center; }
     .dept-info { flex: 1; overflow: hidden; }
-    .dept-name { font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
-    .dept-lead { font-size: 10px; color: var(--text-dim); }
+    .dept-name { font-weight: 700; color: #fff; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dept-sub { font-size: 11px; color: var(--text-dim); }
 
-    /* КАРТОЧКА ЗДОРОВЬЯ ПОРТОВ */
+    /* СЕТКА ПОРТОВ */
     .ports-summary {
-      background: var(--surface-subtle);
+      background: var(--surface);
       border: 1px solid var(--card-border);
       border-radius: var(--radius);
       padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .ports-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
-    .port-badge {
-      display: flex; justify-content: space-between; align-items: center;
-      background: #090e1a; padding: 4px 8px; border-radius: 4px; font-family: monospace; font-size: 11px;
+    .ports-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .port-pill {
+      background: #0b1120;
       border: 1px solid var(--card-border);
+      border-radius: 4px;
+      padding: 4px 6px;
+      font-size: 10px;
+      text-align: center;
+      font-family: monospace;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
-    .port-dot { width: 8px; height: 8px; border-radius: 50%; }
-    .dot-ok { background: var(--emerald); box-shadow: 0 0 6px var(--emerald); }
-    .dot-fail { background: var(--rose); box-shadow: 0 0 6px var(--rose); }
+    .port-pill.active { border-color: rgba(16,185,129,0.4); color: var(--emerald); }
+    .port-pill.down { border-color: rgba(244,63,94,0.4); color: var(--rose); background: rgba(244,63,94,0.05); }
 
-    /* ГЛАВНАЯ ПАНЕЛЬ */
+    /* КАРТОЧКИ И КОНТЕНТ */
     .main-view { display: flex; flex-direction: column; gap: 16px; }
-
     .card {
       background: var(--surface);
       border: 1px solid var(--card-border);
       border-radius: var(--radius);
-      padding: 18px;
+      padding: 18px 20px;
     }
-    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .card-title { font-size: 15px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      padding-bottom: 10px;
+    }
+    .card-title { font-size: 14px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 8px; }
     .card-sub { font-size: 11px; color: var(--text-dim); }
 
     /* КНОПКИ */
     .btn {
-      background: #2563eb; color: #fff; border: none; padding: 6px 12px; border-radius: 6px;
-      font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 12px; display: inline-flex;
-      align-items: center; gap: 6px; text-decoration: none;
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: all 0.15s ease;
     }
-    .btn:hover { background: #1d4ed8; }
+    .btn:hover { background: #334155; border-color: #475569; }
     .btn-sm { padding: 4px 8px; font-size: 11px; }
-    .btn-emerald { background: var(--emerald); color: #022c22; }
-    .btn-emerald:hover { background: #059669; }
-    .btn-rose { background: var(--rose); color: #fff; }
+    .btn-rose { background: var(--rose); border-color: #e11d48; color: #fff; }
     .btn-rose:hover { background: #e11d48; }
-    .btn-secondary { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
-    .btn-secondary:hover { background: #334155; color: #fff; }
-    .btn-github { background: #24292e; color: #fff; border: 1px solid #444d56; }
-    .btn-github:hover { background: #2f363d; }
+    .btn-cyan { background: var(--cyan); border-color: #0891b2; color: #000; font-weight: 700; }
+    .btn-cyan:hover { background: #0891b2; color: #fff; }
+    .btn-emerald { background: var(--emerald); border-color: #059669; color: #000; font-weight: 700; }
+    .btn-emerald:hover { background: #059669; color: #fff; }
+    .btn-github { background: #24292e; border-color: #444d56; color: #fff; }
+    .btn-github:hover { background: #2f363d; border-color: #6a737d; }
+    .btn-secondary { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); color: #cbd5e1; }
+    .btn-secondary:hover { background: rgba(255,255,255,0.12); color: #fff; }
+
+    /* КАРТОЧКИ ИСТОЧНИКОВ ЗНАНИЙ (SOURCES) */
+    .sources-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+    }
+    .source-card {
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    .source-card:hover {
+      border-color: #3b82f6;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+    }
+    .source-card.is-default {
+      border-color: #10b981;
+      background: linear-gradient(180deg, rgba(16,185,129,0.06) 0%, #0f172a 100%);
+    }
+    .source-card.is-disabled {
+      opacity: 0.6;
+      filter: grayscale(0.5);
+    }
+    .source-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .source-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .source-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .source-target {
+      font-size: 11px;
+      font-family: monospace;
+      color: var(--cyan);
+      word-break: break-all;
+    }
+    .source-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 10px;
+      font-weight: 600;
+      border-radius: 4px;
+      padding: 2px 6px;
+      text-transform: uppercase;
+    }
+    .badge-default { background: rgba(16,185,129,0.2); color: var(--emerald); border: 1px solid rgba(16,185,129,0.4); }
+    .badge-type-github { background: rgba(36,41,46,0.8); color: #fff; border: 1px solid #444d56; }
+    .badge-type-local { background: rgba(59,130,246,0.2); color: #93c5fd; border: 1px solid rgba(59,130,246,0.4); }
+    .badge-type-web { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
+    .badge-tag { background: #1e293b; color: #94a3b8; font-size: 9px; padding: 1px 5px; }
+
+    .source-desc {
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+    .source-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .source-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ПЕРЕКЛЮЧАТЕЛЬ TOGGLE */
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 34px;
+      height: 18px;
+    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #334155;
+      transition: .2s;
+      border-radius: 18px;
+    }
+    .toggle-slider:before {
+      position: absolute; content: ""; height: 12px; width: 12px; left: 3px; bottom: 3px;
+      background-color: white;
+      transition: .2s;
+      border-radius: 50%;
+    }
+    input:checked + .toggle-slider { background-color: var(--emerald); }
+    input:checked + .toggle-slider:before { transform: translateX(16px); }
+
+    /* МОДАЛЬНЫЕ ОКНА */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-box {
+      background: #111827;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      width: 90%;
+      max-width: 580px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; }
+    .form-control {
+      background: #090e1a;
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      color: #fff;
+      padding: 8px 12px;
+      font-size: 12px;
+      outline: none;
+    }
+    .form-control:focus { border-color: var(--cyan); }
+    select.form-control { cursor: pointer; }
 
     /* ТЕРМИНАЛ И ЛОГИ */
     .terminal-box {
-      background: #050811;
+      background: #080c14;
       border: 1px solid var(--card-border);
       border-radius: 6px;
-      padding: 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 10px 12px;
+      font-family: "JetBrains Mono", Menlo, monospace;
       font-size: 11px;
-      color: #38bdf8;
-      max-height: 200px;
+      color: #a5f3fc;
+      max-height: 220px;
       overflow-y: auto;
       white-space: pre-wrap;
     }
 
-    /* ЧАТ АССИСТЕНТА */
-    .chat-container { display: flex; flex-direction: column; height: 320px; }
-    .chat-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 10px; background: #090e1a; border-radius: 6px; margin-bottom: 10px; border: 1px solid var(--card-border); }
-    .chat-msg { max-width: 85%; padding: 8px 12px; border-radius: 6px; font-size: 12px; }
-    .msg-user { align-self: flex-end; background: #1e3a8a; color: #fff; }
-    .msg-ai { align-self: flex-start; background: #1e293b; color: #e2e8f0; border-left: 3px solid var(--rose); }
-    .chat-input-bar { display: flex; gap: 8px; }
-    .chat-input { flex: 1; background: #090e1a; border: 1px solid var(--card-border); color: #fff; padding: 8px 12px; border-radius: 6px; font-size: 12px; }
-    .chat-input:focus { outline: none; border-color: var(--cyan); }
-
-    /* МОДАЛЬНОЕ ОКНО ДЛЯ GITHUB ISSUE */
-    .modal-overlay {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100;
-      align-items: center; justify-content: center; padding: 20px;
+    /* ТАБЛИЦА ИНЦИДЕНТОВ */
+    .incidents-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      text-align: left;
     }
-    .modal-box {
-      background: var(--surface); border: 1px solid var(--card-border); border-radius: var(--radius);
-      width: 100%; max-width: 650px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
-      max-height: 90vh; overflow-y: auto;
+    .incidents-table th {
+      background: #0c1220;
+      padding: 8px 10px;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--card-border);
+      text-transform: uppercase;
+      font-size: 10px;
     }
-    .form-group { display: flex; flex-direction: column; gap: 4px; }
-    .form-group label { font-size: 11px; color: var(--text-dim); font-weight: 600; text-transform: uppercase; }
-    .form-control { background: #090e1a; border: 1px solid var(--card-border); color: #fff; padding: 8px; border-radius: 4px; font-size: 12px; }
-    .form-control:focus { outline: none; border-color: var(--cyan); }
+    .incidents-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      vertical-align: middle;
+    }
   </style>
 </head>
 <body>
 
-  <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+  <!-- ВЕРХНЯЯ ШАПКА -->
   <header>
     <div class="brand">
-      <div class="brand-icon">🚑</div>
+      <div class="brand-icon">🛡️</div>
       <div class="brand-text">
-        <h1>ШТАБ САМОПОМОЩИ И ИММУННОГО ИСЦЕЛЕНИЯ // МАТРЁШКА-4.0</h1>
-        <p>Непрерывный 24/7 автопоэзис, мгновенное самовосстановление без ожидания человека и параллельная разведка</p>
+        <h1>ШТАБ САМОПОМОЩИ И ИММУННОГО ИСЦЕЛЕНИЯ</h1>
+        <p>Центр непрерывного автопоэзиса, ремонта сбоев и навигации по базам знаний Организма</p>
       </div>
     </div>
     <div class="header-actions">
-      <span class="badge-pill" style="background:rgba(16,185,129,0.15); border:1px solid #10b981; color:#34d399; font-weight:700; padding:4px 10px; border-radius:9999px; font-size:11px;">
-        🟢 24/7 АВТОНОМНЫЙ РЕЖИМ (NO-USER-WAIT)
-      </span>
-      <a href="http://127.0.0.1:8200/" class="btn btn-secondary btn-sm" target="_blank">🏠 Цеховой Хаб</a>
-      <a href="http://127.0.0.1:9067/" class="btn btn-secondary btn-sm" target="_blank">🏛️ COL-A СОЛА</a>
-      <a href="http://127.0.0.1:8081/" class="btn btn-secondary btn-sm" target="_blank">📦 IOTA-SDK</a>
-      <button class="btn btn-emerald btn-sm" onclick="triggerImmuneScan()">⚡ Иммунный Дозор</button>
+      <div style="font-size:11px; color:#34d399; font-weight:700; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); border-radius:6px; padding:4px 10px; display:flex; align-items:center; gap:6px;">
+        <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981; animation:pulse 1.5s infinite;"></span>
+        24/7 АВТОНОМНЫЙ РЕЖИМ
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="triggerImmuneScan()" title="Принудительный такт иммунного сканирования">
+        ⚡ Запустить Дозор
+      </button>
+      <a href="http://127.0.0.1:8003/" target="_blank" class="btn btn-secondary btn-sm">🧠 Организм :8003</a>
+      <a href="http://127.0.0.1:8200/" target="_blank" class="btn btn-secondary btn-sm">🏠 Хаб :8200</a>
     </div>
   </header>
 
-  <!-- СТРОКА СТАТУСА АВТОПОЭЗИСА И САМОВОССТАНОВЛЕНИЯ -->
-  <div style="background:#090e1a; border-bottom:1px solid var(--card-border); padding:8px 24px; display:flex; justify-content:space-between; align-items:center; font-size:11px;">
-    <div style="display:flex; align-items:center; gap:16px;">
-      <span style="color:#cbd5e1;">🛡️ Топология Организма: <b>CozoDB / ClickHouse ➔ COL-A (:9067) ➔ tb-core (:3300) ➔ IOTA (:8081) ➔ Хаб (:8200)</b></span>
+  <!-- СТРОКА СТАТУСА И ТОПОЛОГИИ -->
+  <div class="status-ribbon">
+    <div class="left">
+      <span style="color:#cbd5e1;">🛡️ Топология DAG: <b>CozoDB / Locks ➔ COL-A (:9067) ➔ tb-core (:3300) ➔ IOTA (:8081) ➔ Хаб (:8200)</b></span>
       <span style="color:var(--text-muted);">|</span>
       <span style="color:#a5f3fc;">Пульс: <b>20 bpm (каждые 3 сек)</b></span>
+      <span style="color:var(--text-muted);">|</span>
+      <span style="color:#fcd34d;">Основной репозиторий: <a id="ribbon-default-repo" href="https://github.com/COL-O/POTOK" target="_blank" style="color:#fcd34d; font-weight:700; text-decoration:none;">COL-O/POTOK</a></span>
     </div>
-    <div style="display:flex; align-items:center; gap:12px;">
-      <span style="color:#34d399; font-weight:700;">⚡ Автономно ликвидировано сбоев: <b id="stat-auto-healed" style="font-size:13px; color:#fff;">0</b></span>
+    <div class="right">
+      <span style="color:#34d399; font-weight:700;">⚡ Предотвращено аварий организмом: <b id="stat-auto-healed" style="font-size:13px; color:#fff;">0</b></span>
     </div>
   </div>
 
-  <!-- БАННЕР АКТИВНОГО ИНЦИДЕНТА (ПОЯВЛЯЕТСЯ ПРИ СБОЕ) -->
+  <!-- НАВИГАЦИЯ ПО РАЗДЕЛАМ ШТАБА -->
+  <div class="tabs-bar">
+    <button class="tab-btn active" id="tab-btn-diagnostics" onclick="switchMainTab('diagnostics')">
+      🏥 Отделения и Диагностика
+    </button>
+    <button class="tab-btn" id="tab-btn-sources" onclick="switchMainTab('sources')">
+      ⚙️ Справочники и Внешние Источники Знаний <span class="badge-count" id="tab-sources-badge">7</span>
+    </button>
+    <button class="tab-btn" id="tab-btn-incidents" onclick="switchMainTab('incidents')">
+      📋 Журнал Инцидентов и Автопоэзиса
+    </button>
+  </div>
+
+  <!-- БАННЕР АКТИВНОГО ИНЦИДЕНТА -->
   <div id="incident-banner">
     <div class="banner-top">
       <div class="banner-title">
@@ -228,124 +475,252 @@
     <div class="banner-actions">
       <button class="btn btn-emerald btn-sm" id="btn-banner-autoheal" onclick="triggerBannerAutoHeal()">⚡ Исцелить автоматически</button>
       <button class="btn btn-github btn-sm" onclick="searchGithubForActiveIncident()">🐙 Найти решение на GitHub</button>
-      <button class="btn btn-rose btn-sm" onclick="openCreateIssueModal()">📝 Оформить багрепорт в GitHub Issues</button>
+      <button class="btn btn-rose btn-sm" onclick="openCreateIssueModal()">📝 Оформить тикет в GitHub Issues</button>
     </div>
   </div>
 
-  <!-- ОСНОВНОЙ КОНТЕНТ -->
-  <div class="container">
-    <!-- ЛЕВАЯ КОЛОНКА: ОТДЕЛЕНИЯ И ПОРТЫ -->
-    <div class="sidebar">
-      <div style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Отделения Помощи</div>
-      <div class="dept-card-list" id="dept-list">
-        <!-- Генерируется из JS -->
+  <!-- ========================================================================= -->
+  <!-- ВКЛАДКА 1: ДИАГНОСТИКА И ОТДЕЛЕНИЯ -->
+  <!-- ========================================================================= -->
+  <div id="tab-diagnostics" class="tab-content active">
+    <div class="container">
+      <!-- ЛЕВАЯ КОЛОНКА: СПИСОК ОТДЕЛЕНИЙ И ПОРТЫ -->
+      <div class="sidebar">
+        <div style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Отделения Помощи</div>
+        <div class="dept-card-list" id="dept-list">
+          <!-- Генерируется из JS -->
+        </div>
+
+        <!-- КАРТОЧКА ПОРТОВ -->
+        <div class="ports-summary">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:700; font-size:11px; text-transform:uppercase; color:var(--text-dim);">Статус 30 Портов</span>
+            <button class="btn btn-secondary btn-sm" style="padding:2px 6px;" onclick="refreshStatus()">🔄</button>
+          </div>
+          <div class="ports-grid" id="ports-grid">
+            <!-- Генерируется из JS -->
+          </div>
+        </div>
       </div>
 
-      <!-- КАРТОЧКА ПОРТОВ -->
-      <div class="ports-summary">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-weight:700; font-size:11px; text-transform:uppercase; color:var(--text-dim);">Статус 30 Портов</span>
-          <button class="btn btn-secondary btn-sm" style="padding:2px 6px;" onclick="refreshStatus()">🔄</button>
+      <!-- ПРАВАЯ КОЛОНКА: ДЕТАЛИ И ИНСТРУМЕНТЫ -->
+      <div class="main-view">
+        <!-- КАРТОЧКА ТЕКУЩЕГО ОТДЕЛЕНИЯ -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="cur-dept-title">🏛️ Отделение Реестра и Нотариата COL-A (СОЛА)</div>
+              <div class="card-sub" id="cur-dept-lead">Заведующий: Архитектор Доверенного Реестра</div>
+            </div>
+            <a id="cur-dept-doc-link" href="#" target="_blank" class="btn btn-secondary btn-sm">📖 Документация отделения</a>
+          </div>
+          <p id="cur-dept-desc" style="color:#cbd5e1; margin-bottom:14px; font-size:12px;">
+            Описание отделения...
+          </p>
+
+          <div style="margin-bottom:12px;">
+            <div style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase; margin-bottom:8px;">
+              Действия Автономного Исцеления (Иммунный Ответ):
+            </div>
+            <div id="cur-dept-actions" style="display:flex; flex-wrap:wrap; gap:8px;">
+              <!-- Кнопки действий отделения -->
+            </div>
+          </div>
+
+          <!-- ТЕРМИНАЛ ИСЦЕЛЕНИЯ -->
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <span style="font-size:10px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Журнал Иммунного Отклика:</span>
+              <span id="heal-status-badge" style="font-size:10px; color:var(--emerald);">● СИСТЕМА В НОРМЕ</span>
+            </div>
+            <div class="terminal-box" id="heal-terminal">[Готовность] Штаб непрерывного автоисцеления активен. Сбоев не обнаружено.</div>
+          </div>
         </div>
-        <div class="ports-grid" id="ports-grid">
-          <!-- Генерируется из JS -->
+
+        <!-- КАРТОЧКА КРОСС-ПОИСКА В СПРАВОЧНИКАХ И GITHUB -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔍 Разведка по Репозиториям, Справочникам и GitHub Issues</div>
+            <span class="card-sub">Параллельный поиск в COL-O/POTOK, IOTA, InvenTree, OSE и монографиях</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 200px 1fr auto; gap:8px; margin-bottom:12px;">
+            <select id="gh-search-source-select" class="form-control" style="font-size:11px;">
+              <option value="all">🌐 Все активные источники</option>
+              <!-- Заполняется динамически -->
+            </select>
+            <input type="text" id="gh-search-input" class="form-control" placeholder="Ключевые слова проблемы (напр: 'connection refused 9067', 'cozo lock', 'ofact')...">
+            <button class="btn btn-github" onclick="searchSourcesUnified()">🔎 Искать</button>
+          </div>
+
+          <div id="gh-results-list" style="display:flex; flex-direction:column; gap:8px; max-height:260px; overflow-y:auto;">
+            <div style="color:var(--text-muted); font-size:11px; text-align:center; padding:12px;">
+              Введите поисковый запрос для поиска прецедентов и руководств во всех подключенных источниках.
+            </div>
+          </div>
+        </div>
+
+        <!-- КАРТОЧКА ИНТЕРАКТИВНОГО АССИСТЕНТА САМОПОМОЩИ -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">💬 Дежурный Кибернетик Штаба Самопомощи</div>
+            <span class="card-sub">Интеллектуальная маршрутизация к нужному отделению</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="assistant-input" class="form-control" placeholder="Опишите симптом (напр. 'упал реестр СОЛА', 'не открывается наряд в IOTA', 'как добавить справочник?')..." onkeydown="if(event.key==='Enter') askAssistant()">
+            <button class="btn btn-cyan" onclick="askAssistant()">Спросить</button>
+          </div>
+          <div id="assistant-reply-box" style="margin-top:12px; display:none; background:#090e1a; border:1px solid var(--card-border); border-radius:6px; padding:12px;">
+            <div id="assistant-reply-text" style="color:#fff; font-size:12px; margin-bottom:6px;"></div>
+            <div id="assistant-recommendations" style="display:flex; flex-direction:column; gap:4px; font-size:11px; color:#a5f3fc;"></div>
+          </div>
         </div>
       </div>
     </div>
+  </div>
 
-    <!-- ПРАВАЯ КОЛОНКА: ДЕТАЛИ ОТДЕЛЕНИЯ И ИНСТРУМЕНТЫ -->
-    <div class="main-view">
-      <!-- КАРТОЧКА ТЕКУЩЕГО ОТДЕЛЕНИЯ -->
+  <!-- ========================================================================= -->
+  <!-- ВКЛАДКА 2: СПРАВОЧНИКИ И ВНЕШНИЕ ИСТОЧНИКИ ЗНАНИЙ (НАСТРОЙКИ) -->
+  <!-- ========================================================================= -->
+  <div id="tab-sources" class="tab-content">
+    <div style="padding:20px 24px; display:flex; flex-direction:column; gap:16px;">
+      
+      <!-- ВЕРХНЯЯ КАРТОЧКА РЕЕСТРА -->
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title" id="cur-dept-title">🏛️ Отделение Реестра и Нотариата COL-A (СОЛА)</div>
-            <div class="card-sub" id="cur-dept-lead">Заведующий: Архитектор Доверенного Реестра</div>
+            <div class="card-title">📚 Реестр Справочников, Внешних Репозиториев и Баз Знаний</div>
+            <div class="card-sub">
+              Динамическая настройка адресов и репозиториев, куда система обращается при авариях, прецедентах и консультациях
+            </div>
           </div>
-          <a id="cur-dept-doc-link" href="#" target="_blank" class="btn btn-secondary btn-sm">📖 Документация отделения</a>
-        </div>
-        <p id="cur-dept-desc" style="color:#cbd5e1; margin-bottom:14px; font-size:12px;">
-          Описание отделения...
-        </p>
-
-        <!-- ПАНЕЛЬ ДЕЙСТВИЙ ИММУННОГО ИСЦЕЛЕНИЯ -->
-        <div style="margin-bottom:14px;">
-          <div style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase; margin-bottom:8px;">Иммунные действия самоисцеления</div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;" id="cur-dept-actions">
-            <!-- Кнопки действий -->
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-emerald btn-sm" onclick="openAddSourceModal()">
+              ➕ Добавить Справочник / Репозиторий
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="resetSourcesToDefault()" title="Восстановить базовый набор источников">
+              🔄 Сброс к Базовым
+            </button>
           </div>
         </div>
 
-        <!-- ТЕРМИНАЛ ЛОГОВ САМОИСЦЕЛЕНИЯ -->
-        <div>
-          <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-            <span style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Журнал иммунного отклика</span>
-            <span id="heal-status-badge" style="font-size:10px; color:var(--emerald); font-weight:700;">● СИСТЕМА В НОРМЕ</span>
-          </div>
-          <div class="terminal-box" id="heal-terminal">Ожидание команд самоисцеления или перехвата инцидентов...</div>
-        </div>
-      </div>
-
-      <!-- ДВУХКОЛОНОЧНЫЙ БЛОК: GITHUB ИНЖЕНЕР + ИИ-АССИСТЕНТ -->
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
-        <!-- КАРТОЧКА GITHUB ИНЖЕНЕРА -->
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">🐙 GitHub Инженер & MCP</div>
-            <span class="btn btn-github btn-sm" style="cursor:default;" id="github-repo-pill">COL-O/POTOK</span>
-          </div>
-          <div style="display:flex; gap:6px; margin-bottom:10px;">
-            <input type="text" id="gh-search-input" class="chat-input" placeholder="Поиск по ошибкам и Issues...">
-            <button class="btn btn-secondary btn-sm" onclick="searchGithub()">Найти</button>
-          </div>
-          <div id="gh-results-list" style="max-height:180px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
-            <div style="color:var(--text-muted); font-size:11px; text-align:center; padding:12px;">Введите запрос или выберите ошибку для поиска на GitHub</div>
-          </div>
-        </div>
-
-        <!-- КАРТОЧКА ИИ-АССИСТЕНТА САМОПОМОЩИ -->
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">💬 ИИ-Ассистент Поддержки</div>
-            <span style="font-size:11px; color:var(--emerald);">● Офлайн База</span>
-          </div>
-          <div class="chat-container">
-            <div class="chat-log" id="chat-log">
-              <div class="chat-msg msg-ai">
-                Здравствуйте! Я дежурный ИИ-инженер самопомощи организма МАТРЁШКА-4.0. Если какой-либо модуль дал сбой или не отвечает порт — напишите мне, и я запущу процедуру восстановления.
+        <div style="background:#090e1a; border:1px solid var(--card-border); border-radius:6px; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span style="font-size:18px;">⭐</span>
+            <div>
+              <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Адрес по умолчанию (Основной Репозиторий):</div>
+              <div style="font-size:14px; font-weight:800; color:var(--cyan); font-family:monospace;" id="sources-main-default-label">
+                COL-O/POTOK
               </div>
             </div>
-            <div class="chat-input-bar">
-              <input type="text" id="chat-input" class="chat-input" placeholder="Опишите симптом (например: 'не отвечает порт 9067')..." onkeypress="if(event.key==='Enter') sendChatMessage()">
-              <button class="btn btn-emerald" onclick="sendChatMessage()">Отправить</button>
-            </div>
           </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <a id="btn-open-default-repo" href="https://github.com/COL-O/POTOK" target="_blank" class="btn btn-github btn-sm">
+              🐙 Открыть на GitHub
+            </a>
+            <button class="btn btn-secondary btn-sm" onclick="promptSetDefaultRepo()">
+              ✏️ Сменить основной
+            </button>
+          </div>
+        </div>
+
+        <!-- СЕТКА ИСТОЧНИКОВ ЗНАНИЙ -->
+        <div class="sources-grid" id="sources-list-grid">
+          <!-- Генерируется из JS -->
         </div>
       </div>
 
-      <!-- ЖУРНАЛ НЕДАВНИХ ИНЦИДЕНТОВ -->
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- ВКЛАДКА 3: ЖУРНАЛ ИНЦИДЕНТОВ -->
+  <!-- ========================================================================= -->
+  <div id="tab-incidents" class="tab-content">
+    <div style="padding:20px 24px;">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">📋 Журнал Зафиксированных Инцидентов</div>
-          <button class="btn btn-secondary btn-sm" onclick="refreshIncidents()">🔄 Обновить журнал</button>
+          <div>
+            <div class="card-title">📋 Полный Журнал Инцидентов и Автономных Действий</div>
+            <div class="card-sub">Хронология перехваченных аномалий, иммунных ответов и записей в CozoDB</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="refreshIncidents()">🔄 Обновить Журнал</button>
         </div>
+
         <div style="overflow-x:auto;">
-          <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:left;">
+          <table class="incidents-table">
             <thead>
-              <tr style="border-bottom:1px solid var(--card-border); color:var(--text-dim);">
-                <th style="padding:6px 8px;">ID</th>
-                <th style="padding:6px 8px;">Время</th>
-                <th style="padding:6px 8px;">Модуль</th>
-                <th style="padding:6px 8px;">Сообщение</th>
-                <th style="padding:6px 8px;">Статус</th>
-                <th style="padding:6px 8px;">Действие</th>
+              <tr>
+                <th>ID Инцидента</th>
+                <th>Время (UTC)</th>
+                <th>Модуль</th>
+                <th>Сбой и Диагноз</th>
+                <th>Статус</th>
+                <th>Инспектор</th>
               </tr>
             </thead>
             <tbody id="incidents-tbody">
-              <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Активных сбоев не зафиксировано. Все модули организма синхронизированы.</td></tr>
+              <!-- Генерируется из JS -->
             </tbody>
           </table>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ДОБАВЛЕНИЯ/РЕДАКТИРОВАНИЯ ИСТОЧНИКА -->
+  <div class="modal-overlay" id="source-modal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="font-size:15px; font-weight:700; color:#fff;" id="source-modal-title">
+          ➕ Добавить Внешний Источник Знаний / Справочник
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="closeSourceModal()">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label>Название Источника</label>
+        <input type="text" id="src-form-name" class="form-control" placeholder="Например: IOTA-SDK Warehouse или Документация OSE">
+      </div>
+
+      <div class="form-group">
+        <label>Тип Источника</label>
+        <select id="src-form-type" class="form-control" onchange="updateSourceTypeHint()">
+          <option value="github_repo">🐙 GitHub Репозиторий (owner/repo)</option>
+          <option value="local_doc">📖 Локальный Каталог Документации (относительно корня)</option>
+          <option value="web_doc">🌐 Внешняя Веб-Документация / Wiki (URL https://...)</option>
+          <option value="mcp_endpoint">⚡ MCP Сервер / Коннектор</option>
+        </select>
+        <div id="src-form-hint" style="font-size:10px; color:var(--text-muted); margin-top:2px;">
+          Укажите имя репозитория в формате 'владелец/проект' (например, 'iota-uz/iota-sdk' или 'COL-O/POTOK').
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Целевой Адрес / Путь</label>
+        <input type="text" id="src-form-target" class="form-control" placeholder="COL-O/POTOK, docs/matryoshka4 или https://...">
+      </div>
+
+      <div class="form-group">
+        <label>Описание и Назначение</label>
+        <textarea id="src-form-desc" class="form-control" style="height:60px;" placeholder="Какие модули и спецификации содержит данный справочник..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Теги Модулей (через запятую)</label>
+        <input type="text" id="src-form-tags" class="form-control" placeholder="core, erp, warehouse, bom, ose, catena">
+      </div>
+
+      <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+        <input type="checkbox" id="src-form-default" style="cursor:pointer;">
+        <label for="src-form-default" style="font-size:12px; color:#cbd5e1; cursor:pointer;">
+          Сделать основным репозиторием по умолчанию для тикетов и поиска
+        </label>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;">
+        <button class="btn btn-secondary" onclick="closeSourceModal()">Отмена</button>
+        <button class="btn btn-emerald" onclick="saveSourceForm()">💾 Сохранить Источник</button>
       </div>
     </div>
   </div>
@@ -354,8 +729,16 @@
   <div class="modal-overlay" id="issue-modal">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <div style="font-size:16px; font-weight:700; color:#fff;">📝 Создание Багрепорта в GitHub Issues (COL-O/POTOK)</div>
+        <div style="font-size:15px; font-weight:700; color:#fff;" id="issue-modal-header">
+          📝 Создание Багрепорта в GitHub Issues
+        </div>
         <button class="btn btn-secondary btn-sm" onclick="closeCreateIssueModal()">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Целевой Репозиторий</label>
+        <select id="issue-target-repo-select" class="form-control">
+          <!-- Заполняется репозиториями -->
+        </select>
       </div>
       <div class="form-group">
         <label>Заголовок Issue</label>
@@ -363,11 +746,11 @@
       </div>
       <div class="form-group">
         <label>Тело тикета (Markdown / Описание / Логи)</label>
-        <textarea id="issue-body" class="form-control" style="height:200px; font-family:monospace;"></textarea>
+        <textarea id="issue-body" class="form-control" style="height:180px; font-family:monospace;"></textarea>
       </div>
       <div class="form-group">
         <label>Метки (Labels)</label>
-        <input type="text" id="issue-labels" class="form-control" value="bug,самопомощь">
+        <input type="text" id="issue-labels" class="form-control" value="bug,автономное-исцеление">
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
         <button class="btn btn-secondary" onclick="closeCreateIssueModal()">Отмена</button>
@@ -381,14 +764,18 @@
     let currentDeptId = "dept_cola";
     let departments = {};
     let activeIncident = null;
+    let registeredSources = [];
+    let defaultRepo = "COL-O/POTOK";
+    let editingSourceId = null;
 
     // 1. Инициализация
     window.addEventListener('DOMContentLoaded', async () => {
+      await loadSources();
       await loadDepartments();
       await refreshStatus();
       await refreshIncidents();
 
-      // Проверка URL параметров (auto-intercept redirect)
+      // Проверка URL параметров (auto-intercept)
       const params = new URLSearchParams(window.location.search);
       const incId = params.get('incident_id');
       const mod = params.get('module');
@@ -401,7 +788,7 @@
           module: mod || "система",
           department: dept || "dept_network",
           error_message: err || "Сбой сетевого сокета или таймаут",
-          diagnosis: "Обнаружен сбой при выполнении пользовательского сценария. Модуль самопомощи готов исправить проблему."
+          diagnosis: "Обнаружен сбой при выполнении сценария. Штаб готов устранить аномалию."
         });
         if (dept && departments[dept]) {
           switchDepartment(dept);
@@ -409,7 +796,365 @@
       }
     });
 
-    // Загрузка отделений
+    // Переключение основных вкладок
+    function switchMainTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+      const btn = document.getElementById('tab-btn-' + tabName);
+      const tab = document.getElementById('tab-' + tabName);
+      if (btn && tab) {
+        btn.classList.add('active');
+        tab.classList.add('active');
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // УПРАВЛЕНИЕ СПРАВОЧНИКАМИ И ИСТОЧНИКАМИ ЗНАНИЙ (SOURCES)
+    // ------------------------------------------------------------------------
+
+    async function loadSources() {
+      try {
+        const res = await fetch('/api/self-help/sources');
+        const data = await res.json();
+        if (data.status === 'OK') {
+          registeredSources = data.sources || [];
+          defaultRepo = data.default_repo || "COL-O/POTOK";
+          renderSources();
+          updateSourceDropdowns();
+        }
+      } catch (e) {
+        console.warn('loadSources error:', e);
+      }
+    }
+
+    function renderSources() {
+      // Обновляем бейдж счетчика источников
+      const badge = document.getElementById('tab-sources-badge');
+      if (badge) badge.innerText = registeredSources.length;
+
+      // Обновляем статус по умолчанию в шапке и карточке
+      const ribbonRepo = document.getElementById('ribbon-default-repo');
+      if (ribbonRepo) {
+        ribbonRepo.innerText = defaultRepo;
+        ribbonRepo.href = 'https://github.com/' + defaultRepo;
+      }
+      const label = document.getElementById('sources-main-default-label');
+      if (label) label.innerText = defaultRepo;
+      const btnOpen = document.getElementById('btn-open-default-repo');
+      if (btnOpen) btnOpen.href = 'https://github.com/' + defaultRepo;
+
+      const grid = document.getElementById('sources-list-grid');
+      if (!grid) return;
+
+      grid.innerHTML = registeredSources.map(s => {
+        const isDefault = (s.target === defaultRepo || s.is_default);
+        const isEnabled = (s.enabled !== false);
+
+        let icon = '📖';
+        let badgeType = 'badge-type-local';
+        let typeLabel = 'Локальный Справочник';
+
+        if (s.type === 'github_repo') {
+          icon = '🐙';
+          badgeType = 'badge-type-github';
+          typeLabel = 'GitHub Репозиторий';
+        } else if (s.type === 'web_doc') {
+          icon = '🌐';
+          badgeType = 'badge-type-web';
+          typeLabel = 'Внешняя Wiki / Web';
+        } else if (s.type === 'mcp_endpoint') {
+          icon = '⚡';
+          badgeType = 'badge-type-local';
+          typeLabel = 'MCP Endpoint';
+        }
+
+        const tagsHtml = (s.tags || []).map(t => `<span class="badge badge-tag">${t}</span>`).join(' ');
+
+        return `
+          <div class="source-card ${isDefault ? 'is-default' : ''} ${!isEnabled ? 'is-disabled' : ''}">
+            <div class="source-header">
+              <div class="source-title-group">
+                <div class="source-name">
+                  <span>${icon}</span>
+                  <span>${s.name}</span>
+                </div>
+                <div class="source-target">${s.target}</div>
+              </div>
+              <div class="source-badges">
+                <span class="badge ${badgeType}">${typeLabel}</span>
+                ${isDefault ? '<span class="badge badge-default">⭐ Основной</span>' : ''}
+              </div>
+            </div>
+
+            <div class="source-desc">
+              ${s.description || 'Справочник документации и прецедентов решения проблем.'}
+            </div>
+
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
+              ${tagsHtml}
+            </div>
+
+            <div class="source-footer">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label class="toggle-switch" title="Включить / Отключить обращение к источнику">
+                  <input type="checkbox" ${isEnabled ? 'checked' : ''} onchange="toggleSourceEnabled('${s.id}', this.checked)">
+                  <span class="toggle-slider"></span>
+                </label>
+                <span style="font-size:10px; color:var(--text-muted);">${isEnabled ? 'Активен' : 'Отключен'}</span>
+              </div>
+
+              <div class="source-actions">
+                ${s.type === 'github_repo' && !isDefault ? `
+                  <button class="btn btn-secondary btn-sm" onclick="setSourceAsDefault('${s.target}')" title="Сделать основным по умолчанию">
+                    ⭐ Сделать основным
+                  </button>
+                ` : ''}
+                <button class="btn btn-secondary btn-sm" onclick="quickSearchInSource('${s.id}')" title="Найти в этом источнике">
+                  🔍 Искать
+                </button>
+                ${!isDefault ? `
+                  <button class="btn btn-secondary btn-sm" onclick="deleteSource('${s.id}')" title="Удалить источник" style="color:var(--rose);">
+                    🗑️
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateSourceDropdowns() {
+      // 1. Выпадающий список поиска
+      const sel = document.getElementById('gh-search-source-select');
+      if (sel) {
+        sel.innerHTML = `
+          <option value="all">🌐 Все активные источники (${registeredSources.filter(s=>s.enabled!==false).length})</option>
+          ${registeredSources.filter(s=>s.enabled!==false).map(s => `
+            <option value="${s.id}">${s.name} (${s.target})</option>
+          `).join('')}
+        `;
+      }
+
+      // 2. Список целевых репозиториев для создания тикета
+      const ghSel = document.getElementById('issue-target-repo-select');
+      if (ghSel) {
+        const ghRepos = registeredSources.filter(s => s.type === 'github_repo');
+        ghSel.innerHTML = ghRepos.map(s => `
+          <option value="${s.target}" ${s.target === defaultRepo ? 'selected' : ''}>${s.name} (${s.target})</option>
+        `).join('');
+      }
+    }
+
+    async function toggleSourceEnabled(sourceId, enabled) {
+      try {
+        await fetch(`/api/self-help/sources/${sourceId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: enabled })
+        });
+        await loadSources();
+      } catch (e) {
+        alert('Ошибка обновления статуса источника: ' + e);
+      }
+    }
+
+    async function setSourceAsDefault(repoTarget) {
+      try {
+        const res = await fetch('/api/self-help/sources/default', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target: repoTarget })
+        });
+        const data = await res.json();
+        if (data.status === 'OK') {
+          defaultRepo = data.default_repo;
+          await loadSources();
+        }
+      } catch (e) {
+        alert('Ошибка установки репозитория по умолчанию: ' + e);
+      }
+    }
+
+    function promptSetDefaultRepo() {
+      const target = prompt('Введите имя репозитория GitHub по умолчанию (owner/repo):', defaultRepo);
+      if (target && target.trim()) {
+        setSourceAsDefault(target.trim());
+      }
+    }
+
+    async function deleteSource(sourceId) {
+      if (!confirm('Вы уверены, что хотите удалить данный источник из реестра?')) return;
+      try {
+        const res = await fetch(`/api/self-help/sources/${sourceId}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.status === 'OK') {
+          await loadSources();
+        } else {
+          alert('Ошибка: ' + (data.error || 'Невозможно удалить'));
+        }
+      } catch (e) {
+        alert('Ошибка сети: ' + e);
+      }
+    }
+
+    async function resetSourcesToDefault() {
+      if (!confirm('Сбросить реестр к базовому набору справочников (POTOK, IOTA-SDK, InvenTree, OSE, Catena-X)?')) return;
+      try {
+        await fetch('/api/self-help/sources/reset', { method: 'POST' });
+        await loadSources();
+      } catch (e) {
+        alert('Ошибка сброса: ' + e);
+      }
+    }
+
+    function openAddSourceModal() {
+      editingSourceId = null;
+      document.getElementById('source-modal-title').innerText = '➕ Добавить Внешний Источник Знаний / Справочник';
+      document.getElementById('src-form-name').value = '';
+      document.getElementById('src-form-type').value = 'github_repo';
+      document.getElementById('src-form-target').value = '';
+      document.getElementById('src-form-desc').value = '';
+      document.getElementById('src-form-tags').value = '';
+      document.getElementById('src-form-default').checked = false;
+      updateSourceTypeHint();
+      document.getElementById('source-modal').style.display = 'flex';
+    }
+
+    function closeSourceModal() {
+      document.getElementById('source-modal').style.display = 'none';
+    }
+
+    function updateSourceTypeHint() {
+      const type = document.getElementById('src-form-type').value;
+      const hint = document.getElementById('src-form-hint');
+      if (type === 'github_repo') {
+        hint.innerText = "Формат: 'владелец/проект' (например 'COL-O/POTOK' или 'inventree/InvenTree'). Будет опрашиваться через GitHub CLI.";
+      } else if (type === 'local_doc') {
+        hint.innerText = "Формат: путь к каталогу в проекте (например 'docs/matryoshka4'). Будет осуществляться полнотекстовый поиск по Markdown-файлам.";
+      } else if (type === 'web_doc') {
+        hint.innerText = "Формат: полный URL (например 'https://wiki.opensourceecology.org'). Предоставит прямые ссылки на внешнюю документацию.";
+      } else {
+        hint.innerText = "Формат: адрес или эндпоинт MCP-сервера.";
+      }
+    }
+
+    async function saveSourceForm() {
+      const name = document.getElementById('src-form-name').value.trim();
+      const type = document.getElementById('src-form-type').value;
+      const target = document.getElementById('src-form-target').value.trim();
+      const desc = document.getElementById('src-form-desc').value.trim();
+      const tagsStr = document.getElementById('src-form-tags').value.trim();
+      const isDef = document.getElementById('src-form-default').checked;
+
+      if (!name || !target) {
+        alert('Пожалуйста, заполните Название и Целевой Адрес источника.');
+        return;
+      }
+
+      const tags = tagsStr.split(',').map(t => t.trim().toLowerCase()).filter(t => t.length > 0);
+
+      const payload = {
+        name: name,
+        type: type,
+        target: target,
+        description: desc,
+        tags: tags,
+        is_default: isDef,
+        enabled: true
+      };
+
+      try {
+        const res = await fetch('/api/self-help/sources', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.status === 'OK') {
+          closeSourceModal();
+          await loadSources();
+        } else {
+          alert('Ошибка сохранения: ' + (data.error || 'неизвестная ошибка'));
+        }
+      } catch (e) {
+        alert('Ошибка связи: ' + e);
+      }
+    }
+
+    function quickSearchInSource(sourceId) {
+      switchMainTab('diagnostics');
+      const sel = document.getElementById('gh-search-source-select');
+      if (sel) sel.value = sourceId;
+      document.getElementById('gh-search-input').focus();
+    }
+
+    // ------------------------------------------------------------------------
+    // КРОСС-ПОИСК В СПРАВОЧНИКАХ
+    // ------------------------------------------------------------------------
+
+    async function searchSourcesUnified() {
+      const q = document.getElementById('gh-search-input').value.trim();
+      const sourceId = document.getElementById('gh-search-source-select').value;
+      const resContainer = document.getElementById('gh-results-list');
+
+      resContainer.innerHTML = '<div style="color:var(--text-muted); font-size:11px; padding:8px; text-align:center;">Опрос подключенных справочников и репозиториев...</div>';
+
+      try {
+        const res = await fetch('/api/self-help/sources/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: q, source_id: sourceId })
+        });
+        const data = await res.json();
+        const results = data.results || [];
+
+        if (results.length === 0) {
+          resContainer.innerHTML = '<div style="color:var(--text-muted); font-size:11px; padding:12px; text-align:center;">По данному запросу записей не найдено. Попробуйте уточнить ключевые слова.</div>';
+          return;
+        }
+
+        resContainer.innerHTML = results.map(r => {
+          let badgeType = 'badge-type-github';
+          let icon = '🐙';
+          if (r.source_type === 'local_doc') {
+            badgeType = 'badge-type-local';
+            icon = '📖';
+          } else if (r.source_type === 'web_doc') {
+            badgeType = 'badge-type-web';
+            icon = '🌐';
+          }
+
+          const numStr = r.number ? `#${r.number} ` : '';
+          const subtitle = r.snippet || r.labels || r.target;
+
+          return `
+            <div style="background:#090e1a; border:1px solid var(--card-border); border-radius:6px; padding:8px 10px; display:flex; flex-direction:column; gap:4px;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div style="font-weight:700; font-size:12px;">
+                  <span style="margin-right:4px;">${icon}</span>
+                  <a href="${r.url}" target="_blank" style="color:var(--cyan); text-decoration:none;">${numStr}${r.title}</a>
+                </div>
+                <span class="badge ${badgeType}">${r.source_name || r.source_type}</span>
+              </div>
+              <div style="font-size:11px; color:#cbd5e1; line-height:1.4;">${subtitle}</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; color:var(--text-muted);">
+                <span>Источник: <b>${r.target}</b></span>
+                <a href="${r.url}" target="_blank" style="color:var(--text-dim); text-decoration:none;">Открыть ↗</a>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        resContainer.innerHTML = `<div style="color:var(--rose); font-size:11px; padding:8px;">Ошибка поиска: ${e}</div>`;
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // ДИАГНОСТИКА И ИММУННЫЙ ДОЗОР
+    // ------------------------------------------------------------------------
+
     async function loadDepartments() {
       try {
         const res = await fetch('/api/self-help/departments');
@@ -431,24 +1176,30 @@
           <div class="dept-icon">${d.icon}</div>
           <div class="dept-info">
             <div class="dept-name">${d.name}</div>
-            <div class="dept-lead">${d.lead}</div>
+            <div class="dept-sub">${d.lead}</div>
           </div>
         </div>
       `).join('');
     }
 
     function switchDepartment(deptId) {
+      if (!departments[deptId]) return;
       currentDeptId = deptId;
       renderDepartmentList();
+
       const d = departments[deptId];
-      if (!d) return;
-
-      document.getElementById('cur-dept-title').innerText = d.icon + ' ' + d.name;
-      document.getElementById('cur-dept-lead').innerText = 'Заведующий: ' + d.lead;
+      document.getElementById('cur-dept-title').innerText = `${d.icon} ${d.name}`;
+      document.getElementById('cur-dept-lead').innerText = `Заведующий: ${d.lead}`;
       document.getElementById('cur-dept-desc').innerText = d.description;
-      document.getElementById('cur-dept-doc-link').href = '/' + (d.doc_file || '');
 
-      // Действия
+      const docLink = document.getElementById('cur-dept-doc-link');
+      if (d.doc_file) {
+        docLink.href = '/' + d.doc_file;
+        docLink.style.display = 'inline-flex';
+      } else {
+        docLink.style.display = 'none';
+      }
+
       const actContainer = document.getElementById('cur-dept-actions');
       actContainer.innerHTML = d.actions.map(act => `
         <button class="btn btn-secondary btn-sm" onclick="runAutoHeal('${act}')">
@@ -475,7 +1226,7 @@
         'reindex_clickhouse': 'Срез ClickHouse OLAP',
         'flush_cortex': 'Очистить буферы кортекса',
         'run_full_health_audit': 'Полный аудит здоровья (30 служб)',
-        'check_all_ports': 'Пинг 30 портов',
+        'check_all_ports': 'Пинг ключевых портов',
         'restart_hub_server': 'Перезапустить Цеховой Хаб (:8200)',
         'search_github_issues': 'Поиск в GitHub Issues',
         'create_github_issue': 'Создать Issue на GitHub',
@@ -484,7 +1235,6 @@
       return map[actionId] || actionId;
     }
 
-    // Исполнение авто-исцеления
     async function runAutoHeal(actionId) {
       const term = document.getElementById('heal-terminal');
       term.innerText = `[Самоисцеление] Запуск действия '${actionId}'...\nПожалуйста, подождите...`;
@@ -509,7 +1259,24 @@
       }
     }
 
-    // Обновление здоровья портов
+    async function triggerImmuneScan() {
+      const term = document.getElementById('heal-terminal');
+      term.innerText = `[Иммунный Дозор] Запуск сканирования топологии организма DAG...\nПроверка всех узлов жизнеобеспечения...`;
+      try {
+        const res = await fetch('/api/self-help/trigger-immune-scan', { method: 'POST' });
+        const data = await res.json();
+        if (data.anomalies_count === 0) {
+          term.innerText = `[Иммунный Дозор: 20 bpm]\nАномалий не выявлено. Все ключевые узлы и базы данных функционируют штатно.`;
+        } else {
+          term.innerText = `[Иммунный Дозор: 20 bpm]\nОбнаружено аномалий: ${data.anomalies_count} (${data.anomalies.join(', ')})\nУспешно ликвидировано: ${data.healed_count} (${data.healed_items.join(', ')})`;
+        }
+        await refreshStatus();
+        await refreshIncidents();
+      } catch (e) {
+        term.innerText += `\n[Ошибка дозора]: ${e}`;
+      }
+    }
+
     async function refreshStatus() {
       try {
         const res = await fetch('/api/self-help/status');
@@ -517,34 +1284,20 @@
         if (data.autonomous_healed_count !== undefined) {
           document.getElementById('stat-auto-healed').innerText = data.autonomous_healed_count;
         }
-        if (data.ports_health) {
-          const grid = document.getElementById('ports-grid');
-          grid.innerHTML = Object.entries(data.ports_health).map(([port, isOk]) => `
-            <div class="port-badge">
-              <span>:${port}</span>
-              <div class="port-dot ${isOk ? 'dot-ok' : 'dot-fail'}" title="${isOk ? 'Активен' : 'Не отвечает'}"></div>
-            </div>
-          `).join('');
-        }
-      } catch (e) { console.warn('refreshStatus err:', e); }
-    }
 
-    // Ручной запуск такта иммунного дозора
-    async function triggerImmuneScan() {
-      const term = document.getElementById('heal-terminal');
-      term.innerText = '[Автономный Дозор] Запуск сканирования топологии организма...\nПроверка зависимостей...';
-      try {
-        const res = await fetch('/api/self-help/trigger-immune-scan', { method: 'POST' });
-        const data = await res.json();
-        term.innerText = `[Дозор Завершен]\nАномалий: ${data.anomalies_count}\nАвтономно ликвидировано: ${data.healed_count}\nВсего авто-исцелений за цикл: ${data.total_autonomous_heals}`;
-        refreshStatus();
-        refreshIncidents();
+        const ports = data.ports_health || {};
+        const pGrid = document.getElementById('ports-grid');
+        pGrid.innerHTML = Object.entries(ports).map(([p, ok]) => `
+          <div class="port-pill ${ok ? 'active' : 'down'}" title="Порт :${p}">
+            <b>:${p}</b>
+            <span>${ok ? 'OK' : 'ERR'}</span>
+          </div>
+        `).join('');
       } catch (e) {
-        term.innerText += `\n[Ошибка дозора]: ${e}`;
+        console.warn('refreshStatus err:', e);
       }
     }
 
-    // Инциденты
     async function refreshIncidents() {
       try {
         const res = await fetch('/api/self-help/incidents');
@@ -563,26 +1316,28 @@
             const badgeBg = isHealed ? 'rgba(16,185,129,0.15)' : 'rgba(244,63,94,0.15)';
             const badgeColor = isHealed ? 'var(--emerald)' : 'var(--rose)';
             const statusLabel = isHealed ? `✓ АВТО-ИСЦЕЛЁН (${i.autonomous_heal_duration_sec}с)` : i.status;
-            const ghCount = (i.parallel_github_search && i.parallel_github_search.length > 0) ? ` · 🐙 ${i.parallel_github_search.length} issues` : '';
+            const ghCount = (i.parallel_github_search && i.parallel_github_search.length > 0) ? ` · 🐙 ${i.parallel_github_search.length} прецедентов` : '';
 
             return `
-            <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
-              <td style="padding:6px 8px; font-family:monospace; color:${badgeColor};"><b>${i.incident_id}</b></td>
-              <td style="padding:6px 8px; color:var(--text-dim);">${i.time_str}</td>
-              <td style="padding:6px 8px;"><b>${i.module}</b></td>
-              <td style="padding:6px 8px; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+            <tr>
+              <td style="font-family:monospace; color:${badgeColor};"><b>${i.incident_id}</b></td>
+              <td style="color:var(--text-dim);">${i.time_str}</td>
+              <td><b>${i.module}</b></td>
+              <td style="max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
                 ${i.error_message}
                 <div style="font-size:10px; color:var(--text-muted);">${i.diagnosis}${ghCount}</div>
               </td>
-              <td style="padding:6px 8px;"><span style="padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700; background:${badgeBg}; color:${badgeColor};">${statusLabel}</span></td>
-              <td style="padding:6px 8px;">
+              <td><span style="padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700; background:${badgeBg}; color:${badgeColor};">${statusLabel}</span></td>
+              <td>
                 <button class="btn btn-secondary btn-sm" onclick="showIncidentBanner(${JSON.stringify(i).replace(/"/g, '&quot;')})">Инспектор</button>
               </td>
             </tr>
             `;
           }).join('');
         }
-      } catch (e) { console.warn('refreshIncidents err:', e); }
+      } catch (e) {
+        console.warn('refreshIncidents err:', e);
+      }
     }
 
     function showIncidentBanner(inc) {
@@ -606,58 +1361,90 @@
       }
     }
 
-    // Поиск в GitHub Issues
-    async function searchGithub() {
-      const q = document.getElementById('gh-search-input').value;
-      const resContainer = document.getElementById('gh-results-list');
-      resContainer.innerHTML = '<div style="color:var(--text-muted); font-size:11px; padding:8px;">Поиск по GitHub...</div>';
+    function searchGithubForActiveIncident() {
+      if (!activeIncident) return;
+      document.getElementById('gh-search-input').value = `${activeIncident.module} ${activeIncident.error_message.slice(0, 30)}`;
+      searchSourcesUnified();
+    }
+
+    // ------------------------------------------------------------------------
+    // ДЕЖУРНЫЙ КИБЕРНЕТИК АССИСТЕНТ
+    // ------------------------------------------------------------------------
+
+    async function askAssistant() {
+      const input = document.getElementById('assistant-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const replyBox = document.getElementById('assistant-reply-box');
+      const replyText = document.getElementById('assistant-reply-text');
+      const recs = document.getElementById('assistant-recommendations');
+
+      replyBox.style.display = 'block';
+      replyText.innerText = 'Анализ запроса дежурным кибернетиком...';
+      recs.innerHTML = '';
+
       try {
-        const res = await fetch('/api/self-help/github/search', {
+        const res = await fetch('/api/self-help/assistant/ask', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: q })
+          body: JSON.stringify({ text: text })
         });
         const data = await res.json();
-        if (data.issues && data.issues.length > 0) {
-          resContainer.innerHTML = data.issues.map(iss => `
-            <div style="background:#090e1a; border:1px solid var(--card-border); border-radius:4px; padding:6px 8px;">
-              <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
-                <a href="${iss.url}" target="_blank" style="color:var(--cyan); font-weight:700; text-decoration:none;">#${iss.number} ${iss.title}</a>
-                <span style="font-size:10px; color:var(--text-muted);">${iss.state}</span>
-              </div>
-              <div style="font-size:10px; color:var(--text-dim);">${iss.labels || 'без меток'}</div>
+        replyText.innerText = data.answer || 'Ответ получен:';
+
+        if (data.department) {
+          switchDepartment(data.department.id);
+        }
+
+        recs.innerHTML = (data.recommendations || []).map(r => `<div>• ${r}</div>`).join('');
+
+        if (data.recommended_action) {
+          recs.innerHTML += `
+            <div style="margin-top:6px;">
+              <button class="btn btn-emerald btn-sm" onclick="runAutoHeal('${data.recommended_action}')">
+                ⚡ Выполнить рекомендуемое действие: ${data.recommended_action}
+              </button>
             </div>
-          `).join('');
-        } else {
-          resContainer.innerHTML = '<div style="color:var(--text-muted); font-size:11px; padding:8px;">Похожих открытых проблем не найдено. Можно оформить новый багрепорт.</div>';
+          `;
         }
       } catch (e) {
-        resContainer.innerHTML = `<div style="color:var(--rose); font-size:11px; padding:8px;">Ошибка поиска: ${e}</div>`;
+        replyText.innerText = 'Ошибка связи с дежурным кибернетиком: ' + e;
       }
     }
 
-    function searchGithubForActiveIncident() {
-      if (activeIncident) {
-        document.getElementById('gh-search-input').value = activeIncident.module + ' ' + (activeIncident.error_message || '').slice(0, 30);
-        searchGithub();
-      }
-    }
+    // ------------------------------------------------------------------------
+    // СОЗДАНИЕ ISSUE
+    // ------------------------------------------------------------------------
 
-    // Создание GitHub Issue
     async function openCreateIssueModal() {
-      document.getElementById('issue-modal').style.display = 'flex';
+      const modal = document.getElementById('issue-modal');
+      modal.style.display = 'flex';
+
+      const inc = activeIncident || {
+        module: 'system',
+        error_message: 'Ручной запрос на исправление',
+        incident_id: 'MANUAL'
+      };
+
       try {
         const res = await fetch('/api/self-help/github/draft', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(activeIncident || { module: 'general', error_message: 'Сбой' })
+          body: JSON.stringify({
+            incident_id: inc.incident_id,
+            module: inc.module,
+            error_message: inc.error_message
+          })
         });
         const data = await res.json();
         if (data.draft) {
-          document.getElementById('issue-title').value = data.draft.title;
-          document.getElementById('issue-body').value = data.draft.body;
+          document.getElementById('issue-title').value = data.draft.title || '';
+          document.getElementById('issue-body').value = data.draft.body || '';
         }
-      } catch (e) { console.warn(e); }
+      } catch (e) {
+        console.warn('draft err:', e);
+      }
     }
 
     function closeCreateIssueModal() {
@@ -668,56 +1455,23 @@
       const title = document.getElementById('issue-title').value;
       const body = document.getElementById('issue-body').value;
       const labels = document.getElementById('issue-labels').value;
+      const repo = document.getElementById('issue-target-repo-select').value || defaultRepo;
 
       try {
         const res = await fetch('/api/self-help/github/create-issue', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title, body, labels })
+          body: JSON.stringify({ title, body, labels, repo })
         });
         const data = await res.json();
         if (data.status === 'OK') {
-          alert('🎉 Issue успешно создан на GitHub:\n' + data.url);
+          alert(`Issue успешно создан в ${repo}!\n${data.url}`);
           closeCreateIssueModal();
-          searchGithub();
         } else {
-          alert('Ошибка создания Issue: ' + (data.error || 'неизвестно'));
+          alert(`Ошибка: ${data.error}`);
         }
       } catch (e) {
-        alert('Сбой сети: ' + e);
-      }
-    }
-
-    // Чат ИИ-Ассистента
-    async function sendChatMessage() {
-      const input = document.getElementById('chat-input');
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = '';
-
-      const log = document.getElementById('chat-log');
-      log.innerHTML += `<div class="chat-msg msg-user">${text}</div>`;
-      log.scrollTop = log.scrollHeight;
-
-      try {
-        const res = await fetch('/api/self-help/assistant/ask', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text })
-        });
-        const data = await res.json();
-        let aiHtml = `<div class="chat-msg msg-ai"><b>${data.answer}</b><br>`;
-        if (data.recommendations) {
-          aiHtml += '<ul style="margin-left:16px; margin-top:4px;">' + data.recommendations.map(r => `<li>${r}</li>`).join('') + '</ul>';
-        }
-        if (data.recommended_action) {
-          aiHtml += `<div style="margin-top:8px;"><button class="btn btn-emerald btn-sm" onclick="runAutoHeal('${data.recommended_action}')">⚡ Выполнить: ${formatActionName(data.recommended_action)}</button></div>`;
-        }
-        aiHtml += '</div>';
-        log.innerHTML += aiHtml;
-        log.scrollTop = log.scrollHeight;
-      } catch (e) {
-        log.innerHTML += `<div class="chat-msg msg-ai" style="color:var(--rose);">Ошибка связи с ассистентом: ${e}</div>`;
+        alert('Ошибка связи: ' + e);
       }
     }
   </script>
