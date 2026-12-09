@@ -398,6 +398,27 @@ class TolmachVoiceCoordinator:
             elif action == "hdc_recall":
                 from organism.nano_allies import nano_allies_assembly
                 return nano_allies_assembly.hdc.recall_associative_bundle(["SKILL_WELDING", "MACHINE_LIFETRAC"])
+            elif action == "tsetlin_verify":
+                from organism.evolutionary_engines import evolutionary_cadres
+                return evolutionary_cadres.tsetlin.predict(np.ones(12, dtype=bool))
+            elif action == "wann_grow":
+                from organism.evolutionary_engines import evolutionary_cadres
+                return evolutionary_cadres.wann.grow_microcontroller_for_machine("CNC_VOICE_STATION")
+            elif action == "forward_forward_eval":
+                from organism.evolutionary_engines import evolutionary_cadres
+                return evolutionary_cadres.ff_learner.predict_goodness(np.ones(8, dtype=np.float32))
+            elif action == "active_inference_check":
+                from organism.evolutionary_engines import evolutionary_cadres
+                return evolutionary_cadres.active_inf.evaluate_variational_free_energy({
+                    "pressure_bar": 50.0, "vibration_rms": 1.2, "pulse_bpm": 20.0,
+                    "cpu_temp_c": 45.0, "open_services_ratio": 1.0, "unresolved_incidents": 0.0
+                })
+            elif action == "hopfield_equilibrium":
+                from organism.evolutionary_engines import evolutionary_cadres
+                return evolutionary_cadres.hopfield.relax_to_equilibrium([1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0])
+            elif action == "evolutionary_cadres_report":
+                from organism.evolutionary_engines import evolutionary_cadres
+                return evolutionary_cadres.get_cadres_report()
             elif action == "mycelium_status":
                 from organism.mycelium import mycelium_forest
                 return mycelium_forest.get_status()

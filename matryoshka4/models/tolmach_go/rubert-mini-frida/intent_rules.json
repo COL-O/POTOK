@@ -52,6 +52,15 @@
     "гипервекторы": "hdc",
     "хдс": "hdc",
     "вса": "hdc",
+    "цетлин": "tsetlin",
+    "цетлина": "tsetlin",
+    "ванн": "wann",
+    "топология": "wann",
+    "форвард": "forward_forward",
+    "фристон": "active_inference",
+    "удивление": "active_inference",
+    "хопфилд": "hopfield",
+    "кадры": "evolutionary_cadres",
     "дозор": "watchdog",
     "дозора": "watchdog",
     "иммунитет": "watchdog",
@@ -235,6 +244,41 @@
       "target_action": "hdc_recall",
       "keywords": ["хдс", "hdc", "ассоциативная", "память", "гипервекторы", "vsa", "навыки", "община"],
       "voice_response": "Десятитысячебитная гипервекторная память общины связала компетенции мастеров с чертежами узлов."
+    },
+    "TSETLIN_RULES": {
+      "canonical_name": "Логическая верификация правил автоматами Цетлина",
+      "department": "dept_organism",
+      "target_action": "tsetlin_verify",
+      "keywords": ["цетлин", "цетлина", "правила", "автомат", "автоматы", "булевы", "логика", "tsetlin"],
+      "voice_response": "Автоматы Цетлина подтвердили соблюдение правил безопасности. Ноль операций с плавающей точкой."
+    },
+    "WANN_GROW_CONTROLLER": {
+      "canonical_name": "Синтез топологии микро-контроллера WANN/NNiT",
+      "department": "dept_organism",
+      "target_action": "wann_grow",
+      "keywords": ["ванн", "wann", "топология", "топологию", "вырасти", "контроллер", "nnit", "связи"],
+      "voice_response": "Топология связей микро-контроллера выращена без обучения весов. Граф активен."
+    },
+    "FORWARD_FORWARD_CHECK": {
+      "canonical_name": "Оценка добротности данных алгоритмом Forward-Forward",
+      "department": "dept_organism",
+      "target_action": "forward_forward_eval",
+      "keywords": ["форвард", "вперед", "добротность", "forward", "хинтон", "backprop"],
+      "voice_response": "Алгоритм Вперед-Вперед Джеффри Хинтона подтвердил здоровье данных через два прямых прохода без обратного распространения ошибки."
+    },
+    "ACTIVE_INFERENCE_GOVERN": {
+      "canonical_name": "Минимизация свободной энергии и удивления Active Inference",
+      "department": "dept_organism",
+      "target_action": "active_inference_check",
+      "keywords": ["фристон", "свободная", "энергия", "удивление", "активный", "вывод", "гомеостаз", "fep"],
+      "voice_response": "Вариационная свободная энергия Организма в минимуме. Инстинкт самосохранения удерживает гомеостаз."
+    },
+    "HOPFIELD_EQUILIBRIUM_SEEK": {
+      "canonical_name": "Термодинамическое равновесие Hopfield EBM",
+      "department": "dept_organism",
+      "target_action": "hopfield_equilibrium",
+      "keywords": ["хопфилд", "хопфилда", "равновесие", "энергетическая", "ebm", "релаксация", "аттрактор"],
+      "voice_response": "Плотная сеть Хопфилда пришла в состояние термодинамического равновесия. Энергия обмена минимизирована."
     }
   }
 }

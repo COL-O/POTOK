@@ -125,6 +125,36 @@ class TestVoiceTolmach(unittest.TestCase):
         self.assertEqual(res["final_intent"], "SPIKEMAMBA_WATCH")
         self.assertIn("Спайк Мамба", res["voice_response"])
 
+    def test_voice_command_tsetlin(self):
+        res = self.engine.process_voice_command("Проверь правила автомата цетлина")
+        self.assertEqual(res["status"], "EXECUTED")
+        self.assertEqual(res["final_intent"], "TSETLIN_RULES")
+        self.assertIn("Автоматы Цетлина", res["voice_response"])
+
+    def test_voice_command_wann(self):
+        res = self.engine.process_voice_command("Вырасти контроллер ванн для нового станка")
+        self.assertEqual(res["status"], "EXECUTED")
+        self.assertEqual(res["final_intent"], "WANN_GROW_CONTROLLER")
+        self.assertIn("Топология связей", res["voice_response"])
+
+    def test_voice_command_forward_forward(self):
+        res = self.engine.process_voice_command("Оцени добротность форвард форвард")
+        self.assertEqual(res["status"], "EXECUTED")
+        self.assertEqual(res["final_intent"], "FORWARD_FORWARD_CHECK")
+        self.assertIn("Вперед-Вперед", res["voice_response"])
+
+    def test_voice_command_active_inference(self):
+        res = self.engine.process_voice_command("Минимизируй удивление фристон активный вывод")
+        self.assertEqual(res["status"], "EXECUTED")
+        self.assertEqual(res["final_intent"], "ACTIVE_INFERENCE_GOVERN")
+        self.assertIn("свободная энергия", res["voice_response"])
+
+    def test_voice_command_hopfield(self):
+        res = self.engine.process_voice_command("Найди равновесие хопфилда")
+        self.assertEqual(res["status"], "EXECUTED")
+        self.assertEqual(res["final_intent"], "HOPFIELD_EQUILIBRIUM_SEEK")
+        self.assertIn("Хопфилда", res["voice_response"])
+
     def test_speech_wav_synthesis(self):
         wav_data = self.engine.generate_speech_wav("Команда успешно выполнена")
         self.assertIsInstance(wav_data, bytes)

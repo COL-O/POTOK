@@ -28,6 +28,7 @@ from organism.drakon4d_runtime import drakon4d_bp
 from organism.cortex import get_cortex
 from organism.nano_guilds import nano_swarm
 from organism.nano_allies import nano_allies_assembly
+from organism.evolutionary_engines import evolutionary_cadres
 from organism.action_cortex import get_action_coordinator
 from organism.autonomous_lifelong_pulse import autonomous_pulse
 from organism.self_healing import self_healing_bp
@@ -620,6 +621,73 @@ def nano_allies_hdc_bind():
     data = request.get_json(silent=True) or {}
     skills = data.get("master_skills", ["SKILL_WELDING", "SKILL_MILLING"])
     return jsonify(nano_allies_assembly.hdc.recall_associative_bundle(skills))
+
+
+# -----------------------------------------------------------------------------
+# ЭНДПОИНТЫ ЭВОЛЮЦИОННЫХ НАНО-СОТРУДНИКОВ (TSETLIN, WANN/NNIT, FF, FEP, HOPFIELD)
+# -----------------------------------------------------------------------------
+
+@app.route("/api/organism/evolutionary-cadres/report")
+def evolutionary_cadres_report():
+    """Сводный отчёт об эволюционных нано-сотрудниках (Цетлин 1960, WANN, FF, Active Inference, Hopfield)"""
+    return jsonify(evolutionary_cadres.get_cadres_report())
+
+
+@app.route("/api/organism/evolutionary-cadres/cycle", methods=["POST", "GET"])
+def evolutionary_cadres_cycle():
+    """Сквозной симбиотический такт всех 5 эволюционных ядер (< 15 мс)"""
+    data = request.get_json(silent=True) or {}
+    telemetry = data.get("telemetry")
+    return jsonify(evolutionary_cadres.execute_symbiotic_cycle(telemetry))
+
+
+@app.route("/api/organism/evolutionary-cadres/tsetlin/verify", methods=["POST"])
+def evolutionary_tsetlin_verify():
+    """Автоматы Цетлина: прозрачная булева верификация без чисел с плавающей точкой"""
+    data = request.get_json(silent=True) or {}
+    features = data.get("features", [True] * 12)
+    res = evolutionary_cadres.tsetlin.predict(np.array(features, dtype=bool))
+    res["rules_explanation"] = evolutionary_cadres.tsetlin.explain_rules(top_k=3)
+    return jsonify(res)
+
+
+@app.route("/api/organism/evolutionary-cadres/wann/grow", methods=["POST"])
+def evolutionary_wann_grow():
+    """WANN / NNiT: выращивание топологии микро-контроллера под новый станок без весов"""
+    data = request.get_json(silent=True) or {}
+    profile = data.get("machine_profile", "CNC_MILLING_5AXIS")
+    return jsonify(evolutionary_cadres.wann.grow_microcontroller_for_machine(profile))
+
+
+@app.route("/api/organism/evolutionary-cadres/forward-forward/predict", methods=["POST"])
+def evolutionary_ff_predict():
+    """Forward-Forward Хинтона: оценка добротности данных без Backpropagation"""
+    data = request.get_json(silent=True) or {}
+    vec = data.get("vector", [1.0, 0.5, 0.2, 0.9, 0.8, 0.1, 0.95, 0.05])
+    return jsonify(evolutionary_cadres.ff_learner.predict_goodness(np.array(vec, dtype=np.float32)))
+
+
+@app.route("/api/organism/evolutionary-cadres/active-inference/homeostasis", methods=["POST", "GET"])
+def evolutionary_active_inference():
+    """Active Inference Карла Фристона: расчёт свободной энергии VFE и инстинкт самосохранения"""
+    data = request.get_json(silent=True) or {}
+    sensors = data.get("sensors", {
+        "pressure_bar": 50.5,
+        "vibration_rms": 1.2,
+        "pulse_bpm": 20.0,
+        "cpu_temp_c": 45.0,
+        "open_services_ratio": 1.0,
+        "unresolved_incidents": 0.0
+    })
+    return jsonify(evolutionary_cadres.active_inf.evaluate_variational_free_energy(sensors))
+
+
+@app.route("/api/organism/evolutionary-cadres/hopfield/relax", methods=["POST"])
+def evolutionary_hopfield_relax():
+    """Dense Hopfield EBM: термодинамическая релаксация к оптимуму прямого обмена"""
+    data = request.get_json(silent=True) or {}
+    init_state = data.get("initial_state", [0.9, 0.9, 0.1, 0.0, 0.8, 0.0, 0.9, 1.0])
+    return jsonify(evolutionary_cadres.hopfield.relax_to_equilibrium(init_state))
 
 
 @app.route("/api/organism/action/deliberate", methods=["POST"])
