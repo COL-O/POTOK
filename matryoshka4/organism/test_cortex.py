@@ -104,7 +104,8 @@ class TestCognitiveCortex(unittest.TestCase):
             "Каково текущее состояние завода?",
             "Как собрать мини-трактор LifeTrac V1 при дефиците деталей?",
             "Проверь согласованность баз через пучок Лапласиана",
-            "Какова свободная энергия организма?"
+            "Какова свободная энергия организма?",
+            "Выполни осмысленное действие: устрани кавитацию в насосе НШ-32"
         ]
         for q in queries:
             out = self.cortex.think_and_answer(q)
@@ -112,6 +113,18 @@ class TestCognitiveCortex(unittest.TestCase):
             self.assertGreater(len(out["answer"]), 20)
             self.assertEqual(out["multiplications"], 0)
             self.assertLess(out["response_time_ms"], 50.0, f"Ответ должен быть быстрее 50 мс, получено {out['response_time_ms']}")
+
+    def test_07_deliberate_action_circuit(self):
+        """Проверка прямого вызова исполнительного контура из кортекса"""
+        action_res = self.cortex.deliberate_action(
+            sensory_telemetry={"vibration_rms": 3.6, "cavitation_risk": 0.88},
+            poka_yoke_veto=False,
+            goal="DAMP_VIBRATIONS"
+        )
+        self.assertEqual(action_res["status"], "DELIBERATE_ACTION_COMPLETED")
+        self.assertIn("decision", action_res)
+        self.assertIn("liquid_trajectory", action_res)
+        self.assertIn("execution", action_res)
 
 
 if __name__ == "__main__":

@@ -27,6 +27,7 @@ from organism.ternary_engine import ternary_engine, ternary_net
 from organism.drakon4d_runtime import drakon4d_bp
 from organism.cortex import get_cortex
 from organism.nano_guilds import nano_swarm
+from organism.action_cortex import get_action_coordinator
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
@@ -512,6 +513,93 @@ def nanoswarm_pulse():
     """Единый такт совместного дыхания 220 000 нано-моделей"""
     sensor_val = float(request.args.get("val", 51.2))
     return jsonify(nano_swarm.pulse_all_guilds(sensor_val))
+
+
+@app.route("/api/organism/action/deliberate", methods=["POST"])
+def action_deliberate():
+    """
+    Полный цикл осмысленного действия (Deliberate Action Cycle):
+    1. Micro-JEPA: мысленная симуляция исходов на 3 шага вперед;
+    2. Базальные Ганглии: стриарный арбитраж (Go / No-Go / Hyperdirect Veto) и Policy-IG;
+    3. Жидкая нейронная сеть NCP-CfC (19 нейронов): непрерывная плавная траектория;
+    4. Заземление моторного примитива в исполнительные органы цеха.
+    """
+    coordinator = get_action_coordinator()
+    data = request.get_json(silent=True) or {}
+    telemetry = data.get("telemetry", {
+        "vibration_rms": 1.5,
+        "cavitation_risk": 0.1,
+        "temp_c": 48.0,
+        "current_a": 16.0,
+        "seam_deviation_mm": 0.04,
+        "agv_traffic_density": 0.2
+    })
+    poka_veto = bool(data.get("poka_yoke_veto", False))
+    goal = data.get("goal", "STABILIZE_CYBER_PHYSICAL_CELL")
+    
+    result = coordinator.deliberate_and_act(
+        sensory_telemetry=telemetry,
+        poka_yoke_veto=poka_veto,
+        goal_description=goal
+    )
+    return jsonify(result)
+
+
+@app.route("/api/organism/action/status", methods=["GET"])
+def action_status():
+    """Текущий статус моделей исполнительного контура и журнал действий"""
+    coordinator = get_action_coordinator()
+    return jsonify(coordinator.get_status())
+
+
+@app.route("/api/organism/action/scenario", methods=["POST"])
+def action_scenario():
+    """Запуск эталонного киберфизического сценария для демонстрации автономных осмысленных действий"""
+    data = request.get_json(silent=True) or {}
+    scenario_type = data.get("scenario", "cavitation")
+    coordinator = get_action_coordinator()
+    
+    scenarios = {
+        "cavitation": {
+            "telemetry": {"vibration_rms": 4.1, "cavitation_risk": 0.89, "temp_c": 64.0, "current_a": 29.0, "seam_deviation_mm": 0.02, "agv_traffic_density": 0.1},
+            "poka_yoke_veto": False,
+            "goal": "SUPPRESS_HYDRAULIC_CAVITATION"
+        },
+        "weld_deviation": {
+            "telemetry": {"vibration_rms": 1.3, "cavitation_risk": 0.05, "temp_c": 49.0, "current_a": 24.0, "seam_deviation_mm": 0.28, "agv_traffic_density": 0.1},
+            "poka_yoke_veto": False,
+            "goal": "CORRECT_KUKA_WELD_TRAJECTORY"
+        },
+        "overpressure": {
+            "telemetry": {"vibration_rms": 2.2, "cavitation_risk": 0.40, "temp_c": 72.0, "current_a": 31.0, "seam_deviation_mm": 0.03, "agv_traffic_density": 0.05},
+            "poka_yoke_veto": False,
+            "goal": "RELIEVE_HYDRAULIC_OVERPRESSURE"
+        },
+        "agv_traffic": {
+            "telemetry": {"vibration_rms": 1.1, "cavitation_risk": 0.05, "temp_c": 42.0, "current_a": 14.0, "seam_deviation_mm": 0.01, "agv_traffic_density": 0.92},
+            "poka_yoke_veto": False,
+            "goal": "REROUTE_AGV_FLEET"
+        },
+        "poka_yoke_trip": {
+            "telemetry": {"vibration_rms": 5.0, "cavitation_risk": 0.95, "temp_c": 85.0, "current_a": 45.0, "seam_deviation_mm": 0.85, "agv_traffic_density": 0.5},
+            "poka_yoke_veto": True,
+            "goal": "EMERGENCY_INTERLOCK_SAFETY_CURTAIN"
+        },
+        "epistemic_probe": {
+            "telemetry": {"vibration_rms": 1.2, "cavitation_risk": 0.1, "temp_c": 45.0, "current_a": 15.0, "seam_deviation_mm": 0.02, "agv_traffic_density": 0.15},
+            "poka_yoke_veto": False,
+            "goal": "ACTIVE_INFERENCE_GEOMETRIC_PROBE"
+        }
+    }
+    
+    cfg = scenarios.get(scenario_type, scenarios["cavitation"])
+    result = coordinator.deliberate_and_act(
+        sensory_telemetry=cfg["telemetry"],
+        poka_yoke_veto=cfg["poka_yoke_veto"],
+        goal_description=cfg["goal"]
+    )
+    result["scenario_requested"] = scenario_type
+    return jsonify(result)
 
 
 if __name__ == "__main__":
