@@ -1145,6 +1145,82 @@ def get_ideogram_dictionary():
     return jsonify(ideographic_lingua_engine.get_full_visual_dictionary())
 
 
+# -----------------------------------------------------------------------------
+# УНИВЕРСАЛЬНЫЙ ПРЕДМЕТНЫЙ КОД (УПК) ЖИНКИНА И КЛАССЫ ШВЕДОВОЙ
+# -----------------------------------------------------------------------------
+
+@drakon4d_bp.route("/api/upk/categories", methods=["GET"])
+def get_upk_categories():
+    """Возвращает таксономию классов Русского Семантического Словаря Шведовой"""
+    from organism.upk_visual_dictionary import upk_visual_engine
+    return jsonify({
+        "status": "OK",
+        "count": len(upk_visual_engine.get_shvedova_classes()),
+        "classes": upk_visual_engine.get_shvedova_classes()
+    })
+
+
+@drakon4d_bp.route("/api/upk/glyphs", methods=["GET"])
+def get_upk_glyphs():
+    """Возвращает реестр всех 4-слойных значков Универсального Предметного Кода"""
+    from organism.upk_visual_dictionary import upk_visual_engine
+    return jsonify({
+        "status": "OK",
+        "count": len(upk_visual_engine.get_all_glyphs()),
+        "glyphs": upk_visual_engine.get_all_glyphs()
+    })
+
+
+@drakon4d_bp.route("/api/upk/badge/<glyph_id>", methods=["GET"])
+def get_upk_badge(glyph_id):
+    """Возвращает 4-слойный 3D SVG-бейдж УПК Жинкина"""
+    from flask import Response
+    from organism.upk_visual_dictionary import upk_visual_engine
+    svg = upk_visual_engine.generate_upk_4layer_badge_svg(glyph_id)
+    return Response(svg, mimetype="image/svg+xml")
+
+
+@drakon4d_bp.route("/api/upk/synthesize", methods=["POST"])
+def post_upk_synthesize():
+    """Динамический синтез нового 4-слойного УПК-значка по формуле Жинкина — Шведовой"""
+    from organism.upk_visual_dictionary import upk_visual_engine
+    data = request.get_json(silent=True) or {}
+    w = data.get("word_ru", "Действие")
+    c = data.get("shvedova_class", "ACTION")
+    cn = data.get("core_name", "Главный образ")
+    cs = data.get("core_symbol", "⚙️")
+    vd = data.get("vector_desc", "Вектор движения")
+    vs = data.get("vector_symbol", "➔")
+    ctx_n = data.get("context_name", "Среда действия")
+    ctx_s = data.get("context_symbol", "🌐")
+    desc = data.get("description", "Синтезированный УПК-значок")
+    res = upk_visual_engine.synthesize_upk_glyph(w, c, cn, cs, vd, vs, ctx_n, ctx_s, desc)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/upk/matrix-demo", methods=["GET"])
+def get_upk_matrix_demo():
+    """Интерактивная демонстрация 4-слойных значков (Прыгать, Перепрыгнуть, Лететь, Сварить, Опрессовать)"""
+    from organism.upk_visual_dictionary import upk_visual_engine
+    demo_ids = ["UPK-001", "UPK-002", "UPK-003", "UPK-101", "UPK-102", "UPK-106"]
+    demo_items = []
+    for did in demo_ids:
+        g = upk_visual_engine.get_glyph_by_id(did)
+        if g:
+            demo_items.append({
+                "id": g["id"],
+                "word_ru": g["word_ru"],
+                "shvedova_class": g["shvedova_class"],
+                "layers": g["zhinkin_code"],
+                "badge_url": f"/api/upk/badge/{g['id']}"
+            })
+    return jsonify({
+        "status": "OK",
+        "demo_title": "4-Слойная Матрица УПК Жинкина — Шведовой",
+        "items": demo_items
+    })
+
+
 
 
 
