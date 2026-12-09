@@ -1076,6 +1076,75 @@ def get_regulations_metrics():
     return jsonify(business_regulations_engine.get_operational_metrics())
 
 
+# -----------------------------------------------------------------------------
+# ИДЕОГРАФИЧЕСКИЙ СЕМАНТИЧЕСКИЙ ЯЗЫК ЗНАЧКОВ (4D Д-РА-КОН)
+# -----------------------------------------------------------------------------
+
+@drakon4d_bp.route("/api/ideogram/atoms", methods=["GET"])
+def get_ideogram_atoms():
+    """Возвращает энциклопедический каталог неделимых атомов смысла"""
+    from organism.ideographic_lingua import ideographic_lingua_engine
+    return jsonify({
+        "status": "OK",
+        "count": len(ideographic_lingua_engine.get_all_atoms()),
+        "atoms": ideographic_lingua_engine.get_all_atoms()
+    })
+
+
+@drakon4d_bp.route("/api/ideogram/molecules", methods=["GET"])
+def get_ideogram_molecules():
+    """Возвращает каталог составных молекул смысла 4D Д-РА-КОН"""
+    from organism.ideographic_lingua import ideographic_lingua_engine
+    return jsonify({
+        "status": "OK",
+        "count": len(ideographic_lingua_engine.get_all_molecules()),
+        "molecules": ideographic_lingua_engine.get_all_molecules()
+    })
+
+
+@drakon4d_bp.route("/api/ideogram/compose", methods=["POST"])
+def post_ideogram_compose():
+    """Композиция новой молекулы смысла из атомов [Субъект] + [Действие] + [Среда]"""
+    from organism.ideographic_lingua import ideographic_lingua_engine
+    data = request.get_json(silent=True) or {}
+    sub = data.get("subject_id", "ATOM-SUB-01")
+    act = data.get("action_id", "ATOM-ACT-01")
+    ctx = data.get("context_id", "ATOM-CTX-01")
+    ru = data.get("name_ru", "Пользовательское действие")
+    en = data.get("name_en", "Custom Action")
+    res = ideographic_lingua_engine.compose_molecule(sub, act, ctx, ru, en)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/ideogram/badge/<molecule_id>", methods=["GET"])
+def get_ideogram_badge(molecule_id):
+    """Возвращает 3D рельефный цветной SVG-бейдж молекулы смысла"""
+    from flask import Response
+    from organism.ideographic_lingua import ideographic_lingua_engine
+    svg = ideographic_lingua_engine.generate_relief_badge_svg(molecule_id)
+    return Response(svg, mimetype="image/svg+xml")
+
+
+@drakon4d_bp.route("/api/ideogram/node/<int:node_id>/badge", methods=["GET"])
+def get_ideogram_node_badge(node_id):
+    """Возвращает 3D рельефный SVG-бейдж для узла Большого 4D Дерева ДРАКОН"""
+    from flask import Response
+    from organism.ideographic_lingua import ideographic_lingua_engine
+    mol = ideographic_lingua_engine.get_molecule_by_node(node_id)
+    if not mol:
+        svg = '<svg width="200" height="60"><text y="30">Node badge not found</text></svg>'
+        return Response(svg, mimetype="image/svg+xml", status=404)
+    svg = ideographic_lingua_engine.generate_relief_badge_svg(mol["id"])
+    return Response(svg, mimetype="image/svg+xml")
+
+
+@drakon4d_bp.route("/api/ideogram/dictionary", methods=["GET"])
+def get_ideogram_dictionary():
+    """Возвращает полный визуально-энциклопедический словарь артели"""
+    from organism.ideographic_lingua import ideographic_lingua_engine
+    return jsonify(ideographic_lingua_engine.get_full_visual_dictionary())
+
+
 
 
 
