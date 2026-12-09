@@ -26,6 +26,7 @@ from organism.vernadsky import vernadsky_field
 from organism.ternary_engine import ternary_engine, ternary_net
 from organism.drakon4d_runtime import drakon4d_bp
 from organism.cortex import get_cortex
+from organism.nano_guilds import nano_swarm
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
@@ -498,6 +499,19 @@ def cortex_sheaf_check():
         "Drakon4D": np.array([1.0, 0.0, 1.0, 0.5])
     }
     return jsonify(cortex.sheaf.compute_sheaf_laplacian(stalks))
+
+
+@app.route("/api/organism/nanoswarm/census")
+def nanoswarm_census():
+    """Перепись всех 220 000 нано-моделей 7 специализированных гильдий"""
+    return jsonify(nano_swarm.get_census())
+
+
+@app.route("/api/organism/nanoswarm/pulse", methods=["POST", "GET"])
+def nanoswarm_pulse():
+    """Единый такт совместного дыхания 220 000 нано-моделей"""
+    sensor_val = float(request.args.get("val", 51.2))
+    return jsonify(nano_swarm.pulse_all_guilds(sensor_val))
 
 
 if __name__ == "__main__":
