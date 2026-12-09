@@ -37,6 +37,10 @@ copy() { # copy <источник> <назначение> [исключения 
 }
 
 echo "1. Оркестратор AppRun"
+if [ ! -x "$M4_ROOT/AppDir/AppRun" ] && [ -f "$M4_ROOT/AppDir/AppRun.go" ]; then
+  echo "  компилирую AppRun из AppRun.go…"
+  go build -o "$M4_ROOT/AppDir/AppRun" "$M4_ROOT/AppDir/AppRun.go"
+fi
 cp "$M4_ROOT/AppDir/AppRun" "$BUILD/AppRun"
 chmod +x "$BUILD/AppRun"
 
