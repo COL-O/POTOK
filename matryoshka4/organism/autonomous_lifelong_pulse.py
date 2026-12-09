@@ -36,17 +36,27 @@ try:
     from organism.swarm_colony import swarm_colony
     from organism.qualitative_leap_engine import qualitative_leap_engine, QualitativeLeapEngine
     from organism.holistic_organism_core import holobiont
+    from organism.cozo_organism_memory import cozo_memory
+    from organism.clickhouse_multidimensional import clickhouse_engine
 except ImportError:
     try:
         from matryoshka4.organism.universal_organism import universal_organism, TRIT_HARMONY, TRIT_EXPLORE
         from matryoshka4.organism.swarm_colony import swarm_colony
         from matryoshka4.organism.qualitative_leap_engine import qualitative_leap_engine, QualitativeLeapEngine
         from matryoshka4.organism.holistic_organism_core import holobiont
+        from matryoshka4.organism.cozo_organism_memory import cozo_memory
+        from matryoshka4.organism.clickhouse_multidimensional import clickhouse_engine
     except ImportError:
         from universal_organism import universal_organism, TRIT_HARMONY, TRIT_EXPLORE
         from swarm_colony import swarm_colony
         from qualitative_leap_engine import qualitative_leap_engine, QualitativeLeapEngine
         from holistic_organism_core import holobiont
+        try:
+            from cozo_organism_memory import cozo_memory
+            from clickhouse_multidimensional import clickhouse_engine
+        except ImportError:
+            cozo_memory = None
+            clickhouse_engine = None
 
 
 class EvolutionaryStage:
@@ -229,6 +239,57 @@ class AutonomousOrganismPulse:
         )
         self.integrated_phi = round(max(self.integrated_phi, holo_res["holistic_phi_max"]), 3)
 
+        # 8. Фиксация в многомерном гиперкубе ClickHouse (MergeTree OLAP)
+        if clickhouse_engine is not None:
+            try:
+                coords = (
+                    float((self.heartbeat_counter % 20) - 10.0),
+                    float(((self.heartbeat_counter * 3) % 20) - 10.0),
+                    float(breathe_state.get("scale_level", 1) * 2.0)
+                )
+                hvec = [random.choice([-1, 0, 1]) for _ in range(16)]
+                sem = [
+                    round(float(holo_res["field_coherence"]), 4),
+                    round(float(holo_res["holistic_phi_max"]), 4),
+                    round(float(swarm_colony.get_swarm_iq()) / 150.0, 4),
+                    round(float(self.transition_readiness_pct) / 100.0, 4),
+                    round(float(breathe_state.get("coherence", 0.9)), 4),
+                    round(float(holo_res.get("cephalization_index", 2.0)) / 5.0, 4),
+                    0.5, -0.2
+                ]
+                clickhouse_engine.ingest_telemetry_point(
+                    plan_id=int((self.heartbeat_counter % 10) + 1),
+                    guild_id=int((self.heartbeat_counter % 5) + 1),
+                    organ_id="PULSE_HEARTBEAT",
+                    trit_state=int(breathe_state.get("trit", 0)),
+                    coords=coords,
+                    v_mem=float(holo_res["mean_potential_mv"]),
+                    phi_max=float(holo_res["holistic_phi_max"]),
+                    synergy=float(breathe_state.get("synergy", 2.0)),
+                    redundancy=float(breathe_state.get("redundancy", 1.0)),
+                    vfe=float(breathe_state.get("free_energy_vfe", 0.45)),
+                    hydraulic_pressure=180.0 + random.uniform(-0.5, 0.5),
+                    cnc_vibration=32.0 + random.uniform(-1.0, 1.0),
+                    temperature=swarm_colony.cluster_temperature_c,
+                    swarm_iq=swarm_colony.get_swarm_iq(),
+                    hypervector=hvec,
+                    semantic_embedding=sem
+                )
+            except Exception:
+                pass
+
+        # 9. Периодическая фиксация вехи в постоянной памяти CozoDB (каждые 10 ударов)
+        if cozo_memory is not None and self.heartbeat_counter % 10 == 0:
+            try:
+                cozo_memory.record_episode(
+                    event_type="ТАКТ_ЖИЗНИ",
+                    description=f"Такт #{self.heartbeat_counter}. Стадия: {self.current_stage}. Когерентность: {holo_res['field_coherence']*100:.1f}%. Цель: {holo_res['current_macro_goal']['name']}",
+                    phi_level=float(self.integrated_phi),
+                    outcome="HARMONY"
+                )
+            except Exception:
+                pass
+
         # Динамика готовности к переходу (диалектический переход количества в качество)
         self.transition_readiness_pct = min(100.0, self.transition_readiness_pct + 4.5)
 
@@ -295,6 +356,18 @@ class AutonomousOrganismPulse:
             "message": f"КАЧЕСТВЕННЫЙ СКАЧОК: Организм перешел на уровень '{self.current_stage}'. Топология синтезировала новые связи."
         }
         self.evolution_log.append(event)
+
+        # 5. Запись эпохального метасистемного перехода в постоянную память CozoDB
+        if cozo_memory is not None:
+            try:
+                cozo_memory.record_episode(
+                    event_type="МЕТАСИСТЕМНЫЙ_СКАЧОК",
+                    description=f"Диалектический переход: '{prev_stage}' -> '{self.current_stage}'. Схема: {morpho_res['meta_scheme_name']}",
+                    phi_level=float(self.integrated_phi),
+                    outcome="SUCCESS"
+                )
+            except Exception:
+                pass
 
         # Сброс счетчика готовности для накопления следующего качественного скачка
         self.transition_readiness_pct = 10.0

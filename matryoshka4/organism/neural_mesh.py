@@ -36,6 +36,13 @@ app.register_blueprint(drakon4d_bp)
 # Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
 autonomous_pulse.start()
 
+# Старт встроенного многомерного ClickHouse HTTP-сервера (:8123)
+try:
+    from organism.clickhouse_multidimensional import start_clickhouse_server_background
+    start_clickhouse_server_background(port=8123)
+except Exception as e:
+    print(f"[ClickHouse] Запуск сервера пропущен: {e}")
+
 @app.route("/drakon4d/")
 @app.route("/drakon4d/index.html")
 @app.route("/drakon4d/editor.html")

@@ -71,6 +71,10 @@ fi
 [ -x "$M4_ROOT/runtime/scripts/start_robofactory.sh" ] && \
   start_bin "robofactory" "$M4_DATA/robofactory.pid" "$M4_ROOT/runtime/scripts/start_robofactory.sh"
 
+# Многомерная аналитическая система ClickHouse (chdb v26.11 OLAP гиперкуб)
+[ -x "$M4_ROOT/runtime/scripts/start_clickhouse.sh" ] && \
+  start_bin "clickhouse" "$M4_DATA/clickhouse.pid" "$M4_ROOT/runtime/scripts/start_clickhouse.sh"
+
 # Нервная система (Поле Вернадского, рой малых моделей, симбиоз)
 [ -x "$M4_ROOT/runtime/scripts/start_organism.sh" ] && \
   start_bin "organism" "$M4_DATA/organism.pid" "$M4_ROOT/runtime/scripts/start_organism.sh"
@@ -89,6 +93,7 @@ for p in "${M4_PORT_PG}:postgres" "${M4_PORT_MARIADB}:mariadb" \
          "${M4_PORT_REDIS}:redis" "${M4_PORT_PHPFPM}:php-fpm" \
          "${M4_PORT_IOTA}:iota" "${M4_PORT_ODK}:odk" \
          "${M4_PORT_TB}:tb-core" "${M4_PORT_OBSERVE}:openobserve" \
+         "${M4_PORT_CLICKHOUSE}:clickhouse" \
          "${M4_PORT_ROBO}:robofactory" "${M4_PORT_ORGANISM}:organism" \
          "${M4_PORT_INVENTREE}:inventree" \
          "${M4_PORT_HUB}:hub" "${M4_PORT_CADDY}:caddy"; do
