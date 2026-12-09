@@ -508,8 +508,84 @@ class ModernTernaryDrakonEngine:
         }
 
 
+# -----------------------------------------------------------------------------
+# 7. ТРОИЧНЫЕ ГИПЕРВЕКТОРЫ СМЫСЛОВ (TERNARY HYPERDIMENSIONAL COMPUTING, T-HDC)
+# -----------------------------------------------------------------------------
+
+class TernaryHypervector:
+    """
+    Троичный гипервектор размерности D (обычно 1000 - 10 000 тритов)
+    в алфавите {-1, 0, +1}.
+    Реализует алгебру векторно-символических архитектур (VSA / HDC, 2025-2026):
+      - Binding (связывание): поразрядное троичное произведение A * B;
+      - Bundling (накопление): суперпозиция векторов с троичным мажоритарным квантованием;
+      - Permutation (сдвиг): циклический сдвиг для кодирования такта времени t;
+      - Similarity: троичное косинусное сходство.
+    """
+    def __init__(self, dim: int = 1000, trits: Optional[np.ndarray] = None, seed: Optional[int] = None):
+        self.dim = dim
+        if trits is not None:
+            self.trits = np.asarray(trits, dtype=np.int8)
+        elif seed is not None:
+            rng = np.random.RandomState(seed)
+            self.trits = rng.choice([TRIT_NEG, TRIT_NUL, TRIT_POS], size=dim).astype(np.int8)
+        else:
+            self.trits = np.zeros(dim, dtype=np.int8)
+
+    def bind(self, other: 'TernaryHypervector') -> 'TernaryHypervector':
+        """Поразрядное связывание (Binding): C_i = A_i * B_i in {-1, 0, 1}"""
+        return TernaryHypervector(self.dim, trits=self.trits * other.trits)
+
+    @classmethod
+    def bundle(cls, vectors: List['TernaryHypervector']) -> 'TernaryHypervector':
+        """Суперпозиция и мажоритарное троичное накопление (Bundling)"""
+        if not vectors:
+            return cls(1000)
+        d = vectors[0].dim
+        raw_sum = np.sum([v.trits for v in vectors], axis=0)
+        bundled_trits = np.zeros(d, dtype=np.int8)
+        bundled_trits[raw_sum > 0] = TRIT_POS
+        bundled_trits[raw_sum < 0] = TRIT_NEG
+        return cls(d, trits=bundled_trits)
+
+    def permute(self, shift: int = 1) -> 'TernaryHypervector':
+        """Циклический сдвиг для кодирования временной последовательности 4D тактов"""
+        return TernaryHypervector(self.dim, trits=np.roll(self.trits, shift))
+
+    def similarity(self, other: 'TernaryHypervector') -> float:
+        """Троичное косинусное сходство [-1.0, +1.0]"""
+        dot = float(np.dot(self.trits.astype(np.float32), other.trits.astype(np.float32)))
+        norm_a = float(np.linalg.norm(self.trits))
+        norm_b = float(np.linalg.norm(other.trits))
+        if norm_a == 0 or norm_b == 0:
+            return 0.0
+        return round(dot / (norm_a * norm_b), 4)
+
+
+class TernaryAssociativeMemory:
+    """Ассоциативная память технологических смыслов и чертежей на троичных гипервекторах"""
+    def __init__(self, dim: int = 1000):
+        self.dim = dim
+        self.item_memory: Dict[str, TernaryHypervector] = {}
+
+    def insert(self, key: str, hvec: TernaryHypervector):
+        self.item_memory[key] = hvec
+
+    def query_nearest(self, query_vec: TernaryHypervector) -> Tuple[str, float]:
+        best_key = ""
+        best_sim = -2.0
+        for k, vec in self.item_memory.items():
+            sim = query_vec.similarity(vec)
+            if sim > best_sim:
+                best_sim = sim
+                best_key = k
+        return best_key, best_sim
+
+
 # Глобальные инстансы троичного комплекса
 ternary_engine = ModernTernaryDrakonEngine()
 ternary_net = TernaryBitNetLayer(in_features=64, out_features=16)
 katun_alu = BalancedTernaryALU()
 katun_cpu = KatunTernaryProcessor()
+ternary_hdc_mem = TernaryAssociativeMemory(dim=1000)
+
