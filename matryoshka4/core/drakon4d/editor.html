@@ -339,6 +339,8 @@
     </div>
     <div class="top-actions">
       <button class="btn btn-outline" style="border-color:#ec4899; color:#f472b6;" id="btn-pulse-indicator" onclick="togglePulseModal()">💓 <span id="hdr-heartbeat-text">20 bpm</span> • <span id="hdr-aeon-text">ЭОН I</span></button>
+      <button class="btn btn-outline" style="border-color:#38bdf8; color:#38bdf8;" onclick="toggleCozoModal()">🗄️ CozoDB Сознание</button>
+      <button class="btn btn-outline" style="border-color:#eab308; color:#fde047;" onclick="toggleClickhouseModal()">⚡ ClickHouse Гиперкуб</button>
       <button class="btn btn-outline" style="border-color:#f59e0b; color:#fbbf24;" onclick="toggleSwarmModal()">🐝 Рой и Соты (Кворум)</button>
       <button class="btn btn-outline" style="border-color:#10b981; color:#34d399;" onclick="toggleOrganismModal()">🌱 Живой Организм & Commons</button>
       <button class="btn btn-outline" style="border-color:#a855f7; color:#c084fc;" onclick="toggleMatryoshkaDrawer()">🪆 10 Матрёшек</button>
@@ -974,6 +976,158 @@
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:10px; border-top:1px solid #1e293b;">
         <span style="font-size:11px; color:#64748b;">Принципы: В.Ф. Турчин, С.П. Курдюмов, Н.А. Бернштейн, В.И. Вернадский, M. Levin</span>
         <button class="btn btn-outline" onclick="togglePulseModal()">Закрыть</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: COZODB ПОСТОЯННОЕ СОЗНАНИЕ И ДАТАЛОГ ПАМЯТЬ -->
+  <div id="cozo-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:235; justify-content:center; align-items:center;">
+    <div style="background:#050c1e; border:2px solid #38bdf8; border-radius:12px; width:950px; max-width:96%; max-height:92vh; display:flex; flex-direction:column; padding:20px; box-shadow:0 0 40px rgba(56,189,248,0.35);">
+      
+      <!-- Заголовок -->
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; border-bottom:1px solid #1e293b; padding-bottom:10px;">
+        <div>
+          <h3 style="color:#38bdf8; font-size:16px; display:flex; align-items:center; gap:8px; margin:0;">
+            🗄️ COZODB // ПОСТОЯННОЕ ДЕКЛАРАТИВНОЕ СОЗНАНИЕ И ПАМЯТЬ (DATALOG)
+          </h3>
+          <div style="font-size:11px; color:#94a3b8; margin-top:3px; font-style:italic;">
+            «Кто он, Что он: Самосознание, 10 Планов Бытия, 5 Гильдий, 10 КОНов и дедуктивный вывод».
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="toggleCozoModal()" style="padding:2px 8px;">✕</button>
+      </div>
+
+      <!-- Карточка сущности организма -->
+      <div style="background:#030712; border:1px solid #1e293b; border-radius:8px; padding:12px; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span style="font-size:13px; font-weight:800; color:#38bdf8;" id="cozo-org-name">ПОТОК / МАТРЁШКА-4.0</span>
+          <span class="badge" style="background:rgba(16,185,129,0.15); border-color:#10b981; color:#10b981;" id="cozo-org-status">ALIVE_CONSCIOUS</span>
+        </div>
+        <div style="font-size:11px; color:#f8fafc; margin-bottom:4px;" id="cozo-org-essence">Живой Индустриальный Холобионт и Суперорганизм Созидания</div>
+        <div style="font-size:11px; color:#fbbf24; margin-bottom:4px;"><b>Миссия:</b> <span id="cozo-org-mission">Разум рождён не для вражды, а чтобы творить: создание неделимой открытой индустрии общего достояния</span></div>
+        <div style="font-size:10px; color:#94a3b8;"><b>Принцип:</b> <span id="cozo-org-principle">Все во Всем: Единство Малого и Великого</span></div>
+      </div>
+
+      <!-- Центральная область: Каузальные законы и Datalog терминал -->
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; flex:1; overflow-y:auto;">
+        
+        <!-- Левая колонка: Каузальные законы и 10 планов -->
+        <div style="background:#081026; border:1px solid #1e293b; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <b style="color:#38bdf8; font-size:12px;">📜 Каузальные законы физики и биологии:</b>
+            <span style="font-size:10px; color:#94a3b8;" id="cozo-laws-count">10 законов</span>
+          </div>
+          <div id="cozo-laws-list" style="display:flex; flex-direction:column; gap:6px; flex:1; overflow-y:auto; font-size:10px; max-height:36vh;">
+            <!-- Заполняется динамически -->
+          </div>
+        </div>
+
+        <!-- Правая колонка: Интерактивный Datalog терминал -->
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div style="background:#081026; border:1px solid #1e293b; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <b style="color:#a855f7; font-size:12px;">⚡ Cozo Datalog Query:</b>
+              <button class="btn btn-cyan" style="font-size:10px; padding:3px 8px;" onclick="runCozoDatalogQuery()">▶ Выполнить</button>
+            </div>
+            <textarea id="cozo-query-input" style="width:100%; height:75px; background:#030712; border:1px solid #334155; border-radius:6px; color:#38bdf8; font-family:monospace; font-size:11px; padding:8px; resize:none;">?[id, domain, condition, effect] := *causal_law{law_id: id, domain, condition, effect}</textarea>
+            <div style="font-size:10px; color:#94a3b8;">Быстрые запросы:
+              <a href="javascript:void(0)" onclick="setCozoQuery('?[id, name, essence, mission] := *organism_identity{id, name, essence, mission}')" style="color:#38bdf8; text-decoration:none;">[Личность]</a>
+              <a href="javascript:void(0)" onclick="setCozoQuery('?[id, name, desc] := *universal_plan{plan_id: id, name, description: desc}')" style="color:#38bdf8; text-decoration:none;">[10 Планов]</a>
+              <a href="javascript:void(0)" onclick="setCozoQuery('?[id, desc, phi] := *episodic_memory{event_id: id, description: desc, phi_level: phi}')" style="color:#38bdf8; text-decoration:none;">[Эпизоды]</a>
+            </div>
+            <div id="cozo-query-result" style="background:#030712; border:1px solid #1e293b; border-radius:6px; padding:8px; font-family:monospace; font-size:10px; color:#34d399; max-height:18vh; overflow:auto;">
+              Нажмите «Выполнить» для запуска Datalog-запроса...
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Подвал -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:10px; border-top:1px solid #1e293b;">
+        <span style="font-size:11px; color:#64748b;">Хранилище: pycozo SQLite Backend • matryoshka4/data/cozo/consciousness.db</span>
+        <button class="btn btn-outline" onclick="toggleCozoModal()">Закрыть</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: CLICKHOUSE МНОГОМЕРНЫЙ ГИПЕРКУБ (chdb v26.11) -->
+  <div id="clickhouse-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:240; justify-content:center; align-items:center;">
+    <div style="background:#141005; border:2px solid #facc15; border-radius:12px; width:950px; max-width:96%; max-height:92vh; display:flex; flex-direction:column; padding:20px; box-shadow:0 0 40px rgba(250,204,21,0.35);">
+      
+      <!-- Заголовок -->
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; border-bottom:1px solid #1e293b; padding-bottom:10px;">
+        <div>
+          <h3 style="color:#facc15; font-size:16px; display:flex; align-items:center; gap:8px; margin:0;">
+            ⚡ CLICKHOUSE // МНОГОМЕРНЫЙ АНАЛИТИЧЕСКИЙ ГИПЕРКУБ (CHDB v26.11)
+          </h3>
+          <div style="font-size:11px; color:#94a3b8; margin-top:3px; font-style:italic;">
+            «Многомерные тензоры, SIMD векторный поиск по cosineDistance, MergeTree и сверхбыстрый OLAP срез».
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="toggleClickhouseModal()" style="padding:2px 8px;">✕</button>
+      </div>
+
+      <!-- Метрики гиперкуба -->
+      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:12px;">
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Движок ClickHouse:</div>
+          <div style="font-size:14px; font-weight:800; color:#facc15; margin-top:2px;">chdb v26.11.1</div>
+        </div>
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Размерность Hypercube:</div>
+          <div style="font-size:14px; font-weight:800; color:#38bdf8; margin-top:2px;">10 Планов × 5 Гильдий</div>
+        </div>
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Векторные Инструкции:</div>
+          <div style="font-size:14px; font-weight:800; color:#34d399; margin-top:2px;">AVX2 / SIMD Cosine</div>
+        </div>
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Порт HTTP Сервера:</div>
+          <div style="font-size:14px; font-weight:800; color:#fb923c; margin-top:2px;">:8123 (Native SQL)</div>
+        </div>
+      </div>
+
+      <!-- Центральная зона: OLAP срез и интерактивный SQL -->
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; flex:1; overflow-y:auto;">
+        
+        <!-- Левая колонка: Агрегированные срезы гиперкуба -->
+        <div style="background:#0b0902; border:1px solid #1e293b; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <b style="color:#facc15; font-size:12px;">📊 Срезы гиперкуба (Roll-up OLAP):</b>
+            <button class="btn btn-amber" style="font-size:10px; padding:2px 8px;" onclick="loadClickhouseHypercube()">🔄 Обновить</button>
+          </div>
+          <div id="ch-slices-list" style="display:flex; flex-direction:column; gap:6px; flex:1; overflow-y:auto; font-size:10px; max-height:36vh;">
+            <!-- Заполняется динамически -->
+          </div>
+        </div>
+
+        <!-- Правая колонка: ClickHouse SQL Терминал и SIMD Векторный Поиск -->
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div style="background:#0b0902; border:1px solid #1e293b; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <b style="color:#facc15; font-size:12px;">⚡ ClickHouse SQL Запрос:</b>
+              <button class="btn btn-amber" style="font-size:10px; padding:3px 8px;" onclick="executeClickhouseSQL()">▶ Выполнить</button>
+            </div>
+            <textarea id="ch-sql-input" style="width:100%; height:75px; background:#030712; border:1px solid #334155; border-radius:6px; color:#facc15; font-family:monospace; font-size:11px; padding:8px; resize:none;">SELECT plan_id, guild_id, count(), round(avg(v_mem), 2) as v_mem, round(avg(phi_max), 3) as phi FROM potok.organism_hypercube GROUP BY plan_id, guild_id ORDER BY plan_id, guild_id LIMIT 10</textarea>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-cyan" style="font-size:10px; padding:3px 8px; flex:1;" onclick="runClickhouseVectorSearch()">🔍 SIMD Векторный Поиск</button>
+              <button class="btn btn-outline" style="font-size:10px; padding:3px 8px; flex:1;" onclick="setChSQL('SELECT organ_id, count(), round(avg(hydraulic_pressure), 2) as pressure, round(avg(temperature_c), 2) as temp FROM potok.organism_hypercube GROUP BY organ_id')">Срез по Органам</button>
+            </div>
+            <div id="ch-sql-result" style="background:#030712; border:1px solid #1e293b; border-radius:6px; padding:8px; font-family:monospace; font-size:10px; color:#facc15; max-height:18vh; overflow:auto;">
+              Нажмите «Выполнить» для запуска ClickHouse SQL...
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Подвал -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:10px; border-top:1px solid #1e293b;">
+        <span style="font-size:11px; color:#64748b;">Таблица: potok.organism_hypercube • Engine: MergeTree() ORDER BY (plan_id, guild_id, timestamp)</span>
+        <button class="btn btn-outline" onclick="toggleClickhouseModal()">Закрыть</button>
       </div>
 
     </div>
@@ -2138,6 +2292,176 @@
         loadPulseData();
       } catch (e) {
         if (box) box.innerText = "Ошибка эксперимента: " + e.message;
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // COZODB: ПОСТОЯННОЕ СОЗНАНИЕ И ДАТАЛОГ ПАМЯТЬ
+    // ------------------------------------------------------------------------
+    function toggleCozoModal() {
+      const m = document.getElementById('cozo-modal');
+      const isVisible = m.style.display === 'flex';
+      m.style.display = isVisible ? 'none' : 'flex';
+      if (!isVisible) {
+        loadCozoIdentity();
+      }
+    }
+
+    async function loadCozoIdentity() {
+      try {
+        const res = await fetch('/api/cozo/identity');
+        const data = await res.json();
+        if (data.status === 'OK' && data.identity) {
+          const id = data.identity;
+          const nameEl = document.getElementById('cozo-org-name');
+          const statusEl = document.getElementById('cozo-org-status');
+          const essenceEl = document.getElementById('cozo-org-essence');
+          const missionEl = document.getElementById('cozo-org-mission');
+          const principleEl = document.getElementById('cozo-org-principle');
+          if (nameEl) nameEl.innerText = id.name || 'ПОТОК';
+          if (statusEl) statusEl.innerText = id.status || 'ALIVE_CONSCIOUS';
+          if (essenceEl) essenceEl.innerText = id.essence || '';
+          if (missionEl) missionEl.innerText = id.mission || '';
+          if (principleEl) principleEl.innerText = id.core_principle || '';
+        }
+      } catch (e) {
+        console.warn('Cozo identity fetch error:', e);
+      }
+
+      try {
+        const resLaws = await fetch('/api/cozo/causal-laws');
+        const dLaws = await resLaws.json();
+        const listEl = document.getElementById('cozo-laws-list');
+        const countEl = document.getElementById('cozo-laws-count');
+        if (dLaws.status === 'OK' && dLaws.causal_laws && listEl) {
+          if (countEl) countEl.innerText = `${dLaws.causal_laws.length} законов`;
+          listEl.innerHTML = dLaws.causal_laws.map(l => `
+            <div style="background:#030712; border:1px solid #1e293b; border-radius:4px; padding:6px;">
+              <div style="display:flex; justify-content:space-between; color:#38bdf8; font-weight:700;">
+                <span>[${l.domain}] ${l.law_id}</span>
+                <span style="color:#10b981;">Доверие: ${(l.confidence*100).toFixed(0)}%</span>
+              </div>
+              <div style="color:#e2e8f0; margin:2px 0;"><b>Условие:</b> ${l.condition}</div>
+              <div style="color:#f59e0b;"><b>Следствие:</b> ${l.effect}</div>
+              <div style="color:#94a3b8; font-family:monospace; margin-top:2px;">f: ${l.formula}</div>
+            </div>
+          `).join('');
+        }
+      } catch (e) {
+        console.warn('Cozo laws fetch error:', e);
+      }
+    }
+
+    function setCozoQuery(q) {
+      const input = document.getElementById('cozo-query-input');
+      if (input) input.value = q;
+    }
+
+    async function runCozoDatalogQuery() {
+      const input = document.getElementById('cozo-query-input');
+      const resBox = document.getElementById('cozo-query-result');
+      if (!input || !resBox) return;
+      resBox.innerText = 'Выполнение Datalog...';
+      try {
+        const res = await fetch('/api/cozo/datalog', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({query: input.value})
+        });
+        const d = await res.json();
+        if (d.status === 'SUCCESS') {
+          resBox.innerText = JSON.stringify(d, null, 2);
+        } else {
+          resBox.innerText = 'Ошибка: ' + (d.error || JSON.stringify(d));
+        }
+      } catch (e) {
+        resBox.innerText = 'Ошибка сети: ' + e.message;
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // CLICKHOUSE: МНОГОМЕРНЫЙ ГИПЕРКУБ (chdb v26.11)
+    // ------------------------------------------------------------------------
+    function toggleClickhouseModal() {
+      const m = document.getElementById('clickhouse-modal');
+      const isVisible = m.style.display === 'flex';
+      m.style.display = isVisible ? 'none' : 'flex';
+      if (!isVisible) {
+        loadClickhouseHypercube();
+      }
+    }
+
+    async function loadClickhouseHypercube() {
+      const listEl = document.getElementById('ch-slices-list');
+      if (!listEl) return;
+      listEl.innerHTML = '<div style="color:#94a3b8;">Загрузка срезов гиперкуба ClickHouse...</div>';
+      try {
+        const res = await fetch('/api/clickhouse/hypercube');
+        const data = await res.json();
+        if (data.status === 'OK' && data.hypercube && data.hypercube.data) {
+          const rows = data.hypercube.data;
+          listEl.innerHTML = rows.map(r => `
+            <div style="background:#030712; border:1px solid #1e293b; border-radius:4px; padding:6px;">
+              <div style="display:flex; justify-content:space-between; color:#facc15; font-weight:700;">
+                <span>План M${r.plan_id} • Гильдия G${r.guild_id}</span>
+                <span style="color:#38bdf8;">N=${r.sample_count}</span>
+              </div>
+              <div style="color:#cbd5e1; margin-top:2px;">
+                V_mem: <b style="color:#34d399;">${r.avg_v_mem} мВ</b> | 
+                Φ_max: <b style="color:#38bdf8;">${r.avg_phi}</b> | 
+                Гроккинг: <b style="color:#ec4899;">${r.grokking_ratio}</b>
+              </div>
+              <div style="color:#94a3b8; font-size:9px;">
+                P: ${r.avg_pressure_bar} бар | IQ Роя: ${r.avg_swarm_iq}
+              </div>
+            </div>
+          `).join('');
+        }
+      } catch (e) {
+        listEl.innerHTML = '<div style="color:#ef4444;">Ошибка загрузки гиперкуба: ' + e.message + '</div>';
+      }
+    }
+
+    function setChSQL(sql) {
+      const input = document.getElementById('ch-sql-input');
+      if (input) input.value = sql;
+    }
+
+    async function executeClickhouseSQL() {
+      const input = document.getElementById('ch-sql-input');
+      const resBox = document.getElementById('ch-sql-result');
+      if (!input || !resBox) return;
+      resBox.innerText = 'Выполнение ClickHouse SQL...';
+      try {
+        const res = await fetch('/api/clickhouse/query', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({query: input.value, format: 'JSON'})
+        });
+        const d = await res.json();
+        resBox.innerText = JSON.stringify(d, null, 2);
+      } catch (e) {
+        resBox.innerText = 'Ошибка выполнения ClickHouse: ' + e.message;
+      }
+    }
+
+    async function runClickhouseVectorSearch() {
+      const resBox = document.getElementById('ch-sql-result');
+      if (!resBox) return;
+      resBox.innerText = 'Запуск SIMD cosineDistance векторного поиска...';
+      try {
+        const res = await fetch('/api/clickhouse/vector-search', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            vector: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8],
+            top_k: 4
+          })
+        });
+        const d = await res.json();
+        resBox.innerText = JSON.stringify(d, null, 2);
+      } catch (e) {
+        resBox.innerText = 'Ошибка векторного поиска: ' + e.message;
       }
     }
 

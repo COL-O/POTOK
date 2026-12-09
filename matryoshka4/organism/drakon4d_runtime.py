@@ -10,6 +10,14 @@ import sys
 import time
 import json
 from pathlib import Path
+
+_M4_DIR = Path(__file__).resolve().parent.parent
+if str(_M4_DIR) not in sys.path:
+    sys.path.insert(0, str(_M4_DIR))
+_ORG_DIR = Path(__file__).resolve().parent
+if str(_ORG_DIR) not in sys.path:
+    sys.path.insert(0, str(_ORG_DIR))
+
 from flask import Blueprint, jsonify, request
 
 try:
@@ -26,6 +34,8 @@ try:
     from organism.autonomous_lifelong_pulse import autonomous_pulse
     from organism.qualitative_leap_engine import qualitative_leap_engine
     from organism.holistic_organism_core import holobiont
+    from organism.cozo_organism_memory import cozo_memory
+    from organism.clickhouse_multidimensional import clickhouse_engine
 except ImportError:
     from ternary_engine import (
         katun_cpu, katun_alu, int_to_balanced_ternary, balanced_ternary_to_int,
@@ -40,6 +50,12 @@ except ImportError:
     from autonomous_lifelong_pulse import autonomous_pulse
     from qualitative_leap_engine import qualitative_leap_engine
     from holistic_organism_core import holobiont
+    try:
+        from cozo_organism_memory import cozo_memory
+        from clickhouse_multidimensional import clickhouse_engine
+    except ImportError:
+        cozo_memory = None
+        clickhouse_engine = None
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 SCHEMES_DIR = WORKSPACE_ROOT / "matryoshka4" / "core" / "drakon4d" / "schemes"
@@ -688,6 +704,110 @@ def run_holobiont_benchmark_endpoint():
             "goal_transition": res["goal_transition"]
         }
     })
+
+
+# =========================================================================
+# COZODB: ПОСТОЯННОЕ ДЕКЛАРАТИВНОЕ СОЗНАНИЕ И ПАМЯТЬ ОРГАНИЗМА
+# =========================================================================
+
+@drakon4d_bp.route("/api/cozo/identity", methods=["GET"])
+def get_cozo_identity():
+    """Полное самосознание организма: кто он, что он, миссия, принципы и архитектура"""
+    if cozo_memory is None:
+        return jsonify({"status": "ERROR", "message": "CozoDB memory unavailable"}), 503
+    ident = cozo_memory.query_identity()
+    plans = cozo_memory.query_all_plans()
+    laws = cozo_memory.query_causal_laws_by_domain()
+    return jsonify({
+        "status": "OK",
+        "identity": ident,
+        "plans_count": len(plans),
+        "causal_laws_count": len(laws)
+    })
+
+
+@drakon4d_bp.route("/api/cozo/plans", methods=["GET"])
+def get_cozo_plans():
+    """Все 10 планов бытия из постоянной памяти Datalog"""
+    if cozo_memory is None:
+        return jsonify({"status": "ERROR", "message": "CozoDB memory unavailable"}), 503
+    plans = cozo_memory.query_all_plans()
+    return jsonify({"status": "OK", "plans": plans})
+
+
+@drakon4d_bp.route("/api/cozo/causal-laws", methods=["GET"])
+def get_cozo_causal_laws():
+    """Каузальные законы физики, трибологии, кибернетики и биологии"""
+    if cozo_memory is None:
+        return jsonify({"status": "ERROR", "message": "CozoDB memory unavailable"}), 503
+    domain = request.args.get("domain")
+    laws = cozo_memory.query_causal_laws_by_domain(domain)
+    return jsonify({"status": "OK", "causal_laws": laws})
+
+
+@drakon4d_bp.route("/api/cozo/datalog", methods=["POST"])
+def post_cozo_datalog():
+    """Выполнение произвольного Datalog запроса к постоянной памяти сознания"""
+    if cozo_memory is None:
+        return jsonify({"status": "ERROR", "message": "CozoDB memory unavailable"}), 503
+    data = request.get_json(silent=True) or {}
+    query_str = data.get("query", "?[id, name] := *organism_identity{id, name}")
+    params = data.get("params", {})
+    res = cozo_memory.run_datalog_query(query_str, params)
+    return jsonify(res)
+
+
+# =========================================================================
+# CLICKHOUSE: МНОГОМЕРНЫЙ АНАЛИТИЧЕСКИЙ ГИПЕРКУБ (chdb v26.11)
+# =========================================================================
+
+@drakon4d_bp.route("/api/clickhouse/hypercube", methods=["GET"])
+def get_clickhouse_hypercube_aggregations():
+    """Многомерная агрегация (Roll-up OLAP) по 10 планам и 5 гильдиям"""
+    if clickhouse_engine is None:
+        return jsonify({"status": "ERROR", "message": "ClickHouse engine unavailable"}), 503
+    res = clickhouse_engine.query_hypercube_aggregations()
+    return jsonify({"status": "OK", "hypercube": res})
+
+
+@drakon4d_bp.route("/api/clickhouse/slice", methods=["GET"])
+def get_clickhouse_slice():
+    """Срез (Slice & Dice) многомерного гиперкуба по осям Plan / Guild"""
+    if clickhouse_engine is None:
+        return jsonify({"status": "ERROR", "message": "ClickHouse engine unavailable"}), 503
+    plan_id = int(request.args.get("plan_id")) if request.args.get("plan_id") else None
+    guild_id = int(request.args.get("guild_id")) if request.args.get("guild_id") else None
+    limit = int(request.args.get("limit", 50))
+    res = clickhouse_engine.query_multidimensional_slice(plan_id, guild_id, limit)
+    return jsonify({"status": "OK", "slice": res})
+
+
+@drakon4d_bp.route("/api/clickhouse/query", methods=["POST"])
+def post_clickhouse_query():
+    """Прямой SQL запрос к ClickHouse MergeTree таблицам potok.*"""
+    if clickhouse_engine is None:
+        return jsonify({"status": "ERROR", "message": "ClickHouse engine unavailable"}), 503
+    data = request.get_json(silent=True) or {}
+    query_str = data.get("query", "SELECT count() FROM potok.organism_hypercube")
+    fmt = data.get("format", "JSON")
+    res_str = clickhouse_engine.execute_sql(query_str, fmt)
+    try:
+        return jsonify(json.loads(res_str))
+    except Exception:
+        return res_str, 200, {"Content-Type": "application/json" if "JSON" in fmt else "text/plain"}
+
+
+@drakon4d_bp.route("/api/clickhouse/vector-search", methods=["POST"])
+def post_clickhouse_vector_search():
+    """Векторный поиск по сходству (SIMD cosineDistance) в многомерном гиперкубе"""
+    if clickhouse_engine is None:
+        return jsonify({"status": "ERROR", "message": "ClickHouse engine unavailable"}), 503
+    data = request.get_json(silent=True) or {}
+    target_vector = data.get("vector", [0.0]*8)
+    top_k = int(data.get("top_k", 5))
+    res = clickhouse_engine.vector_semantic_similarity_search(target_vector, top_k)
+    return jsonify({"status": "OK", "results": res})
+
 
 
 
