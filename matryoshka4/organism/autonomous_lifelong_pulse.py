@@ -35,15 +35,18 @@ try:
     from organism.universal_organism import universal_organism, TRIT_HARMONY, TRIT_EXPLORE
     from organism.swarm_colony import swarm_colony
     from organism.qualitative_leap_engine import qualitative_leap_engine, QualitativeLeapEngine
+    from organism.holistic_organism_core import holobiont
 except ImportError:
     try:
         from matryoshka4.organism.universal_organism import universal_organism, TRIT_HARMONY, TRIT_EXPLORE
         from matryoshka4.organism.swarm_colony import swarm_colony
         from matryoshka4.organism.qualitative_leap_engine import qualitative_leap_engine, QualitativeLeapEngine
+        from matryoshka4.organism.holistic_organism_core import holobiont
     except ImportError:
         from universal_organism import universal_organism, TRIT_HARMONY, TRIT_EXPLORE
         from swarm_colony import swarm_colony
         from qualitative_leap_engine import qualitative_leap_engine, QualitativeLeapEngine
+        from holistic_organism_core import holobiont
 
 
 class EvolutionaryStage:
@@ -219,6 +222,13 @@ class AutonomousOrganismPulse:
                      len(swarm_colony.comb.cells) * 5 + 
                      len(universal_organism.curiosity.exploration_history) * 10)
 
+        # 7. Такт Жизни и Самосознания Всего Организма (Холобионта по М. Левину, IIT 4.0 и Кауффману)
+        holo_res = holobiont.pulse_step(
+            num_shortcuts=len(self.morphogenesis.synthetic_shortcuts),
+            swarm_iq=swarm_colony.get_swarm_iq()
+        )
+        self.integrated_phi = round(max(self.integrated_phi, holo_res["holistic_phi_max"]), 3)
+
         # Динамика готовности к переходу (диалектический переход количества в качество)
         self.transition_readiness_pct = min(100.0, self.transition_readiness_pct + 4.5)
 
@@ -235,6 +245,8 @@ class AutonomousOrganismPulse:
             "swarm_iq": swarm_colony.get_swarm_iq(),
             "cluster_temp_c": swarm_colony.cluster_temperature_c,
             "integrated_phi": round(self.integrated_phi, 3),
+            "holobiont_coherence": holo_res["field_coherence"],
+            "latest_thought": holo_res["latest_thought"],
             "transition_event": transition_event,
             "curiosity_pulse": curiosity_pulse
         }
@@ -293,6 +305,7 @@ class AutonomousOrganismPulse:
         """Текущий срез эволюционного статуса суперорганизма."""
         uptime_sec = round(time.time() - self.start_time, 1)
         phase_status = qualitative_leap_engine.evaluate_system_phase()
+        holo_st = holobiont.get_holistic_state()
         return {
             "status": "RUNNING_AUTONOMOUSLY" if self.is_running else "PAUSED",
             "uptime_sec": uptime_sec,
@@ -307,6 +320,15 @@ class AutonomousOrganismPulse:
             "synthetic_shortcuts": self.morphogenesis.synthetic_shortcuts,
             "swarm_iq": swarm_colony.get_swarm_iq(),
             "comb_cells_count": len(swarm_colony.comb.cells),
+            "holobiont": {
+                "phi_max": holo_st["holistic_phi_max"],
+                "bioelectric_coherence": holo_st["bioelectric_coherence"],
+                "cognitive_light_cone_days": holo_st["cognitive_light_cone_days"],
+                "spatial_reach_meters": holo_st["spatial_reach_meters"],
+                "cephalization_index": holo_st["cephalization_index"],
+                "current_macro_goal": holo_st["current_macro_goal"],
+                "latest_thought": holo_st["stream_of_consciousness"][-1]["thought"] if holo_st["stream_of_consciousness"] else ""
+            },
             "phase_metrics": {
                 "phase": phase_status["phase"],
                 "synergy_ratio": phase_status["pid_analysis"]["ratio"],
