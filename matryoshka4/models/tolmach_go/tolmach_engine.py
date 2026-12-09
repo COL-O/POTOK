@@ -377,6 +377,27 @@ class TolmachVoiceCoordinator:
                 return {"status": "OK", "pulse_bpm": 20, "sync": True}
             elif action == "reindex_clickhouse":
                 return {"status": "OK", "clickhouse_port": 8123, "hypercube_slice": "SAVED"}
+            elif action == "nano_allies_pulse":
+                from organism.nano_allies import nano_allies_assembly
+                return nano_allies_assembly.pulse_all_allies(50.0)
+            elif action == "oscillator_consensus":
+                from organism.nano_allies import nano_allies_assembly
+                return nano_allies_assembly.oscillators.compute_consensus_step()
+            elif action == "spikemamba_watch":
+                from organism.nano_allies import nano_allies_assembly
+                return nano_allies_assembly.snn.step_spiking(None, event_tag="VOICE_CHECK")
+            elif action == "nca_regeneration":
+                from organism.nano_allies import nano_allies_assembly
+                return nano_allies_assembly.nca.step_regeneration(steps=3)
+            elif action == "reservoir_forecast":
+                from organism.nano_allies import nano_allies_assembly
+                return nano_allies_assembly.reservoir.process_event_stream([25.0, 50.0, 75.0, 100.0])
+            elif action == "bitnet_eval":
+                from organism.nano_allies import nano_allies_assembly
+                return nano_allies_assembly.bitnet.forward_zero_multiplications(np.ones(16, dtype=np.int32))
+            elif action == "hdc_recall":
+                from organism.nano_allies import nano_allies_assembly
+                return nano_allies_assembly.hdc.recall_associative_bundle(["SKILL_WELDING", "MACHINE_LIFETRAC"])
             elif action == "mycelium_status":
                 from organism.mycelium import mycelium_forest
                 return mycelium_forest.get_status()

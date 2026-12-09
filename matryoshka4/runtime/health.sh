@@ -118,6 +118,8 @@ check_http "http://127.0.0.1:$M4_PORT_HUB/" "Хаб — единое окно"
 check_http "http://127.0.0.1:$M4_PORT_HUB/hub.html" "Хаб — мир 4D"
 check_http "http://127.0.0.1:$M4_PORT_TTS/health" "Silero Clean TTS v5.6 (:8700)"
 check_http "http://127.0.0.1:$M4_PORT_STT/health" "Vosk Clean STT ru-2026 (:8702)"
+check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/organism/nano-allies/census" "Ансамбль 400 000 Нано-Соратников (Census)"
+check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/organism/nano-allies/pulse" "Синхронный такт 400 000 Нано-Соратников (Pulse)"
 
 echo "================================================="
 echo "  ИТОГО: OK = $OKS, проблем = $FAILS"

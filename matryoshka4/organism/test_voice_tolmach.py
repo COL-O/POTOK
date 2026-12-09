@@ -107,6 +107,24 @@ class TestVoiceTolmach(unittest.TestCase):
         self.assertEqual(res["final_intent"], "CLICKHOUSE_SLICE")
         self.assertIn("ClickHouse OLAP", res["voice_response"])
 
+    def test_voice_command_nano_allies(self):
+        res = self.engine.process_voice_command("Штаб, статус соратников 400000")
+        self.assertEqual(res["status"], "EXECUTED")
+        self.assertEqual(res["final_intent"], "NANO_ALLIES_PULSE")
+        self.assertIn("четырехсот тысяч", res["voice_response"])
+
+    def test_voice_command_oscillators_consensus(self):
+        res = self.engine.process_voice_command("Запусти консенсус осцилляторов")
+        self.assertEqual(res["status"], "EXECUTED")
+        self.assertEqual(res["final_intent"], "OSCILLATOR_CONSENSUS")
+        self.assertIn("связанных осцилляторов", res["voice_response"])
+
+    def test_voice_command_spikemamba(self):
+        res = self.engine.process_voice_command("Проверь спайки спайкмамба")
+        self.assertEqual(res["status"], "EXECUTED")
+        self.assertEqual(res["final_intent"], "SPIKEMAMBA_WATCH")
+        self.assertIn("Спайк Мамба", res["voice_response"])
+
     def test_speech_wav_synthesis(self):
         wav_data = self.engine.generate_speech_wav("Команда успешно выполнена")
         self.assertIsInstance(wav_data, bytes)

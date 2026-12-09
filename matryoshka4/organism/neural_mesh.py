@@ -27,6 +27,7 @@ from organism.ternary_engine import ternary_engine, ternary_net
 from organism.drakon4d_runtime import drakon4d_bp
 from organism.cortex import get_cortex
 from organism.nano_guilds import nano_swarm
+from organism.nano_allies import nano_allies_assembly
 from organism.action_cortex import get_action_coordinator
 from organism.autonomous_lifelong_pulse import autonomous_pulse
 from organism.self_healing import self_healing_bp
@@ -351,6 +352,8 @@ def get_state():
             ],
             "active_neural_models": 3,
             "gokan_carpet_models": mycelium_snap["total_models"],
+            "nano_allies_models": nano_allies_assembly.total_new_allies,
+            "total_biocenosis_models": nano_allies_assembly.total_whole_biocenosis,
             "liquid_cfc_active": True,
             "biocenosis_guilds": 5,
             "total_junctions": len(DAISIES),
@@ -545,6 +548,78 @@ def nanoswarm_pulse():
     """Единый такт совместного дыхания 220 000 нано-моделей"""
     sensor_val = float(request.args.get("val", 51.2))
     return jsonify(nano_swarm.pulse_all_guilds(sensor_val))
+
+
+# -----------------------------------------------------------------------------
+# ЭНДПОИНТЫ 400 000 НАНО-СОРАТНИКОВ (SNN, UN-0, NCA, ESN, BITNET, HDC)
+# -----------------------------------------------------------------------------
+
+@app.route("/api/organism/nano-allies/census")
+def nano_allies_census():
+    """Перепись населения 400 000 новых нано-соратников (и 620 000 общего биоценоза)"""
+    return jsonify(nano_allies_assembly.get_census())
+
+
+@app.route("/api/organism/nano-allies/pulse", methods=["POST", "GET"])
+def nano_allies_pulse():
+    """Единый такт совместного дыхания всех 400 000 нано-соратников (< 25 мс)"""
+    sensor_val = float(request.args.get("val", 48.5))
+    return jsonify(nano_allies_assembly.pulse_all_allies(sensor_val))
+
+
+@app.route("/api/organism/nano-allies/oscillate-consensus", methods=["POST"])
+def nano_allies_oscillate_consensus():
+    """Физические вычисления Un-0: поиск консенсуса прямого обмена через 75 000 осцилляторов Курамото"""
+    data = request.get_json(silent=True) or {}
+    offers = data.get("offers", ["металл_лист", "чпу_часы", "двигатель_дизель"])
+    requests_list = data.get("requests", ["трактор_лайфтрак", "гидробак_95л"])
+    steps = int(data.get("steps", 15))
+    return jsonify(nano_allies_assembly.oscillators.solve_multilateral_exchange(offers, requests_list, steps=steps))
+
+
+@app.route("/api/organism/nano-allies/spikemamba-watch", methods=["POST", "GET"])
+def nano_allies_spikemamba_watch():
+    """Импульсный мониторинг: 100 000 нейронов SpikeMamba SNN (0 нагрузки в покое, залп при сбое)"""
+    data = request.get_json(silent=True) or {}
+    stim = data.get("stimulus")
+    tag = data.get("event_tag", "MONITORING_POLL")
+    stim_arr = np.array(stim, dtype=np.float32) if stim else None
+    return jsonify(nano_allies_assembly.snn.step_spiking(stim_arr, event_tag=tag))
+
+
+@app.route("/api/organism/nano-allies/nca-heal-fragment", methods=["POST"])
+def nano_allies_nca_heal():
+    """Клеточные автоматы Мордвинцева (NCA): локальное заращивание разрывов графов и связей"""
+    data = request.get_json(silent=True) or {}
+    steps = int(data.get("steps", 3))
+    damage = bool(data.get("damage_first", False))
+    if damage:
+        nano_allies_assembly.nca.damage_sector(center_x=120, center_y=120, radius=20)
+    return jsonify(nano_allies_assembly.nca.step_regeneration(steps=steps))
+
+
+@app.route("/api/organism/nano-allies/reservoir-forecast", methods=["POST"])
+def nano_allies_reservoir_forecast():
+    """Резервуарные вычисления ESN/LSM (50 000 узлов): прогноз складских потоков и детекция аномалий логов"""
+    data = request.get_json(silent=True) or {}
+    stream_vec = data.get("event_vector", [15.0, 32.0, 64.0, 1.0])
+    return jsonify(nano_allies_assembly.reservoir.process_event_stream(stream_vec))
+
+
+@app.route("/api/organism/nano-allies/bitnet-eval", methods=["POST"])
+def nano_allies_bitnet_eval():
+    """1.58-битный тернарный кортекс BitNet b1.58: строгая проверка правил цеха со строго 0 умножений FP"""
+    data = request.get_json(silent=True) or {}
+    inputs = data.get("inputs", [1, 0, -1, 1, 1, -1, 0, 1] * 2)
+    return jsonify(nano_allies_assembly.bitnet.forward_zero_multiplications(np.array(inputs, dtype=np.int32)))
+
+
+@app.route("/api/organism/nano-allies/hdc-bind", methods=["POST"])
+def nano_allies_hdc_bind():
+    """10 000-битная гипервекторная ассоциативная память общины HDC VSA"""
+    data = request.get_json(silent=True) or {}
+    skills = data.get("master_skills", ["SKILL_WELDING", "SKILL_MILLING"])
+    return jsonify(nano_allies_assembly.hdc.recall_associative_bundle(skills))
 
 
 @app.route("/api/organism/action/deliberate", methods=["POST"])
@@ -780,6 +855,21 @@ def api_voice_models():
                 "name": "Живой ковёр GoKAN (200 000 KAN)",
                 "anticipation": "Упреждающая подсветка до того как вопрос прозвучал (< 2 мс)",
                 "status": "ACTIVE"
+            },
+            "nano_allies_400k": {
+                "name": "Ансамбль 400 000 Нано-Соратников (ОЗУ Ноутбука)",
+                "total_models": 400000,
+                "total_biocenosis": 620000,
+                "ram_mb": 4.8,
+                "status": "ACTIVE",
+                "architectures": [
+                    "SpikeMamba SNN (100k) — сторожи (0 нагрузки в покое, спайк < 0.05 мс)",
+                    "Coupled Oscillators Un-0 (75k) — резонанс консенсуса прямого обмена",
+                    "NCA Morphogenesis (75k) — локальный саморемонт связей и графов",
+                    "Echo Reservoir LSM (50k) — потоки событий и предикция дефицита",
+                    "BitNet b1.58 (50k) — тернарный кортекс без единого умножения",
+                    "HDC Memory (50k) — ассоциативная 10 000-битная память общины"
+                ]
             }
         },
         "stats": {

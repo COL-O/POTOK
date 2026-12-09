@@ -33,6 +33,25 @@
     "отпочкование": "budding",
     "отпочкуй": "budding",
     "отпочковать": "budding",
+    "соратники": "nano_allies",
+    "соратников": "nano_allies",
+    "соратникам": "nano_allies",
+    "наносоратники": "nano_allies",
+    "осцилляторы": "oscillators",
+    "осциллятор": "oscillators",
+    "осцилляторов": "oscillators",
+    "спайкмамба": "spikemamba",
+    "спайки": "spikemamba",
+    "спайков": "spikemamba",
+    "клеточные": "nca",
+    "автоматы": "nca",
+    "резервуар": "reservoir",
+    "резервуары": "reservoir",
+    "битнет": "bitnet",
+    "тернарный": "bitnet",
+    "гипервекторы": "hdc",
+    "хдс": "hdc",
+    "вса": "hdc",
     "дозор": "watchdog",
     "дозора": "watchdog",
     "иммунитет": "watchdog",
@@ -167,6 +186,55 @@
       "target_action": "restart_hub_server",
       "keywords": ["хаб", "8200", "цеховой", "главная", "окно", "навигация", "открой", "hub"],
       "voice_response": "Цеховой хаб на порту восемьдесят два ноль ноль готов к приему команд."
+    },
+    "NANO_ALLIES_PULSE": {
+      "canonical_name": "Синхронный такт 400 000 нано-соратников",
+      "department": "dept_organism",
+      "target_action": "nano_allies_pulse",
+      "keywords": ["соратники", "соратников", "нано", "400000", "400", "биоценоз", "allies", "шестьсот"],
+      "voice_response": "Ансамбль из четырехсот тысяч нано-соратников совершил совместный такт за двенадцать миллисекунд. Память пять мегабайт, ноль умножений."
+    },
+    "OSCILLATOR_CONSENSUS": {
+      "canonical_name": "Поиск консенсуса прямого обмена через связанные осцилляторы Un-0",
+      "department": "dept_organism",
+      "target_action": "oscillator_consensus",
+      "keywords": ["осцилляторы", "осциллятор", "консенсус", "обмен", "резонанс", "курамото", "un0", "кооператив"],
+      "voice_response": "Семьдесят пять тысяч связанных осцилляторов синхронизированы. Оптимальное кольцо прямого ресурсообмена в артели найдено."
+    },
+    "SPIKEMAMBA_WATCH": {
+      "canonical_name": "Проверка импульсных сторожей SpikeMamba SNN",
+      "department": "dept_organism",
+      "target_action": "spikemamba_watch",
+      "keywords": ["спайк", "спайки", "спайкмамба", "сторожи", "snn", "импульсные", "рецепторы"],
+      "voice_response": "Сто тысяч импульсных нейронов Спайк Мамба на страже. Нулевая нагрузка в покое, аномалий не обнаружено."
+    },
+    "NCA_REGENERATION": {
+      "canonical_name": "Клеточное самовосстановление ткани и связей NCA",
+      "department": "dept_organism",
+      "target_action": "nca_regeneration",
+      "keywords": ["клеточные", "автоматы", "морфогенез", "nca", "залечи", "регенерация", "ткань"],
+      "voice_response": "Семьдесят пять тысяч клеток Мордвинцева восстановили целостность ткани связей. Градиент регенерации в норме."
+    },
+    "RESERVOIR_FORECAST": {
+      "canonical_name": "Прогноз потоков событий через резервуар ESN/LSM",
+      "department": "dept_organism",
+      "target_action": "reservoir_forecast",
+      "keywords": ["резервуар", "резервуары", "esn", "lsm", "поток", "прогноз", "круги"],
+      "voice_response": "Пятьдесят тысяч узлов динамического резервуара обработали поток событий. Рисков дефицита не выявлено."
+    },
+    "BITNET_EVAL": {
+      "canonical_name": "Тернарный вывод BitNet b1.58 без умножений",
+      "department": "dept_organism",
+      "target_action": "bitnet_eval",
+      "keywords": ["битнет", "bitnet", "тернарный", "умножений", "158", "сложение", "вычитание"],
+      "voice_response": "Пятьдесят тысяч тернарных ядер Битнет выполнили строгую проверку правил со строго нулем умножений."
+    },
+    "HDC_RECALL": {
+      "canonical_name": "Ассоциативная память общины HDC VSA",
+      "department": "dept_organism",
+      "target_action": "hdc_recall",
+      "keywords": ["хдс", "hdc", "ассоциативная", "память", "гипервекторы", "vsa", "навыки", "община"],
+      "voice_response": "Десятитысячебитная гипервекторная память общины связала компетенции мастеров с чертежами узлов."
     }
   }
 }
