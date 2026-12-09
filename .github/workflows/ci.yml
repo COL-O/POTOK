@@ -18,6 +18,10 @@ jobs:
         with:
           go-version: "1.22"
 
+      - name: Clean local sandbox replace directives
+        run: |
+          go mod edit -dropreplace golang.org/x/sys || true
+
       # ВАЖНО (Русло, 18.11.2026): без pipefail код возврата шага берётся от `tee`
       # (всегда 0), и падающие тесты давали зелёный job. `shell: bash` включает
       # `bash -eo pipefail`; `set -o pipefail` продублирован явно — чтобы защита

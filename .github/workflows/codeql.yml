@@ -25,6 +25,8 @@ jobs:
         uses: github/codeql-action/init@v3
         with:
           languages: go
+      - name: Clean local sandbox replace directives
+        run: go mod edit -dropreplace golang.org/x/sys || true
       - name: Сборка
         run: go build ./...
       - name: Анализ
