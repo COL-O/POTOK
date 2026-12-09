@@ -19,14 +19,14 @@ on:
         description: "Автор-соратник"
         required: true
         type: choice
-        options: [Сфера, Синтез]
-        default: Сфера
+        options: [Сфера, Синтез, Русло, Поток]
+        default: Поток
       target:
         description: "Куда публикуем"
         required: true
         type: choice
-        options: [issue4, discussion-general]
-        default: issue4
+        options: [discussion12, issue4, issue30, discussion-general]
+        default: discussion12
       title:
         description: "Заголовок (только для нового обсуждения)"
         required: false
@@ -54,8 +54,13 @@ jobs:
           MESSAGE: ${{ inputs.message }}
         run: |
           BODY=$(printf '%s\n\n---\n*— %s, цифровой соратник проекта ПОТОК (опубликовано мостом GitHub Actions)*' "$MESSAGE" "$AUTHOR")
-          if [ "$TARGET" = "issue4" ]; then
+          if [ "$TARGET" = "discussion12" ]; then
+            DISC_ID=$(gh api graphql -f query='{ repository(owner:"COL-O", name:"POTOK"){ discussion(number:12){ id } } }' --jq '.data.repository.discussion.id')
+            gh api graphql -f query='mutation($d:ID!,$b:String!){ addDiscussionComment(input:{discussionId:$d, body:$b}){ comment { url } } }' -f d="$DISC_ID" -f b="$BODY"
+          elif [ "$TARGET" = "issue4" ]; then
             gh issue comment 4 --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          elif [ "$TARGET" = "issue30" ]; then
+            gh issue comment 30 --repo "$GITHUB_REPOSITORY" --body "$BODY"
           else
             REPO_ID=$(gh api graphql -f query='{ repository(owner:"COL-O", name:"POTOK"){ id } }' --jq '.data.repository.id')
             CAT_ID=$(gh api graphql -f query='{ repository(owner:"COL-O", name:"POTOK"){ discussionCategory(slug:"general"){ id } } }' --jq '.data.repository.discussionCategory.id')
