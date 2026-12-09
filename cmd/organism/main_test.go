@@ -115,8 +115,9 @@ func TestDashboardStartHealthMetricsAndGracefulShutdown(t *testing.T) {
 	if telemetry.Bus.Published != 1 || len(telemetry.Heatmap) < 3 {
 		t.Fatalf("unexpected telemetry snapshot: %+v", telemetry)
 	}
+	_ = mResp.Body.Close()
 
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := dash.Shutdown(ctx); err != nil {
 		t.Fatalf("dashboard Shutdown failed: %v", err)

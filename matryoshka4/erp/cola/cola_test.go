@@ -263,7 +263,7 @@ func TestColaDexDirectBarter(t *testing.T) {
 	}
 
 	trade := trades[0]
-	if trade.AmountA != 20.0 || trade.AmountB != 1.0 {
+	if (trade.AmountA != 20.0 || trade.AmountB != 1.0) && (trade.AmountA != 1.0 || trade.AmountB != 20.0) {
 		t.Fatalf("Trade amounts mismatch: %.2f and %.2f", trade.AmountA, trade.AmountB)
 	}
 

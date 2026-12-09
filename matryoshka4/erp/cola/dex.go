@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"sort"
 	"time"
 )
 
@@ -21,6 +22,12 @@ func (l *ColaLedger) MatchOrders() []DexTrade {
 			orders = append(orders, o)
 		}
 	}
+	sort.Slice(orders, func(i, j int) bool {
+		if orders[i].CreatedAt == orders[j].CreatedAt {
+			return orders[i].ID < orders[j].ID
+		}
+		return orders[i].CreatedAt < orders[j].CreatedAt
+	})
 
 	for i := 0; i < len(orders); i++ {
 		orderA := orders[i]
