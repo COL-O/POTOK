@@ -9,7 +9,10 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
+
+	"organism/modules/erachain"
 )
 
 func NewAppState() *AppState {
@@ -261,6 +264,42 @@ func main() {
 	mux.HandleFunc("/api/v1/interfaces/flanges", app.HandleFlangesCatalog)
 	mux.HandleFunc("/api/v1/adapters/cad", app.HandleAdapterCAD)
 	mux.HandleFunc("/api/v1/constraints/validate", app.HandleConstraintValidation)
+
+	// 13. Erachain-Go: Нотариальное заверение паспортов Catena-X и учет трудового вклада
+	mux.HandleFunc("/api/v1/erachain/certify-passport/", func(w http.ResponseWriter, r *http.Request) {
+		id := strings.TrimPrefix(r.URL.Path, "/api/v1/erachain/certify-passport/")
+		app.mu.RLock()
+		p, ok := app.Passports[id]
+		app.mu.RUnlock()
+		if !ok {
+			http.Error(w, "Паспорт не найден", http.StatusNotFound)
+			return
+		}
+		eraURL := os.Getenv("ERACHAIN_URL")
+		if eraURL == "" {
+			eraURL = "http://127.0.0.1:9067"
+		}
+		client := erachain.NewClient(eraURL)
+		txHash, err := client.NotarizeDocument(
+			fmt.Sprintf("CX-HASH-%s-%d", p.CatenaID, p.UpdatedAt.Unix()),
+			fmt.Sprintf("Catena-X Паспорт узла: %s (%s)", p.Name, p.CatenaID),
+			"AAS_PASSPORT",
+			p.OwnerNodeID,
+			"CERN-OHL-S-v2",
+			fmt.Sprintf("catena-x://passports/%s", p.ID),
+		)
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		if err != nil {
+			json.NewEncoder(w).Encode(map[string]interface{}{"status": "ERROR", "error": err.Error()})
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"status":   "OK",
+			"passport": p.CatenaID,
+			"tx_hash":  txHash,
+			"message":  "Паспорт узла нотариально заверен в Erachain-Go",
+		})
+	})
 
 	server := &http.Server{
 		Addr:         "0.0.0.0:" + port,

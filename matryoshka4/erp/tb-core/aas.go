@@ -87,7 +87,20 @@ func GenerateAASPackage(p CatenaPartPassport) AASPackage {
 		SubmodelElements: ifaceElements,
 	}
 
-	pkg.Submodels = []AASSubmodel{nameplate, circularity, techData}
+	// 4. Субмодель Erachain Trust Notary (Доверенный реестр авторства и нотариата)
+	trustNotary := AASSubmodel{
+		IDShort:    "ErachainTrustNotary",
+		SemanticID: "https://erachain.org/standards/aas/notary/v1",
+		SubmodelElements: []AASElement{
+			{IDShort: "NotaryRegistry", ModelType: "Property", ValueType: "xs:string", Value: "Erachain-Go DLT"},
+			{IDShort: "License", ModelType: "Property", ValueType: "xs:string", Value: "CERN-OHL-S-v2"},
+			{IDShort: "AuthorAddress", ModelType: "Property", ValueType: "xs:string", Value: p.OwnerNodeID},
+			{IDShort: "DocType", ModelType: "Property", ValueType: "xs:string", Value: "AAS_PASSPORT"},
+			{IDShort: "VerificationStatus", ModelType: "Property", ValueType: "xs:string", Value: "CERTIFIED"},
+		},
+	}
+
+	pkg.Submodels = []AASSubmodel{nameplate, circularity, techData, trustNotary}
 	return pkg
 }
 

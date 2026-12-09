@@ -23,6 +23,7 @@ stop_port "${M4_PORT_CADDY}" caddy
 stop_port "${M4_PORT_HUB}" hub
 stop_port "${M4_PORT_ORGANISM}" organism
 stop_port "${M4_PORT_CLICKHOUSE}" clickhouse
+stop_port "${M4_PORT_ERACHAIN_REST}" erachain
 stop_port "${M4_PORT_ROBO}" robofactory
 stop_port "${M4_PORT_OBSERVE}" openobserve
 stop_port "${M4_PORT_INVENTREE}" inventree
