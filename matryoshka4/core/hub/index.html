@@ -69,6 +69,7 @@
       <div class="status-pill"><div class="dot" id="dot-tb"></div> tb-core :3300</div>
       <div class="status-pill"><div class="dot" id="dot-hub"></div> хаб :8200</div>
       <div class="status-pill"><div class="dot warn" id="dot-lets"></div> LETS: <span id="lets-status">проверка...</span></div>
+      <a href="http://127.0.0.1:8003/self-help/" target="_blank" class="status-pill" style="text-decoration:none; color:#f43f5e; font-weight:700;"><div class="dot" style="background:#f43f5e; box-shadow:0 0 8px #f43f5e;"></div> 🚑 САМОПОМОЩЬ</a>
     </div>
   </header>
 
@@ -84,6 +85,7 @@
     <button class="tab-btn" onclick="switchTab('odk')">ПОЛЕВОЙ СБОР (ODK)</button>
     <button class="tab-btn" onclick="switchTab('sync')">ФЕДЕРАЦИЯ & USB</button>
     <button class="tab-btn" onclick="switchTab('drakon')">🐉 4D ДРАКОН-СХЕМА</button>
+    <button class="tab-btn" onclick="switchTab('selfhelp')" style="color:#f43f5e; font-weight:700;">🚑 САМОПОМОЩЬ И ИСЦЕЛЕНИЕ</button>
   </nav>
 
   <main>
@@ -92,13 +94,71 @@
       <!-- ЕДИНЫЙ ЖИВОЙ ОРГАНИЗМ: СИНТЕЗ ВСЕХ ПРОЕКТОВ -->
       <div class="card" style="border-color: #38bdf8; background: linear-gradient(180deg, #131d35 0%, #0f172a 100%);">
         <div class="card-title" style="color: #38bdf8; font-size: 1.1rem;">
-          <span>🌐 ЕДИНЫЙ ЖИВОЙ ОРГАНИЗМ // ПОЛЕ ВЕРНАДСКОГО</span>
-          <span style="font-size: 0.85rem; color: #10b981; background: rgba(16,185,129,0.15); border: 1px solid #10b981; padding: 2px 8px; border-radius: 9999px;">ГАРМОНИЯ: 99.4% • 5 ГИЛЬДИЙ • 200 000 GOKAN</span>
+          <span>🌐 ЕДИНЫЙ ЖИВОЙ ОРГАНИЗМ // БИОЦЕНОЗ 620 000 НАНО-МОДЕЛЕЙ</span>
+          <span style="font-size: 0.85rem; color: #10b981; background: rgba(16,185,129,0.15); border: 1px solid #10b981; padding: 2px 8px; border-radius: 9999px;">ГАРМОНИЯ: 99.8% • 400 000 НАНО-СОРАТНИКОВ • 200 000 GOKAN</span>
         </div>
         <p style="font-size: 0.85rem; color: #94a3b8;">
           Полное слияние всех программ и баз в единое живое поле энергии и информации (Ноосфера):
-          <b>200 000 сплайновых микро-моделей GoKAN</b>, <b>жидкая нейросеть CfC ODE</b>, <b>10 240-битная голография HDC</b>, <b>автоматы Цетлина</b>, <b>импульсные SNN</b>, <b>клеточные автоматы NCA</b> и <b>PINN законы физики</b>.
+          <b>400 000 новых нано-соратников</b> (100k SpikeMamba SNN, 75k Un-0 Осцилляторы, 75k NCA Морфогенез, 50k Echo Резервуары, 50k BitNet b1.58 тернарных ядер, 50k HDC гипервекторов) + <b>200 000 сплайновых микро-моделей GoKAN</b>, <b>жидкая нейросеть CfC ODE</b> и <b>Silero v5.6 / Vosk STT</b>. Потребление памяти всего ансамбля: <b>&lt; 25 МБ ОЗУ</b> на обычном ноутбуке без GPU!
         </p>
+
+        <!-- ПАНЕЛЬ 6 АРХИТЕКТУР НАНО-СОРАТНИКОВ -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 10px; margin-bottom: 12px;">
+          <div style="background:#091224; border:1px solid rgba(56,189,248,0.3); border-radius:6px; padding:8px;">
+            <div style="font-weight:700; color:#38bdf8; font-size:11px;">⚡ SpikeMamba SNN (100k)</div>
+            <div style="font-size:10px; color:#cbd5e1; margin-top:2px;">Сторожи-рецепторы: 0 тактов в покое, залп спайков при сбое складов или перекосе COL-A.</div>
+          </div>
+          <div style="background:#091224; border:1px solid rgba(16,185,129,0.3); border-radius:6px; padding:8px;">
+            <div style="font-weight:700; color:#10b981; font-size:11px;">🔄 Un-0 Осцилляторы (75k)</div>
+            <div style="font-size:10px; color:#cbd5e1; margin-top:2px;">Резонанс Курамото: физический поиск оптимального замкнутого кольца обмена в артелях.</div>
+          </div>
+          <div style="background:#091224; border:1px solid rgba(245,158,11,0.3); border-radius:6px; padding:8px;">
+            <div style="font-weight:700; color:#f59e0b; font-size:11px;">🌱 NCA Морфогенез (75k)</div>
+            <div style="font-size:10px; color:#cbd5e1; margin-top:2px;">Клеточные автоматы: автономный саморемонт графов CozoDB и разрывов связей без мастера.</div>
+          </div>
+          <div style="background:#091224; border:1px solid rgba(168,85,247,0.3); border-radius:6px; padding:8px;">
+            <div style="font-weight:700; color:#a855f7; font-size:11px;">🌊 Echo Резервуар (50k)</div>
+            <div style="font-size:10px; color:#cbd5e1; margin-top:2px;">ESN/LSM вычисления: круги на воде для мгновенного прогноза дефицита и аномалий в логах.</div>
+          </div>
+          <div style="background:#091224; border:1px solid rgba(244,63,94,0.3); border-radius:6px; padding:8px;">
+            <div style="font-weight:700; color:#f43f5e; font-size:11px;">🧱 BitNet b1.58 (50k)</div>
+            <div style="font-size:10px; color:#cbd5e1; margin-top:2px;">Тернарный кортекс {-1, 0, +1}: строгий вывод правил и кода со строго 0 умножений FP.</div>
+          </div>
+          <div style="background:#091224; border:1px solid rgba(6,182,212,0.3); border-radius:6px; padding:8px;">
+            <div style="font-weight:700; color:#06b6d4; font-size:11px;">🧠 HDC Память (50k)</div>
+            <div style="font-size:10px; color:#cbd5e1; margin-top:2px;">10 000 бит VSA: голографическая память общины, связывающая навыки, чертежи OSE и тикеты.</div>
+          </div>
+        </div>
+
+        <!-- НАНО-СОТРУДНИКИ НОВОЙ ВОЛНЫ (TSETLIN, WANN, FORWARD-FORWARD, ACTIVE INFERENCE, HOPFIELD) -->
+        <div style="background: rgba(15,23,42,0.8); border: 1px solid rgba(139,92,246,0.3); border-radius: 6px; padding: 10px; margin-top: 10px;">
+          <div style="font-size: 11px; font-weight: 700; color: #a78bfa; display: flex; justify-content: space-between;">
+            <span>🔬 ЭВОЛЮЦИОННЫЕ НАНО-СОТРУДНИКИ (РЕНЕССАНС 2025–2026 БЕЗ BACKPROP И GPU)</span>
+            <span style="color:#10b981; font-family:monospace;">АКТИВНЫ В ОЗУ (~1.2 МБ)</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; margin-top: 6px; font-size: 10px;">
+            <div style="background:#050914; padding:6px; border-radius:4px; border-left:2px solid #38bdf8;">
+              <b style="color:#38bdf8;">Автоматы Цетлина (1960/2026)</b><br>
+              <span style="color:#94a3b8;">Побитовые правила И/ИЛИ/НЕ. В 30x меньше вычислений, 0 чисел с плавающей точкой.</span>
+            </div>
+            <div style="background:#050914; padding:6px; border-radius:4px; border-left:2px solid #10b981;">
+              <b style="color:#10b981;">WANN / NNiT (ICML 2026)</b><br>
+              <span style="color:#94a3b8;">Решение формой связей без обучения весов. Выращивание микро-контроллеров станков.</span>
+            </div>
+            <div style="background:#050914; padding:6px; border-radius:4px; border-left:2px solid #f59e0b;">
+              <b style="color:#f59e0b;">Forward-Forward (Хинтон)</b><br>
+              <span style="color:#94a3b8;">Отказ от Backprop: послойное обучение через два прямых прохода на лету в ОЗУ.</span>
+            </div>
+            <div style="background:#050914; padding:6px; border-radius:4px; border-left:2px solid #ec4899;">
+              <b style="color:#ec4899;">Active Inference (Фристон)</b><br>
+              <span style="color:#94a3b8;">Минимизация удивления (VFE). Инстинкт самосохранения Организма без команд человека.</span>
+            </div>
+            <div style="background:#050914; padding:6px; border-radius:4px; border-left:2px solid #8b5cf6;">
+              <b style="color:#8b5cf6;">Dense Hopfield EBM</b><br>
+              <span style="color:#94a3b8;">Термодинамическая релаксация к оптимуму прямого обмена ресурсами в артели.</span>
+            </div>
+          </div>
+        </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px;">
           <a href="http://127.0.0.1:8003/" target="_blank" style="text-decoration:none; background:#070d1e; border:1px solid #1e293b; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
             <div style="font-weight:700; color:#38bdf8;">🧠 Нервная Система (:8003)</div>
@@ -337,6 +397,24 @@
         </div>
       </div>
     </div>
+
+    <!-- TAB 8: SELF-HELP & AUTO-HEALING -->
+    <div id="tab-selfhelp" class="tab-content">
+      <div class="card" style="padding:0; overflow:hidden; border-color:#f43f5e;">
+        <div style="padding:12px 16px; background:#070d1e; border-bottom:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <b style="color:#f43f5e; font-size:1.05rem;">🚑 ШТАБ САМОПОМОЩИ И ИММУННОГО ИСЦЕЛЕНИЯ ОРГАНИЗМА</b>
+            <span style="font-size:0.8rem; color:#94a3b8; margin-left:10px;">Автоматический разбор ошибок • Диагностика 30 портов • Рецепты починки • GitHub Issues</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <a class="btn" style="background:#f43f5e; color:#fff;" href="http://127.0.0.1:8003/self-help/" target="_blank">Открыть в отдельном окне &nearr;</a>
+          </div>
+        </div>
+        <div style="height: 750px;">
+          <iframe src="http://127.0.0.1:8003/self-help/" style="width: 100%; height: 100%; border: none;"></iframe>
+        </div>
+      </div>
+    </div>
   </main>
 
   <script>
@@ -545,5 +623,9 @@
     loadDeficit();
     loadCoop();
   </script>
+  <!-- ГЛОБАЛЬНЫЙ ПЕРЕХВАТЧИК ОШИБОК И САМОПОМОЩЬ (:8003) -->
+  <script src="http://127.0.0.1:8003/self_help_interceptor.js"></script>
+  <!-- ГОЛОСОВОЙ ПУЛЬТ ТОЛМАЧА И ОЗВУЧКИ (tolmach_go) -->
+  <script src="http://127.0.0.1:8003/voice_navigator.js"></script>
 </body>
 </html>

@@ -71,6 +71,7 @@
     <div style="display: flex; gap: 10px;">
       <button class="btn" style="background:#0284c7;" onclick="triggerMyceliumWave()">🌊 Пульс мицелия (200k GoKAN)</button>
       <button class="btn btn-emerald" onclick="synthesizeUsefulAssembly()">✨ Синтезировать полезную сборку (BOM)</button>
+      <a href="/self-help/" target="_blank" class="btn" style="background:#f43f5e; color:#fff; text-decoration:none;">🚑 Штаб Самопомощи</a>
     </div>
   </header>
 
@@ -571,5 +572,9 @@
     loadOrganismState();
     setInterval(loadOrganismState, 4000);
   </script>
+  <!-- ГЛОБАЛЬНЫЙ ПЕРЕХВАТЧИК ОШИБОК И САМОПОМОЩЬ (:8003) -->
+  <script src="/self_help_interceptor.js"></script>
+  <!-- ГОЛОСОВОЙ ПУЛЬТ ТОЛМАЧА И ОЗВУЧКИ (tolmach_go) -->
+  <script src="/voice_navigator.js"></script>
 </body>
 </html>

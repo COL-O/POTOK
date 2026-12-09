@@ -1,0 +1,16 @@
+{
+  "model_type": "rubert-mini-frida",
+  "version": "2.1-frida-interpreter",
+  "architecture": "FridaInstructionalMini",
+  "hidden_size": 384,
+  "vocab_size": 32000,
+  "specialization": "Русскоязычный семантический толмач-переводчик смыслов, деконструктор сленга и верификатор намерений",
+  "role_in_organism": "Лингвистический толмач-переводчик: принимает живую речь человека, диалекты и цеховой сленг, переводит их в формальные ДРАКОН-смыслы, проверяет правильность понимания вопроса и отсекает ложные команды.",
+  "verification_pipeline": [
+    "slang_normalization",
+    "syntax_dissection",
+    "intent_canonicalization",
+    "homonym_disambiguation",
+    "understanding_verification"
+  ]
+}

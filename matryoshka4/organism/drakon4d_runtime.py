@@ -809,6 +809,163 @@ def post_clickhouse_vector_search():
     return jsonify({"status": "OK", "results": res})
 
 
+# =========================================================================
+# COL-A (СОЛА): ДОВЕРЕННЫЙ РЕЕСТР ВКЛАДА, РЕПУТАЦИИ И АВТОРСТВА (:9067)
+# =========================================================================
+
+COLA_BASE_URL = os.environ.get("COLA_URL", os.environ.get("ERACHAIN_URL", "http://127.0.0.1:9067"))
+
+
+@drakon4d_bp.route("/api/cola/status", methods=["GET"])
+@drakon4d_bp.route("/api/erachain/status", methods=["GET"])
+def get_cola_status():
+    """Сводка состояния блокчейн-узла COL-A (СОЛА)"""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"{COLA_BASE_URL}/api/v1/cola/status", timeout=3) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return jsonify(data)
+    except Exception:
+        try:
+            with urllib.request.urlopen(f"{COLA_BASE_URL}/api/v1/erachain/status", timeout=3) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                return jsonify(data)
+        except Exception as e:
+            return jsonify({"status": "ERROR", "message": f"COL-A (СОЛА) node offline: {e}"}), 503
+
+
+@drakon4d_bp.route("/api/cola/notary", methods=["GET"])
+@drakon4d_bp.route("/api/erachain/notary", methods=["GET"])
+def get_cola_notary():
+    """Список нотариально заверенных чертежей и документов в COL-A (СОЛА)"""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"{COLA_BASE_URL}/api/v1/cola/notary/list", timeout=3) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return jsonify(data)
+    except Exception:
+        try:
+            with urllib.request.urlopen(f"{COLA_BASE_URL}/api/v1/erachain/notary/list", timeout=3) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                return jsonify(data)
+        except Exception as e:
+            return jsonify({"status": "ERROR", "message": f"COL-A (СОЛА) notary unreachable: {e}"}), 503
+
+
+@drakon4d_bp.route("/api/cola/notarize-scheme", methods=["POST"])
+@drakon4d_bp.route("/api/erachain/notarize-scheme", methods=["POST"])
+def post_cola_notarize_scheme():
+    """Нотариальное заверение текущей 4D ДРАКОН-схемы в блокчейне COL-A (СОЛА)"""
+    import urllib.request
+    import hashlib
+    data = request.get_json(silent=True) or {}
+    scheme_id = data.get("scheme_id", "current_scheme")
+    scheme_content = json.dumps(data.get("nodes", []), sort_keys=True)
+    doc_hash = hashlib.sha256(scheme_content.encode("utf-8")).hexdigest()
+    title = data.get("title", f"4D ДРАКОН-Схема {scheme_id}")
+
+    payload = json.dumps({
+        "doc_hash": doc_hash,
+        "title": title,
+        "doc_type": "DRAKON_4D_SCHEME",
+        "author_name": data.get("author", "Соратник Артели ПОТОК"),
+        "license": "CERN-OHL-S-v2",
+        "payload_uri": f"drakon4d://schemes/{scheme_id}"
+    }).encode("utf-8")
+
+    try:
+        req = urllib.request.Request(
+            f"{COLA_BASE_URL}/api/v1/cola/notary/certify",
+            data=payload,
+            headers={"Content-Type": "application/json"}
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=4) as resp:
+                result = json.loads(resp.read().decode("utf-8"))
+                return jsonify({
+                    "status": "OK",
+                    "doc_hash": doc_hash,
+                    "tx_hash": result.get("tx_hash"),
+                    "message": "Схема успешно защищена в блокчейне COL-A (СОЛА)"
+                })
+        except Exception:
+            # Fallback к legacy
+            req2 = urllib.request.Request(
+                f"{COLA_BASE_URL}/api/v1/erachain/notary/certify",
+                data=payload,
+                headers={"Content-Type": "application/json"}
+            )
+            with urllib.request.urlopen(req2, timeout=4) as resp:
+                result = json.loads(resp.read().decode("utf-8"))
+                return jsonify({
+                    "status": "OK",
+                    "doc_hash": doc_hash,
+                    "tx_hash": result.get("tx_hash"),
+                    "message": "Схема успешно защищена в блокчейне COL-A (СОЛА)"
+                })
+    except Exception as e:
+        return jsonify({"status": "ERROR", "message": f"Certification failed: {e}"}), 500
+
+
+# =========================================================================
+# IOTA-SDK: МОДУЛЬНАЯ ERP, СИМБИОЗ С COL-A И ОТПОЧКОВЫВАНИЕ (:8081)
+# =========================================================================
+
+IOTA_BASE_URL = os.environ.get("IOTA_URL", "http://127.0.0.1:8081")
+
+
+@drakon4d_bp.route("/api/iota/status", methods=["GET"])
+def get_iota_status():
+    """Сводка состояния ERP IOTA-SDK и состыковки с COL-A"""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"{IOTA_BASE_URL}/api/v1/status", timeout=3) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return jsonify(data)
+    except Exception as e:
+        return jsonify({"status": "ERROR", "message": f"IOTA-SDK offline: {e}"}), 503
+
+
+@drakon4d_bp.route("/api/iota/budding/package", methods=["POST"])
+def post_iota_budding_package():
+    """Создание пакета отпочковывания для автономного устройства"""
+    import urllib.request
+    data = request.get_json(silent=True) or {}
+    payload = json.dumps(data).encode("utf-8")
+    try:
+        req = urllib.request.Request(
+            f"{IOTA_BASE_URL}/api/v1/budding/package",
+            data=payload,
+            headers={"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            res = json.loads(resp.read().decode("utf-8"))
+            return jsonify(res)
+    except Exception as e:
+        return jsonify({"status": "ERROR", "message": f"Budding package failed: {e}"}), 500
+
+
+@drakon4d_bp.route("/api/iota/budding/sync", methods=["POST"])
+def post_iota_budding_sync():
+    """Симбиотическая P2P синхронизация отпочкованного узла"""
+    import urllib.request
+    data = request.get_json(silent=True) or {}
+    payload = json.dumps(data).encode("utf-8")
+    try:
+        req = urllib.request.Request(
+            f"{IOTA_BASE_URL}/api/v1/budding/sync",
+            data=payload,
+            headers={"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            res = json.loads(resp.read().decode("utf-8"))
+            return jsonify(res)
+    except Exception as e:
+        return jsonify({"status": "ERROR", "message": f"Budding sync failed: {e}"}), 500
+
+
+
+
 
 
 

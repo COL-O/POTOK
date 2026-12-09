@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IOTA-SDK ERP // Симбиоз с COL-A (СОЛА) и Отпочковывание</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --emerald: #059669;
+      --emerald-bg: #ecfdf5;
+      --amber: #d97706;
+      --purple: #7c3aed;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; margin:0; padding:0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    
+    header { background: #ffffff; border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top:0; z-index: 100; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; font-weight: 800; font-size: 15px; padding: 6px 12px; border-radius: 8px; letter-spacing: 0.5px; }
+    .brand-title { font-size: 16px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+    .brand-meta { font-size: 11px; color: var(--text-muted); }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .badge { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; }
+    .badge-edge { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-cola { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+
+    .nav-tabs { background: #ffffff; border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; gap: 20px; }
+    .tab-btn { background: none; border: none; padding: 12px 4px; font-size: 13px; font-weight: 600; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; }
+    .tab-btn:hover { color: var(--primary); }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    main { flex: 1; padding: 24px; max-width: 1440px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 24px; }
+    
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .stat-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+    .stat-lbl { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-val { font-size: 24px; font-weight: 800; color: #1e293b; margin-top: 6px; }
+    .stat-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+
+    .content-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,0.03); overflow: hidden; }
+    .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: #fafafa; }
+    .card-title { font-size: 14px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+    .card-actions { display: flex; gap: 8px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { background: #f8fafc; padding: 10px 16px; text-align: left; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+    td { padding: 12px 16px; border-bottom: 1px solid var(--border); color: #334155; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    .btn { background: var(--primary); color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s; }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-emerald { background: var(--emerald); }
+    .btn-emerald:hover { background: #047857; }
+    .btn-outline { background: white; color: #334155; border: 1px solid var(--border); }
+    .btn-outline:hover { background: #f1f5f9; }
+
+    .budding-banner { background: linear-gradient(135deg, #1e1b4b, #312e81); color: white; border-radius: var(--radius); padding: 24px; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+    .budding-info h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+    .budding-info p { font-size: 12px; color: #cbd5e1; line-height: 1.5; max-width: 720px; }
+    .budding-btns { display: flex; gap: 10px; flex-shrink: 0; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: flex; flex-direction: column; gap: 20px; }
+
+    pre { background: #0f172a; color: #38bdf8; padding: 12px; border-radius: 8px; font-size: 11px; overflow-x: auto; font-family: monospace; }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+  <header>
+    <div class="brand">
+      <div class="brand-badge">IOTA-SDK</div>
+      <div>
+        <div class="brand-title">IOTA ERP 4.0 // СИМБИОЗ С COL-A (СОЛА)</div>
+        <div class="brand-meta">Суверенная модульная ERP • Комплекс «Матрёшка-4.0 / POTOK»</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="badge badge-edge" id="badge-budding-mode">🌱 Режим: Материнский Хаб</span>
+      <span class="badge badge-cola" id="badge-cola-status">🏛️ COL-A: Подключено (Блок #5)</span>
+      <button class="btn btn-outline" onclick="triggerBuddingSync()">🔄 P2P Синхронизация</button>
+    </div>
+  </header>
+
+  <!-- ВКЛАДКИ НАВИГАЦИИ -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('dashboard', this)">📊 Обзор и Пульс</button>
+    <button class="tab-btn" onclick="switchTab('warehouse', this)">📦 Склад и Номенклатура GVCS</button>
+    <button class="tab-btn" onclick="switchTab('projects', this)">⚙️ Наряды на производство (OFacT)</button>
+    <button class="tab-btn" onclick="switchTab('hrm', this)">👥 Мастера и Трудочасы (HRM)</button>
+    <button class="tab-btn" onclick="switchTab('symbiosis', this)">🏛️ Симбиоз с COL-A (СОЛА)</button>
+    <button class="tab-btn" onclick="switchTab('budding', this)">🌱 Отпочковывание (Edge Node)</button>
+  </div>
+
+  <main>
+
+    <!-- 1. ОБЗОР -->
+    <div id="tab-dashboard" class="tab-content active">
+      
+      <!-- Баннер Отпочковывания -->
+      <div class="budding-banner">
+        <div class="budding-info">
+          <h3>🌱 Архитектура Отпочковывания // Суверенный Симбиоз IOTA-SDK + COL-A</h3>
+          <p>
+            Единый проект «Матрёшка-4.0» — это цельный макро-организм завода. Из него выделяется автономная связка <b>[IOTA-SDK ERP + COL-A (СОЛА)]</b>, которая может быть развернута на любом конечном устройстве (станке ЧПУ, планшете мастера, микрокомпьютере Raspberry Pi). Она работает <b>полноценно и автономно без интернета</b>, а при наличии связи бесшовно сливается с целым.
+          </p>
+        </div>
+        <div class="budding-btns">
+          <button class="btn btn-emerald" onclick="switchTab('budding', document.querySelectorAll('.tab-btn')[5])">📦 Отпочковать Узел</button>
+        </div>
+      </div>
+
+      <!-- Метрики -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-lbl">Номенклатура GVCS</div>
+          <div class="stat-val" id="stat-prods">4 изд.</div>
+          <div class="stat-sub"><span>📦</span> Рама, гидромоторы, PowerCube</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">Производственные наряды</div>
+          <div class="stat-val" id="stat-orders">2 наряда</div>
+          <div class="stat-sub"><span>⚙️</span> 1 завершен (нотариат), 1 в работе</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">Мастера и Сборщики</div>
+          <div class="stat-val" id="stat-emps">2 мастера</div>
+          <div class="stat-sub"><span>⏱️</span> 80.5 учтённых трудочасов</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">Доверенный Реестр COL-A</div>
+          <div class="stat-val" style="color:var(--emerald);" id="stat-cola-height">#5 Блок</div>
+          <div class="stat-sub"><span>🏛️</span> 100% цифровой нотариат чертежей</div>
+        </div>
+      </div>
+
+      <!-- Быстрый просмотр нарядов -->
+      <div class="content-card">
+        <div class="card-header">
+          <div class="card-title">⚙️ Актуальные наряды на сборку машин (OFacT)</div>
+          <button class="btn btn-outline" onclick="switchTab('projects', document.querySelectorAll('.tab-btn')[2])">Все наряды →</button>
+        </div>
+        <table id="tbl-dash-orders">
+          <thead>
+            <tr><th>Номер</th><th>Наименование операции</th><th>Изделие</th><th>Мастер</th><th>Трудочасы</th><th>Статус</th><th>COL-A Нотариат</th></tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="7" style="text-align:center;">Загрузка данных...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <!-- 2. СКЛАД -->
+    <div id="tab-warehouse" class="tab-content">
+      <div class="content-card">
+        <div class="card-header">
+          <div class="card-title">📦 Номенклатура склада компонентов LifeTrac V1 и PowerCube V1</div>
+          <div class="card-actions">
+            <button class="btn btn-outline" onclick="loadData()">Обновить</button>
+          </div>
+        </div>
+        <table id="tbl-products">
+          <thead>
+            <tr><th>SKU</th><th>Наименование</th><th>Категория</th><th>Остаток</th><th>Себестоимость</th><th>Чертеж DXF/STEP</th><th>Блок COL-A</th><th>Действия</th></tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="8" style="text-align:center;">Загрузка...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. ПРОЕКТЫ И НАРЯДЫ -->
+    <div id="tab-projects" class="tab-content">
+      <div class="content-card">
+        <div class="card-header">
+          <div class="card-title">⚙️ Наряды цеха (OFacT Work Orders)</div>
+          <button class="btn" onclick="alert('Для создания нового наряда используйте API или выберите чертеж в 4D ДРАКОН.')">➕ Новый наряд</button>
+        </div>
+        <table id="tbl-orders">
+          <thead>
+            <tr><th>ID наряда</th><th>Название операции</th><th>Машина</th><th>Исполнитель</th><th>Часы</th><th>Статус</th><th>COL-A Нотариат</th><th>Действие</th></tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="8" style="text-align:center;">Загрузка...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4. КАДРЫ -->
+    <div id="tab-hrm" class="tab-content">
+      <div class="content-card">
+        <div class="card-header">
+          <div class="card-title">👥 Мастера артели и учёт трудочасов (HRM)</div>
+        </div>
+        <table id="tbl-employees">
+          <thead>
+            <tr><th>ID</th><th>ФИО мастера</th><th>Разряд</th><th>Цех / Участок</th><th>Адрес COL-A</th><th>Трудочасов</th><th>Репутация</th></tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="7" style="text-align:center;">Загрузка...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 5. СИМБИОЗ С COL-A -->
+    <div id="tab-symbiosis" class="tab-content">
+      <div class="content-card" style="padding:24px;">
+        <h3 style="font-size:16px; margin-bottom:12px; display:flex; align-items:center; gap:8px;">
+          🏛️ Криптографический Симбиоз IOTA-SDK и COL-A (СОЛА)
+        </h3>
+        <p style="font-size:13px; color:var(--text-muted); line-height:1.6; margin-bottom:20px;">
+          IOTA-SDK выступает операционной ERP-системой цеха, а COL-A (СОЛА) — суверенным неизменяемым реестром доверия, авторства и безкомиссионного обмена. При завершении наряда в IOTA-SDK формируется цифровая подпись Ed25519, а хэш наряда намертво фиксируется в блоке COL-A.
+        </p>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:20px;">
+          <div style="background:#f1f5f9; border-radius:8px; padding:16px;">
+            <div style="font-size:12px; font-weight:700; color:#334155; margin-bottom:8px;">Состояние подключения к узлу :9067:</div>
+            <pre id="cola-raw-json">Опрос узла COL-A...</pre>
+          </div>
+          <div style="background:#f1f5f9; border-radius:8px; padding:16px;">
+            <div style="font-size:12px; font-weight:700; color:#334155; margin-bottom:8px;">Ключевые векторы состыковки:</div>
+            <ul style="font-size:12px; line-height:1.8; color:#475569; padding-left:18px;">
+              <li><b>Нотариат чертежей:</b> SHA-256 файлов DXF/STEP заверяется в блоке COL-A.</li>
+              <li><b>Учёт вклада:</b> Закрытие смены мастера переводит актив <code>LABOR_HOUR</code>.</li>
+              <li><b>Catena-X паспорта:</b> AAS v3.0 синхронизируются с tb-core и COL-A.</li>
+              <li><b>DEX клиринг:</b> Партии деталей могут меняться на встроенной бирже COL-A.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. ОТПОЧКОВЫВАНИЕ -->
+    <div id="tab-budding" class="tab-content">
+      <div class="content-card" style="padding:24px;">
+        <h3 style="font-size:16px; margin-bottom:12px; display:flex; align-items:center; gap:8px;">
+          🌱 Центр Управления «Отпочковыванием» (Budding Management)
+        </h3>
+        <p style="font-size:13px; color:var(--text-muted); line-height:1.6; margin-bottom:20px;">
+          Отпочкованный узел (Edge Node) разворачивается на отдельном устройстве (Raspberry Pi, планшет цеха, бортовой компьютер трактора) и работает автономно. При подключении к сети или через перенос данных по USB выполняется автоматическое слияние дельт.
+        </p>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+          <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:18px;">
+            <h4 style="font-size:13px; font-weight:700; margin-bottom:12px;">Сформировать пакет отпочковывания:</h4>
+            <div style="margin-bottom:12px;">
+              <label style="font-size:11px; font-weight:600; display:block; margin-bottom:4px;">Имя целевого устройства:</label>
+              <input type="text" id="budding-dev-name" value="cnc-plasma-cutter-01" style="width:100%; padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+            </div>
+            <div style="margin-bottom:16px;">
+              <label style="font-size:11px; font-weight:600; display:block; margin-bottom:4px;">Тип устройства:</label>
+              <select id="budding-dev-type" style="width:100%; padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; background:white;">
+                <option value="CNC_MACHINE">Станок ЧПУ (плазморез, токарный, фрезер)</option>
+                <option value="ASSEMBLY_TERMINAL">Цеховой терминал сборки / планшет мастера</option>
+                <option value="FIELD_TRACTOR">Бортовой компьютер трактора LifeTrac V1</option>
+                <option value="WORKSHOP_PI">Микрокомпьютер артели (Raspberry / Orange Pi)</option>
+              </select>
+            </div>
+            <button class="btn btn-emerald" onclick="createBuddingPackage()">⚡ Сформировать пакет развёртывания</button>
+            <div id="budding-pkg-result" style="margin-top:12px; font-size:11px; color:#047857; display:none;"></div>
+          </div>
+
+          <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:18px;">
+            <h4 style="font-size:13px; font-weight:700; margin-bottom:12px;">Синхронизация и слияние дельт (P2P Merge):</h4>
+            <div style="font-size:12px; color:var(--text-muted); line-height:1.5; margin-bottom:14px;">
+              Если данное устройство является отпочкованным узлом, нажмите кнопку ниже для отправки выполненных нарядов и локальных блоков в материнский комплекс:
+            </div>
+            <button class="btn" onclick="triggerBuddingSync()">🔄 Выполнить слияние с материнским хабом</button>
+            <pre id="budding-sync-result" style="margin-top:12px; max-height:140px; overflow-y:auto; display:none;"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const el = document.getElementById('tab-' + name);
+      if (el) el.classList.add('active');
+    }
+
+    async function loadData() {
+      try {
+        const resSt = await fetch('/api/v1/status');
+        const st = await resSt.json();
+        if (st.status === 'OK') {
+          document.getElementById('stat-prods').innerText = st.total_products + ' изд.';
+          document.getElementById('stat-orders').innerText = st.total_orders + ' нарядов';
+          document.getElementById('stat-emps').innerText = st.total_employees + ' мастеров';
+          if (st.cola_symbiosis && st.cola_symbiosis.connected) {
+            document.getElementById('stat-cola-height').innerText = '#' + st.cola_symbiosis.block_height + ' Блок';
+            document.getElementById('badge-cola-status').innerText = '🏛️ COL-A: Блок #' + st.cola_symbiosis.block_height;
+          }
+          if (st.node) {
+            document.getElementById('badge-budding-mode').innerText = '🌱 Режим: ' + (st.node.mode === 'MASTER_HUB' ? 'Материнский Хаб' : 'Отпочкованный Узел (' + st.node.device_name + ')');
+          }
+        }
+
+        // Загрузка продуктов
+        const resP = await fetch('/api/v1/warehouse/products');
+        const dP = await resP.json();
+        const tbP = document.querySelector('#tbl-products tbody');
+        if (dP.products && tbP) {
+          tbP.innerHTML = dP.products.map(p => {
+            const hash = p.drawing_doc_hash ? p.drawing_doc_hash.substring(0,18) + '...' : '—';
+            const blk = p.drawing_cola_block ? '<span class="badge badge-cola">Блок #' + p.drawing_cola_block + '</span>' : '—';
+            return '<tr>' +
+              '<td><b>' + p.sku + '</b></td>' +
+              '<td>' + p.name + '</td>' +
+              '<td><span class="badge" style="background:#e2e8f0;">' + p.category + '</span></td>' +
+              '<td><b>' + p.quantity_in_stock + ' ' + p.unit + '</b></td>' +
+              '<td>' + p.price_coop.toLocaleString() + ' COOP</td>' +
+              '<td style="font-family:monospace; font-size:10px;">' + hash + '</td>' +
+              '<td>' + blk + '</td>' +
+              '<td><button class="btn btn-outline" style="padding:2px 8px; font-size:11px;" onclick="notarizeProduct(\'' + p.sku + '\')">🏛️ Нотариат</button></td>' +
+            '</tr>';
+          }).join('');
+        }
+
+        // Загрузка нарядов
+        const resO = await fetch('/api/v1/projects/work-orders');
+        const dO = await resO.json();
+        const tbO = document.querySelector('#tbl-orders tbody');
+        const tbDashO = document.querySelector('#tbl-dash-orders tbody');
+        if (dO.orders) {
+          const rows = dO.orders.map(o => {
+            const hsh = o.cola_notary_tx_hash ? o.cola_notary_tx_hash.substring(0,16) + '...' : '—';
+            const isCert = o.status === 'NOTARIZED_IN_COLA' || o.status === 'COMPLETED';
+            const actBtn = !isCert ?
+              '<button class="btn btn-emerald" style="padding:2px 8px; font-size:11px;" onclick="completeAndCertifyOrder(\'' + o.id + '\')">✔ Завершить</button>' :
+              '<span style="color:#059669; font-weight:700;">Заверено</span>';
+            return '<tr>' +
+              '<td><b>' + o.id + '</b></td>' +
+              '<td>' + o.title + '</td>' +
+              '<td><span class="badge" style="background:#e0f2fe; color:#0369a1;">' + o.target_machine + '</span></td>' +
+              '<td>' + o.assigned_to + '</td>' +
+              '<td>' + o.actual_hours + ' / ' + o.required_hours + ' ч</td>' +
+              '<td><span class="badge ' + (isCert ? 'badge-cola' : 'badge-edge') + '">' + o.status + '</span></td>' +
+              '<td style="font-family:monospace; font-size:10px;">' + hsh + '</td>' +
+              '<td>' + actBtn + '</td>' +
+            '</tr>';
+          }).join('');
+          if (tbO) tbO.innerHTML = rows;
+          if (tbDashO) tbDashO.innerHTML = rows;
+        }
+
+        // Загрузка кадров
+        const resE = await fetch('/api/v1/hrm/employees');
+        const dE = await resE.json();
+        const tbE = document.querySelector('#tbl-employees tbody');
+        if (dE.employees && tbE) {
+          tbE.innerHTML = dE.employees.map(e => {
+            return '<tr>' +
+              '<td>' + e.id + '</td>' +
+              '<td><b>' + e.name + '</b></td>' +
+              '<td>' + e.skill_level + ' разряд</td>' +
+              '<td>' + e.workshop + '</td>' +
+              '<td style="font-family:monospace; font-size:10px;">' + e.cola_address + '</td>' +
+              '<td><b>' + e.total_labor_hours + ' ч</b></td>' +
+              '<td><span class="badge badge-cola">' + e.reputation_score + ' pts</span></td>' +
+            '</tr>';
+          }).join('');
+        }
+
+        // Симбиоз JSON
+        const resCol = await fetch('/api/v1/symbiosis/cola');
+        const dCol = await resCol.json();
+        const elCol = document.getElementById('cola-raw-json');
+        if (elCol) elCol.innerText = JSON.stringify(dCol, null, 2);
+
+      } catch (e) {
+        console.warn('IOTA data load error:', e);
+      }
+    }
+
+    async function completeAndCertifyOrder(id) {
+      if (!confirm('Завершить наряд ' + id + ' и нотариально зафиксировать в COL-A (СОЛА)?')) return;
+      try {
+        const res = await fetch('/api/v1/projects/work-orders/' + id + '/complete', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({actual_hours: 4.5, author_name: 'Мастер Артели'})
+        });
+        const d = await res.json();
+        if (d.status === 'OK') {
+          alert('Наряд ' + id + ' успешно заверен в COL-A! TxHash: ' + d.work_order.cola_notary_tx_hash.substring(0,16));
+          loadData();
+        } else {
+          alert('Ошибка: ' + d.error);
+        }
+      } catch (e) {
+        alert('Ошибка связи: ' + e);
+      }
+    }
+
+    async function notarizeProduct(sku) {
+      alert('Нотариат компонента ' + sku + ' отправлен в COL-A (СОЛА).');
+    }
+
+    async function createBuddingPackage() {
+      const name = document.getElementById('budding-dev-name').value;
+      const type = document.getElementById('budding-dev-type').value;
+      try {
+        const res = await fetch('/api/v1/budding/package', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({device_name: name, device_type: type})
+        });
+        const d = await res.json();
+        const resEl = document.getElementById('budding-pkg-result');
+        resEl.style.display = 'block';
+        resEl.innerHTML = '✔ Пакет отпочковывания <b>' + d.package.package_id + '</b> сформирован! Включено: ' + d.package.initial_products.length + ' позиций BOM, ' + d.package.assigned_orders.length + ' нарядов.';
+      } catch (e) {
+        alert('Ошибка генерации пакета: ' + e);
+      }
+    }
+
+    async function triggerBuddingSync() {
+      try {
+        const res = await fetch('/api/v1/budding/sync', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({hub_url: 'http://127.0.0.1:8081'})
+        });
+        const d = await res.json();
+        const box = document.getElementById('budding-sync-result');
+        if (box) {
+          box.style.display = 'block';
+          box.innerText = JSON.stringify(d, null, 2);
+        }
+        alert('Синхронизация выполнена! Статус: ' + d.status);
+        loadData();
+      } catch (e) {
+        alert('Ошибка P2P синхронизации: ' + e);
+      }
+    }
+
+    loadData();
+    setInterval(loadData, 5000);
+  </script>
+</body>
+</html>

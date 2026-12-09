@@ -50,7 +50,7 @@ start "redis"    "$M4_ROOT/runtime/redis-start.sh"
 
 log "Службы приложений"
 start "php-fpm"  "$M4_ROOT/runtime/phpfpm-start.sh"
-start "iota"     "$M4_ROOT/runtime/iota-start.sh"
+start_bin "iota" "$M4_DATA/iota.pid" "$M4_ROOT/runtime/iota-start.sh"
 start "odk"      "$M4_ROOT/runtime/odk-start.sh"
 
 if [ -x "$M4_ROOT/runtime/erp-start.sh" ] && [ -d "$M4_ROOT/erp/frappe-bench" ] && [ "${M4_SKIP_HEAVY:-0}" != "1" ]; then
@@ -71,13 +71,33 @@ fi
 [ -x "$M4_ROOT/runtime/scripts/start_robofactory.sh" ] && \
   start_bin "robofactory" "$M4_DATA/robofactory.pid" "$M4_ROOT/runtime/scripts/start_robofactory.sh"
 
+# VictoriaMetrics — сверхлёгкий сервер пульса и временных рядов на Go (:8428, 25 МБ ОЗУ)
+[ -x "$M4_ROOT/runtime/scripts/start_victoriametrics.sh" ] && \
+  start_bin "victoriametrics" "$M4_DATA/victoriametrics.pid" "$M4_ROOT/runtime/scripts/start_victoriametrics.sh"
+
 # Многомерная аналитическая система ClickHouse (chdb v26.11 OLAP гиперкуб)
 [ -x "$M4_ROOT/runtime/scripts/start_clickhouse.sh" ] && \
   start_bin "clickhouse" "$M4_DATA/clickhouse.pid" "$M4_ROOT/runtime/scripts/start_clickhouse.sh"
 
+# Независимый доверенный реестр COL-A (СОЛА) (учет вклада, нотариат, DEX)
+[ -x "$M4_ROOT/runtime/scripts/start_cola.sh" ] && \
+  start_bin "cola" "$M4_DATA/cola.pid" "$M4_ROOT/runtime/scripts/start_cola.sh"
+
 # Нервная система (Поле Вернадского, рой малых моделей, симбиоз)
 [ -x "$M4_ROOT/runtime/scripts/start_organism.sh" ] && \
   start_bin "organism" "$M4_DATA/organism.pid" "$M4_ROOT/runtime/scripts/start_organism.sh"
+
+# Silero Clean TTS — синтез речи и голосовое управление (:8700)
+[ -x "$M4_ROOT/runtime/scripts/start_tts.sh" ] && \
+  start_bin "silero-tts" "$M4_DATA/silero_tts.pid" "$M4_ROOT/runtime/scripts/start_tts.sh"
+
+# Vosk STT — распознавание речи и цеховых команд (:8702)
+[ -x "$M4_ROOT/runtime/scripts/start_stt.sh" ] && \
+  start_bin "vosk-stt" "$M4_DATA/vosk_stt.pid" "$M4_ROOT/runtime/scripts/start_stt.sh"
+
+# Silero Field Harmonizer & DB Listener — слушает пространство и базы (:8704)
+[ -x "$M4_ROOT/runtime/scripts/start_harmonizer.sh" ] && \
+  start_bin "silero-harmonizer" "$M4_DATA/silero_harmonizer.pid" "$M4_ROOT/runtime/scripts/start_harmonizer.sh"
 
 # InvenTree — тяжёлый Django, по умолчанию поднимаем, если не отключён
 if [ "${M4_SKIP_HEAVY:-0}" != "1" ] && [ -x "$M4_ROOT/runtime/scripts/start_inventree.sh" ]; then
@@ -93,8 +113,12 @@ for p in "${M4_PORT_PG}:postgres" "${M4_PORT_MARIADB}:mariadb" \
          "${M4_PORT_REDIS}:redis" "${M4_PORT_PHPFPM}:php-fpm" \
          "${M4_PORT_IOTA}:iota" "${M4_PORT_ODK}:odk" \
          "${M4_PORT_TB}:tb-core" "${M4_PORT_OBSERVE}:openobserve" \
+         "${M4_PORT_VICTORIA}:victoriametrics" \
          "${M4_PORT_CLICKHOUSE}:clickhouse" \
+         "${M4_PORT_COLA_REST:-${M4_PORT_ERACHAIN_REST}}:cola" \
          "${M4_PORT_ROBO}:robofactory" "${M4_PORT_ORGANISM}:organism" \
+         "${M4_PORT_TTS}:silero-tts" "${M4_PORT_STT}:vosk-stt" \
+         "${M4_PORT_HARMONIZER}:silero-harmonizer" \
          "${M4_PORT_INVENTREE}:inventree" \
          "${M4_PORT_HUB}:hub" "${M4_PORT_CADDY}:caddy"; do
   port="${p%%:*}"; name="${p##*:}"

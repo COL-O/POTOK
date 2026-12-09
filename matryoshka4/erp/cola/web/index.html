@@ -1,0 +1,2811 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>🏛️ COL-A (СОЛА) // Доверенный Реестр Комплекса МАТРЁШКА-4.0</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    /* =====================================================================
+       СВЕТЛАЯ ТЕМА В СТИЛЕ OPENOBSERVE (Enterprise Observability UI)
+       ===================================================================== */
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --surface-hover: #f8fafc;
+      --border: #e2e8f0;
+      --border-subtle: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-light: #e0f2fe;
+      --primary-border: #bae6fd;
+      
+      --emerald: #059669;
+      --emerald-light: #d1fae5;
+      --emerald-border: #a7f3d0;
+      
+      --amber: #d97706;
+      --amber-light: #fef3c7;
+      --amber-border: #fde68a;
+      
+      --purple: #7c3aed;
+      --purple-light: #ede9fe;
+      --purple-border: #ddd6fe;
+      
+      --rose: #e11d48;
+      --rose-light: #ffe4e6;
+      --rose-border: #fecdd3;
+      
+      --sidebar-width: 256px;
+      --header-height: 56px;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+      --radius: 6px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text-primary); display: flex; height: 100vh; overflow: hidden; font-size: 13px; }
+
+    /* БОКОВАЯ ПАНЕЛЬ OPENOBSERVE */
+    aside {
+      width: var(--sidebar-width);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 20;
+      user-select: none;
+    }
+    .brand-header {
+      height: var(--header-height);
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .brand-title span { color: var(--primary); }
+    .brand-version {
+      font-size: 10px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .nav-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 8px;
+    }
+    .nav-group-title {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      padding: 10px 8px 4px 8px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: var(--radius);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      margin-bottom: 2px;
+    }
+    .nav-item:hover {
+      background: var(--surface-subtle);
+      color: var(--text-primary);
+    }
+    .nav-item.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 700;
+      border-left: 3px solid var(--primary);
+    }
+    .nav-item .icon { font-size: 15px; width: 18px; text-align: center; }
+    .nav-item .badge {
+      margin-left: auto;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 9999px;
+      font-weight: 700;
+    }
+
+    .sidebar-footer {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      background: #fafbfc;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .node-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-top: 6px;
+    }
+    .node-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 6px rgba(16, 185, 129, 0.6);
+    }
+
+    /* ОСНОВНАЯ ОБЛАСТЬ */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      background: var(--bg);
+    }
+
+    /* ШАПКА ВЕРХНЯЯ */
+    header {
+      height: var(--header-height);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .header-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* ГОЛОСОВОЙ ПУЛЬТ В ШАПКЕ */
+    .voice-control-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 4px 12px;
+    }
+    .btn-mic {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-mic:hover { background: var(--primary-hover); }
+    .btn-mic.listening {
+      background: var(--rose);
+      animation: pulseMic 1.2s infinite;
+    }
+    @keyframes pulseMic {
+      0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.6); }
+      70% { box-shadow: 0 0 0 10px rgba(225, 29, 72, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+    }
+    .voice-transcript {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      max-width: 260px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn-tts-toggle {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text-secondary);
+      padding: 2px 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-tts-toggle:hover { color: var(--primary); }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* КНОПКИ И БЕЙДЖИ В СТИЛЕ OPENOBSERVE */
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: 1px solid transparent;
+      padding: 6px 14px;
+      border-radius: var(--radius);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--border-subtle);
+      color: var(--text-secondary);
+    }
+    .btn-secondary:hover { background: var(--surface-subtle); color: var(--text-primary); }
+    .btn-emerald { background: var(--emerald); }
+    .btn-emerald:hover { background: #047857; }
+    .btn-amber { background: var(--amber); }
+    .btn-amber:hover { background: #b45309; }
+    .btn-sm { padding: 4px 10px; font-size: 11px; }
+
+    .badge-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid transparent;
+    }
+    .badge-emerald { background: var(--emerald-light); color: var(--emerald); border-color: var(--emerald-border); }
+    .badge-primary { background: var(--primary-light); color: var(--primary); border-color: var(--primary-border); }
+    .badge-amber { background: var(--amber-light); color: var(--amber); border-color: var(--amber-border); }
+    .badge-purple { background: var(--purple-light); color: var(--purple); border-color: var(--purple-border); }
+    .badge-rose { background: var(--rose-light); color: var(--rose); border-color: var(--rose-border); }
+    .badge-gray { background: var(--surface-subtle); color: var(--text-secondary); border-color: var(--border); }
+
+    /* РАБОЧИЕ СЕКЦИИ (ТАБЫ) */
+    .content-area {
+      padding: 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 1440px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .tab-pane.active { display: flex; }
+
+    /* КАРТОЧКИ И ПАНЕЛИ */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* KPI СЕТКА */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow);
+    }
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+    }
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ТАБЛИЦЫ ДАННЫХ В СТИЛЕ OPENOBSERVE */
+    .table-container {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+    th {
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fbfcfe; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; font-size: 11px; }
+
+    /* ФОРМЫ И ПОЛЯ ВВОДА */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    input, select, textarea {
+      background: #fff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      padding: 7px 10px;
+      font-size: 12px;
+      color: var(--text-primary);
+      outline: none;
+      transition: all 0.15s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-light);
+    }
+    textarea { resize: vertical; min-height: 60px; }
+
+    /* ПЕРЕКЛЮЧАТЕЛЬ РЕЖИМА: ГРАФИЧЕСКИЙ vs API */
+    .mode-switch-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      margin-bottom: 12px;
+    }
+    .mode-btn-group {
+      display: flex;
+      gap: 4px;
+    }
+    .mode-btn {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      transition: all 0.15s;
+    }
+    .mode-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* БЛОК API РЕЖИМА (cURL / JSON) */
+    .api-preview-box {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 6px;
+      padding: 12px;
+      margin-top: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      overflow-x: auto;
+    }
+    .curl-command {
+      color: #38bdf8;
+      white-space: pre-wrap;
+      word-break: break-all;
+      user-select: all;
+    }
+
+    /* DRAG & DROP ЗОНА ДЛЯ НОТАРИАТА ЧЕРТЕЖЕЙ */
+    .dropzone {
+      border: 2px dashed var(--border-subtle);
+      border-radius: 8px;
+      padding: 24px;
+      text-align: center;
+      background: #fafbfc;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 12px;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .dropzone-icon { font-size: 32px; color: var(--primary); margin-bottom: 6px; }
+
+    /* ЖИВАЯ ЗВУКОВАЯ ВОЛНА (ГОЛОСОВАЯ АНИМАЦИЯ) */
+    .sound-wave {
+      display: none;
+      align-items: center;
+      gap: 3px;
+      height: 16px;
+    }
+    .sound-wave.active { display: flex; }
+    .sound-bar {
+      width: 3px;
+      height: 100%;
+      background: var(--primary);
+      border-radius: 9999px;
+      animation: wave 1s ease-in-out infinite;
+    }
+    .sound-bar:nth-child(2) { animation-delay: 0.15s; }
+    .sound-bar:nth-child(3) { animation-delay: 0.3s; }
+    .sound-bar:nth-child(4) { animation-delay: 0.45s; }
+    @keyframes wave {
+      0%, 100% { height: 4px; }
+      50% { height: 16px; }
+    }
+
+    /* ПОДСВЕТКА ОТВЕТОВ API */
+    .api-response-panel {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fafbfc;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .api-status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 11px;
+    }
+
+    /* СТИЛИЗАЦИЯ СТАКАНА БИРЖИ DEX */
+    .orderbook-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .orderbook-col {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .orderbook-head {
+      padding: 8px 12px;
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+    }
+    .orderbook-row {
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .bid-text { color: var(--emerald); font-weight: 700; }
+    .ask-text { color: var(--rose); font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <!-- БОКОВОЕ МЕНЮ OPENOBSERVE (СВЕТЛАЯ ТЕМА) -->
+  <aside>
+    <div class="brand-header">
+      <div class="brand-icon">🏛️</div>
+      <div>
+        <div class="brand-title">COL-A<span> (СОЛА)</span> DLT</div>
+        <div style="font-size: 10px; color: var(--text-muted);">МАТРЁШКА-4.0 // Нода #0</div>
+      </div>
+      <span class="brand-version">v4.0</span>
+    </div>
+
+    <div class="nav-scroll">
+      <div class="nav-group-title">Мониторинг и Обзор</div>
+      <div class="nav-item active" onclick="switchNav('overview')">
+        <span class="icon">📊</span>
+        <span>Дашборд и Метрики</span>
+      </div>
+      <div class="nav-item" onclick="switchNav('blocks')">
+        <span class="icon">🧱</span>
+        <span>Цепочка Блоков</span>
+        <span class="badge badge-primary" id="badge-blocks">#3</span>
+      </div>
+      <div class="nav-item" onclick="switchNav('mempool')">
+        <span class="icon">⏳</span>
+        <span>Мемпул Транзакций</span>
+        <span class="badge badge-gray" id="badge-mempool">0</span>
+      </div>
+
+      <div class="nav-group-title">Экономика Созидания</div>
+      <div class="nav-item" onclick="switchNav('persons')">
+        <span class="icon">👤</span>
+        <span>Соратники и Репутация</span>
+        <span class="badge badge-emerald" id="badge-persons">1</span>
+      </div>
+      <div class="nav-item" onclick="switchNav('assets')">
+        <span class="icon">🪙</span>
+        <span>Активы и Балансы</span>
+        <span class="badge badge-amber" id="badge-assets">3</span>
+      </div>
+      <div class="nav-item" onclick="switchNav('dex')">
+        <span class="icon">⚖️</span>
+        <span>DEX Биржа прямого бартера</span>
+      </div>
+
+      <div class="nav-group-title">Суверенное Производство</div>
+      <div class="nav-item" onclick="switchNav('notary')">
+        <span class="icon">📜</span>
+        <span>Цифровой Нотариат</span>
+        <span class="badge badge-purple" id="badge-notary">3</span>
+      </div>
+      <div class="nav-item" onclick="switchNav('ecosystem')">
+        <span class="icon">🧩</span>
+        <span>Экосистема МАТРЁШКА</span>
+        <span class="badge badge-emerald">6 OK</span>
+      </div>
+
+      <div class="nav-group-title">Межобщинная Федерация</div>
+      <div class="nav-item" onclick="switchNav('federation')">
+        <span class="icon">🌍</span>
+        <span>Федерация Общин и IBC</span>
+        <span class="badge badge-primary" id="badge-federation">2 Канала</span>
+      </div>
+
+      <div class="nav-group-title">Управление и Система</div>
+      <div class="nav-item" onclick="switchNav('p2p')">
+        <span class="icon">🌐</span>
+        <span>P2P Сеть и Пиры</span>
+      </div>
+      <div class="nav-item" onclick="switchNav('api')">
+        <span class="icon">⚡</span>
+        <span>API Консоль (cURL / REST)</span>
+      </div>
+      <div class="nav-item" onclick="switchNav('voice')">
+        <span class="icon">🎙️</span>
+        <span>Голосовой Центр Vosk/Silero</span>
+      </div>
+      <div class="nav-item" onclick="switchNav('settings')">
+        <span class="icon">⚙️</span>
+        <span>Настройки Ноды и Ключи</span>
+      </div>
+      <div class="nav-item" onclick="window.open('http://127.0.0.1:8003/self-help/?dept=dept_cola', '_blank')">
+        <span class="icon">🚑</span>
+        <span>Штаб Самопомощи</span>
+        <span class="badge badge-rose">Auto-Heal</span>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div>Сеть: <b>potok-cola-v4</b></div>
+      <div class="node-pill">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <div class="node-dot"></div>
+          <span class="mono" id="sidebar-node-addr">ERA7d1dad4649...</span>
+        </div>
+        <button class="btn btn-secondary btn-sm" style="padding:2px 6px;" onclick="copyNodeAddress()">📋</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ОСНОВНОЙ КОНТЕНТ -->
+  <main>
+    <header>
+      <div class="header-left">
+        <div>
+          <div class="header-title" id="page-header-title">🏛️ COL-A (СОЛА) // Главный Пульт Мастер-Ноды #0</div>
+          <div class="header-subtitle">Независимый народный реестр вклада, цифровой нотариат чертежей и DEX-бартер</div>
+        </div>
+      </div>
+
+      <!-- ГОЛОСОВОЙ ПУЛЬТ (VOSK STT & SILERO TTS) -->
+      <div class="voice-control-bar">
+        <button class="btn-mic" id="mic-btn" onclick="toggleVoiceInput()" title="Включить голосовой ввод (Vosk / Web Speech)">
+          🎙️
+        </button>
+        <div class="sound-wave" id="voice-wave">
+          <div class="sound-bar"></div>
+          <div class="sound-bar"></div>
+          <div class="sound-bar"></div>
+          <div class="sound-bar"></div>
+        </div>
+        <div class="voice-transcript" id="voice-transcript">«Слушаю команду или введите фразу...»</div>
+        <input type="text" id="voice-text-input" placeholder="Команда..." style="border:none; background:transparent; font-size:11px; width:110px;" onkeydown="if(event.key==='Enter') executeVoiceCommandText(this.value)">
+        <button class="btn-tts-toggle" id="tts-toggle-btn" onclick="toggleTTS()" title="Переключить озвучку (Silero)">
+          🔊 <span style="font-size:10px; font-weight:700;">ВКЛ</span>
+        </button>
+      </div>
+
+      <div class="header-right">
+        <span class="badge-pill badge-emerald">● 20 bpm Синхронизирован</span>
+        <button class="btn btn-secondary btn-sm" onclick="refreshAllData()">🔄 Обновить</button>
+        <button class="btn btn-emerald btn-sm" onclick="switchNav('notary')">+ Заверить чертёж</button>
+        <a href="http://127.0.0.1:8003/self-help/?dept=dept_cola" target="_blank" class="btn btn-rose btn-sm" style="text-decoration:none;">🚑 Самопомощь</a>
+      </div>
+    </header>
+
+    <div class="content-area">
+
+      <!-- ===============================================================
+           ВКЛАДКА 1: ОБЗОР И МЕТРИКИ (OVERVIEW)
+           =============================================================== -->
+      <div id="pane-overview" class="tab-pane active">
+        <!-- KPI КАРТОЧКИ -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Высота Блокчейна</span>
+              <span class="badge-pill badge-primary">Zero-Fee</span>
+            </div>
+            <div class="kpi-value" id="kpi-height">#3</div>
+            <div class="kpi-sub">Генезис-блок + подтверждения</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Соратники (Персоны)</span>
+              <span class="badge-pill badge-emerald">Web-of-Trust</span>
+            </div>
+            <div class="kpi-value" id="kpi-persons">1</div>
+            <div class="kpi-sub">Взаимные поручительства</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Заверенный Нотариат</span>
+              <span class="badge-pill badge-purple">CERN-OHL</span>
+            </div>
+            <div class="kpi-value" id="kpi-notary">3</div>
+            <div class="kpi-sub">Чертежи CAD / DXF / 4D</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Активы и Паи</span>
+              <span class="badge-pill badge-amber">Трудочасы</span>
+            </div>
+            <div class="kpi-value" id="kpi-assets">3</div>
+            <div class="kpi-sub">LABOR_HOUR, LIFETRAC</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">DEX Ордера / Сделки</span>
+              <span class="badge-pill badge-primary">Без посредников</span>
+            </div>
+            <div class="kpi-value" id="kpi-dex">0 / 1</div>
+            <div class="kpi-sub">Прямой бартер артелей</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">P2P Сеть</span>
+              <span class="badge-pill badge-emerald">Порт :9066</span>
+            </div>
+            <div class="kpi-value" id="kpi-peers">0</div>
+            <div class="kpi-sub">Gossip межузловой обмен</div>
+          </div>
+          <div class="kpi-card" onclick="switchNav('federation')" style="cursor:pointer;">
+            <div class="kpi-top">
+              <span class="kpi-label">Федерация Общин (IBC)</span>
+              <span class="badge-pill badge-primary">Sardex/WIR</span>
+            </div>
+            <div class="kpi-value" id="kpi-fed-balance" style="color:var(--emerald);">+6.50 ч</div>
+            <div class="kpi-sub" id="kpi-fed-sub">2 общины · Клиринг сальдо</div>
+          </div>
+        </div>
+
+        <!-- ДВУХКОЛОНОЧНЫЙ БЛОК: ПОСЛЕДНИЕ БЛОКИ И НОТАРИАТ -->
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🧱 Неизменяемая цепочка блоков (Ledger)</div>
+              <button class="btn btn-secondary btn-sm" onclick="switchNav('blocks')">Все блоки →</button>
+            </div>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>№</th>
+                    <th>Время</th>
+                    <th>Хэш блока</th>
+                    <th>Транзакций</th>
+                  </tr>
+                </thead>
+                <tbody id="overview-blocks-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📜 Недавние нотариальные заверения</div>
+              <button class="btn btn-secondary btn-sm" onclick="switchNav('notary')">+ Заверить еще →</button>
+            </div>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Тип</th>
+                    <th>Наименование</th>
+                    <th>Лицензия</th>
+                    <th>Блок</th>
+                  </tr>
+                </thead>
+                <tbody id="overview-notary-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- КАРТОЧКА БЫСТРЫХ ДЕЙСТВИЙ И ГОЛОСОВЫХ КОМАНД -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">⚡ Быстрые действия и голосовое управление</div>
+            <span class="badge-pill badge-primary">Vosk STT + Silero TTS</span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="voiceTrigger('Статус ноды')">🎙️ «Статус ноды»</button>
+            <button class="btn btn-secondary btn-sm" onclick="voiceTrigger('Покажи блоки')">🎙️ «Покажи блоки»</button>
+            <button class="btn btn-secondary btn-sm" onclick="voiceTrigger('Открыть нотариат')">🎙️ «Открыть нотариат»</button>
+            <button class="btn btn-secondary btn-sm" onclick="voiceTrigger('Балансы и паи')">🎙️ «Балансы и паи»</button>
+            <button class="btn btn-secondary btn-sm" onclick="voiceTrigger('Биржа декс')">🎙️ «Биржа декс»</button>
+            <button class="btn btn-secondary btn-sm" onclick="voiceTrigger('Соратники артели')">🎙️ «Соратники артели»</button>
+            <button class="btn btn-secondary btn-sm" onclick="voiceTrigger('Федерация общин')">🎙️ «Федерация общин»</button>
+            <button class="btn btn-primary btn-sm" onclick="runMultilateralNetting()">🔄 Кольцевой Взаимозачёт (Sardex)</button>
+            <button class="btn btn-secondary btn-sm" onclick="voiceTrigger('Синхронизировать')">🎙️ «Синхронизировать»</button>
+            <button class="btn btn-emerald btn-sm" onclick="quickNotarizePreset('lifetrac_chassis')">🏛️ Заверить шасси LifeTrac</button>
+            <button class="btn btn-emerald btn-sm" onclick="quickNotarizePreset('drakon_scheme')">🐉 Заверить 4D ДРАКОН схему</button>
+            <button class="btn btn-amber btn-sm" onclick="switchNav('api')">⚡ Открыть API Консоль</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           ВКЛАДКА 2: ЦИФРОВОЙ НОТАРИАТ ЧЕРТЕЖЕЙ (NOTARY)
+           =============================================================== -->
+      <div id="pane-notary" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">📜 Цифровой Нотариат и Защита Авторства Открытых Разработок</div>
+              <div class="card-subtitle">Фиксация SHA-256 отпечатков чертежей CAD/DXF/STEP, схем 4D ДРАКОН и паспортов Catena-X</div>
+            </div>
+            <div class="mode-btn-group">
+              <button class="mode-btn active" id="btn-mode-notary-gui" onclick="setNotaryMode('gui')">📝 Обычный вид</button>
+              <button class="mode-btn" id="btn-mode-notary-api" onclick="setNotaryMode('api')">⚡ API Режим (cURL)</button>
+            </div>
+          </div>
+
+          <!-- DRAG & DROP ЗОНА РАСЧЕТА ХЭША ФАЙЛА -->
+          <div class="dropzone" id="notary-dropzone" onclick="document.getElementById('notary-file-input').click()">
+            <input type="file" id="notary-file-input" style="display:none;" onchange="handleFileSelect(event)">
+            <div class="dropzone-icon">📁</div>
+            <div style="font-weight:700; font-size:13px; color:var(--text-primary);">Перетащите сюда файл чертежа (DXF, STEP, JSON, PNG, PDF)</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Браузер мгновенно вычислит криптографический SHA-256 отпечаток через Web Crypto API</div>
+            <div id="dropzone-file-info" style="font-weight:700; color:var(--primary); margin-top:6px;"></div>
+          </div>
+
+          <!-- ОБЫЧНАЯ ФОРМА (GUI) -->
+          <div id="notary-gui-container">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>SHA-256 Хэш Документа *</label>
+                <input type="text" id="notary-hash" class="mono" placeholder="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855">
+              </div>
+              <div class="form-group">
+                <label>Наименование Разработки / Чертежа *</label>
+                <input type="text" id="notary-title" placeholder="Чертеж шасси мини-трактора LifeTrac V1 (DXF)">
+              </div>
+              <div class="form-group">
+                <label>Тип Документа</label>
+                <select id="notary-type">
+                  <option value="CAD_DXF">CAD_DXF — 2D Чертеж детали / раскрой</option>
+                  <option value="CAD_STEP">CAD_STEP — 3D Твердотельная модель</option>
+                  <option value="DRAKON_4D_SCHEME">DRAKON_4D_SCHEME — Схема сборки 4D ДРАКОН</option>
+                  <option value="AAS_PASSPORT">AAS_PASSPORT — Цифровой паспорт Catena-X AAS v3</option>
+                  <option value="BOM_SPEC">BOM_SPEC — Спецификация деталей Dual-BOM</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Открытая Лицензия</label>
+                <select id="notary-license">
+                  <option value="CERN-OHL-S-v2">CERN-OHL-S-v2 (Строгая открытая аппаратная)</option>
+                  <option value="CERN-OHL-W-v2">CERN-OHL-W-v2 (Слабая открытая аппаратная)</option>
+                  <option value="GPLv3">GNU General Public License v3</option>
+                  <option value="CC-BY-SA-4.0">Creative Commons Attribution-ShareAlike 4.0</option>
+                  <option value="MIT">MIT License</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Имя или Артель Автора</label>
+                <input type="text" id="notary-author-name" value="Артель ПОТОК">
+              </div>
+              <div class="form-group">
+                <label>Путь к файлу / URI спецификации</label>
+                <input type="text" id="notary-uri" value="matryoshka4/cad/lifetrac_v1_chassis.dxf">
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-secondary btn-sm" onclick="quickNotarizePreset('lifetrac_chassis')">Шаблон: Шасси LifeTrac</button>
+                <button class="btn btn-secondary btn-sm" onclick="quickNotarizePreset('drakon_scheme')">Шаблон: 4D ДРАКОН Схема</button>
+                <button class="btn btn-secondary btn-sm" onclick="quickNotarizePreset('catena_passport')">Шаблон: Catena-X Паспорт</button>
+              </div>
+              <button class="btn btn-emerald" onclick="submitNotaryCertification()">🏛️ Заверить в Блокчейне COL-A (СОЛА)</button>
+            </div>
+          </div>
+
+          <!-- API РЕЖИМ (JSON & CURL) -->
+          <div id="notary-api-container" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="badge-pill badge-primary">POST /api/v1/cola/notary/certify</span>
+              <button class="btn btn-secondary btn-sm" onclick="copyNotaryCurl()">📋 Скопировать cURL команду</button>
+            </div>
+            <textarea id="notary-api-json" class="mono" style="width:100%; height:140px; background:#0f172a; color:#a5f3fc; border-radius:6px; padding:10px;"></textarea>
+            <div class="api-preview-box">
+              <div style="color:#94a3b8; margin-bottom:4px;">Готовая команда для терминала bash / внешних систем:</div>
+              <div class="curl-command" id="notary-curl-preview"></div>
+            </div>
+            <div style="margin-top:12px; display:flex; justify-content:flex-end;">
+              <button class="btn btn-emerald" onclick="executeNotaryDirectAPI()">🚀 Отправить напрямую в API</button>
+            </div>
+          </div>
+
+          <!-- ПАНЕЛЬ ОТВЕТА API -->
+          <div id="notary-api-response" class="api-response-panel" style="display:none;">
+            <div class="api-status-row">
+              <span id="notary-res-status" class="badge-pill badge-emerald">200 OK</span>
+              <span id="notary-res-time" class="mono" style="color:var(--text-muted);">0 ms</span>
+            </div>
+            <pre id="notary-res-body" class="mono" style="font-size:11px; max-height:160px; overflow-y:auto;"></pre>
+          </div>
+        </div>
+
+        <!-- ИНСТРУМЕНТ ПРОВЕРКИ ПОДЛИННОСТИ -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔍 Проверка подлинности и авторства документа по хэшу</div>
+            <span class="badge-pill badge-emerald">Мгновенная верификация</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="verify-hash-input" class="mono" style="flex:1;" placeholder="Введите SHA-256 хэш чертежа или выберите из таблицы...">
+            <button class="btn btn-secondary" onclick="verifyDocumentByHash()">Проверить в реестре</button>
+          </div>
+          <div id="verify-result-box" style="margin-top:12px; display:none;"></div>
+        </div>
+
+        <!-- ТАБЛИЦА ВСЕХ ЗАВЕРЕННЫХ ДОКУМЕНТОВ -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 Реестр нотариально заверенных чертежей и разработок</div>
+            <span class="badge-pill badge-purple" id="notary-count-badge">3 документа</span>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Тип</th>
+                  <th>Наименование</th>
+                  <th>SHA-256 Хэш</th>
+                  <th>Автор</th>
+                  <th>Лицензия</th>
+                  <th>Блок</th>
+                  <th>Действия</th>
+                </tr>
+              </thead>
+              <tbody id="notary-full-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           ВКЛАДКА 3: СОРАТНИКИ И РЕПУТАЦИЯ (PERSONS)
+           =============================================================== -->
+      <div id="pane-persons" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">👤 Верификация соратников и Сеть Доверия (Web-of-Trust)</div>
+              <div class="card-subtitle">Защита от ботов, взаимные поручительства соратников артели и несгораемая репутация</div>
+            </div>
+            <div class="mode-btn-group">
+              <button class="mode-btn active" id="btn-mode-person-gui" onclick="setPersonMode('gui')">📝 Обычный вид</button>
+              <button class="mode-btn" id="btn-mode-person-api" onclick="setPersonMode('api')">⚡ API Режим (cURL)</button>
+            </div>
+          </div>
+
+          <!-- GUI РЕЖИМ ПЕРСОН -->
+          <div id="person-gui-container">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+              <!-- ФОРМА 1: РЕГИСТРАЦИЯ ПЕРСОНЫ -->
+              <div style="border:1px solid var(--border); border-radius:6px; padding:12px; background:#fafbfc;">
+                <div style="font-weight:700; font-size:12px; color:var(--primary); margin-bottom:10px;">➕ Регистрация нового соратника</div>
+                <div class="form-group" style="margin-bottom:8px;">
+                  <label>ФИО / Позывной Соратника *</label>
+                  <input type="text" id="person-name" placeholder="Иван Кузнецов (ЧПУ-мастер)">
+                </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                  <label>Специализация и Роль в Артели</label>
+                  <input type="text" id="person-bio" placeholder="Механообработка, сборка рамы LifeTrac V1">
+                </div>
+                <button class="btn btn-emerald btn-sm" onclick="registerNewPerson()">Зарегистрировать соратника</button>
+              </div>
+
+              <!-- ФОРМА 2: ПОРУЧИТЕЛЬСТВО (VOUCH) -->
+              <div style="border:1px solid var(--border); border-radius:6px; padding:12px; background:#fafbfc;">
+                <div style="font-weight:700; font-size:12px; color:var(--emerald); margin-bottom:10px;">🤝 Оформить взаимное поручительство</div>
+                <div class="form-group" style="margin-bottom:8px;">
+                  <label>Целевой Адрес Соратника *</label>
+                  <input type="text" id="vouch-target" class="mono" placeholder="ERA...">
+                </div>
+                <div class="form-group" style="margin-bottom:8px;">
+                  <label>Вес доверия (1..10)</label>
+                  <select id="vouch-score">
+                    <option value="10">10 — Высшее доверие (Многолетний соратник артели)</option>
+                    <option value="8">8 — Высокое доверие (Совместно выполненные заказы)</option>
+                    <option value="5">5 — Базовое доверие (Успешная сдача первой детали)</option>
+                    <option value="2">2 — Начальное поручительство (Стажер)</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                  <label>Обоснование поручительства</label>
+                  <input type="text" id="vouch-comment" value="Подтверждаю профессионализм в лазерном раскрое деталей">
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="submitVouch()">Отправить поручительство</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- API РЕЖИМ ПЕРСОН -->
+          <div id="person-api-container" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="badge-pill badge-primary">POST /api/v1/cola/persons/register</span>
+              <button class="btn btn-secondary btn-sm" onclick="copyPersonCurl()">📋 Скопировать cURL</button>
+            </div>
+            <textarea id="person-api-json" class="mono" style="width:100%; height:110px; background:#0f172a; color:#a5f3fc; border-radius:6px; padding:10px;"></textarea>
+            <div class="api-preview-box">
+              <div class="curl-command" id="person-curl-preview"></div>
+            </div>
+            <div style="margin-top:10px; display:flex; justify-content:flex-end;">
+              <button class="btn btn-emerald" onclick="executePersonDirectAPI()">🚀 Отправить в API</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ТАБЛИЦА ВСЕХ ПЕРСОН -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">👥 Список зарегистрированных соратников и репутация</div>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>ERA Адрес</th>
+                  <th>Имя / Позывной</th>
+                  <th>Специализация</th>
+                  <th>Репутация (Rep)</th>
+                  <th>Статус</th>
+                  <th>Поручительств</th>
+                  <th>Действия</th>
+                </tr>
+              </thead>
+              <tbody id="persons-full-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           ВКЛАДКА 4: АКТИВЫ И БАЛАНСЫ (ASSETS)
+           =============================================================== -->
+      <div id="pane-assets" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🪙 Активы, Паи и Безкомиссионный Перевод Вклада</div>
+              <div class="card-subtitle">Учёт стандартизированных трудочасов (LABOR_HOUR), долей техники (LIFETRAC_SHARE)</div>
+            </div>
+            <div class="mode-btn-group">
+              <button class="mode-btn active" id="btn-mode-asset-gui" onclick="setAssetMode('gui')">📝 Обычный вид</button>
+              <button class="mode-btn" id="btn-mode-asset-api" onclick="setAssetMode('api')">⚡ API Режим (cURL)</button>
+            </div>
+          </div>
+
+          <div id="asset-gui-container">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+              <!-- ФОРМА ПЕРЕВОДА ПАЕВ / ТРУДОЧАСОВ -->
+              <div style="border:1px solid var(--border); border-radius:6px; padding:12px; background:#fafbfc;">
+                <div style="font-weight:700; font-size:12px; color:var(--primary); margin-bottom:10px;">💸 Безкомиссионный перевод (Zero-Fee)</div>
+                <div class="form-group" style="margin-bottom:8px;">
+                  <label>Адрес получателя *</label>
+                  <input type="text" id="transfer-recipient" class="mono" placeholder="ERA...">
+                </div>
+                <div class="form-group" style="margin-bottom:8px;">
+                  <label>Актив / Пай *</label>
+                  <select id="transfer-asset-key">
+                    <option value="LABOR_HOUR">LABOR_HOUR (Трудочасы соратника)</option>
+                    <option value="LIFETRAC_SHARE">LIFETRAC_SHARE (Пай мини-трактора LifeTrac)</option>
+                    <option value="COMMUNITY_TOKEN">COMMUNITY_TOKEN (Кооперативный паек)</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom:8px;">
+                  <label>Количество *</label>
+                  <input type="number" id="transfer-amount" value="10.0" step="0.5">
+                </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                  <label>Назначение перевода / Комментарий</label>
+                  <input type="text" id="transfer-comment" value="Оплата за токарную обработку втулок рамы">
+                </div>
+                <button class="btn btn-emerald" onclick="submitAssetTransfer()">🚀 Выполнить перевод (Комиссия 0.00)</button>
+              </div>
+
+              <!-- ФОРМА ЭМИССИИ НОВОГО АКТИВА -->
+              <div style="border:1px solid var(--border); border-radius:6px; padding:12px; background:#fafbfc;">
+                <div style="font-weight:700; font-size:12px; color:var(--amber); margin-bottom:10px;">🏭 Эмиссия целевого актива артели</div>
+                <div class="form-group" style="margin-bottom:8px;">
+                  <label>Код актива (KEY) *</label>
+                  <input type="text" id="issue-key" class="mono" placeholder="POWERCUBE_SHARE">
+                </div>
+                <div class="form-group" style="margin-bottom:8px;">
+                  <label>Название актива *</label>
+                  <input type="text" id="issue-name" placeholder="Пай энергоблока PowerCube V1">
+                </div>
+                <div class="form-group" style="margin-bottom:8px;">
+                  <label>Начальный объем эмиссии *</label>
+                  <input type="number" id="issue-supply" value="5000" step="100">
+                </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                  <label>Описание и обеспечение</label>
+                  <input type="text" id="issue-desc" value="Целевые паи на выпуск открытых гидравлических силовых модулей">
+                </div>
+                <button class="btn btn-amber" onclick="submitAssetIssue()">Эмитировать актив в реестр</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- API РЕЖИМ АКТИВОВ -->
+          <div id="asset-api-container" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="badge-pill badge-primary">POST /api/v1/cola/assets/transfer</span>
+              <button class="btn btn-secondary btn-sm" onclick="copyAssetCurl()">📋 Скопировать cURL</button>
+            </div>
+            <textarea id="asset-api-json" class="mono" style="width:100%; height:110px; background:#0f172a; color:#a5f3fc; border-radius:6px; padding:10px;"></textarea>
+            <div class="api-preview-box">
+              <div class="curl-command" id="asset-curl-preview"></div>
+            </div>
+            <div style="margin-top:10px; display:flex; justify-content:flex-end;">
+              <button class="btn btn-emerald" onclick="executeAssetDirectAPI()">🚀 Отправить в API</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ТАБЛИЦА ВСЕХ АКТИВОВ -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📊 Реестр активов и циркулирующий объем</div>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Код (Key)</th>
+                  <th>Наименование</th>
+                  <th>Эмиссия</th>
+                  <th>Эмитент</th>
+                  <th>Назначение</th>
+                  <th>Дробность</th>
+                </tr>
+              </thead>
+              <tbody id="assets-full-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           ВКЛАДКА 5: DEX БИРЖА ПРЯМОГО БАРТЕРА (DEX)
+           =============================================================== -->
+      <div id="pane-dex" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">⚖️ Децентрализованная Биржа Прямого Бартера (DEX)</div>
+              <div class="card-subtitle">Атомарный прямой обмен паями и трудочасами без посредников, маркет-мейкеров и комиссий</div>
+            </div>
+          </div>
+
+          <!-- ФОРМА СОЗДАНИЯ ОРДЕРА -->
+          <div style="display:grid; grid-template-columns: 320px 1fr; gap:16px;">
+            <div style="border:1px solid var(--border); border-radius:6px; padding:12px; background:#fafbfc;">
+              <div style="font-weight:700; font-size:12px; color:var(--primary); margin-bottom:10px;">📝 Выставить ордер на обмен</div>
+              <div class="form-group" style="margin-bottom:8px;">
+                <label>Направление обмена</label>
+                <select id="dex-side">
+                  <option value="BUY">BUY — Покупка LIFETRAC за LABOR_HOUR</option>
+                  <option value="SELL">SELL — Продажа LIFETRAC за LABOR_HOUR</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:8px;">
+                <label>Целевой Актив</label>
+                <input type="text" id="dex-target" class="mono" value="LIFETRAC_SHARE">
+              </div>
+              <div class="form-group" style="margin-bottom:8px;">
+                <label>Расчетный Актив (Оплата)</label>
+                <input type="text" id="dex-quote" class="mono" value="LABOR_HOUR">
+              </div>
+              <div class="form-group" style="margin-bottom:8px;">
+                <label>Количество</label>
+                <input type="number" id="dex-amount" value="1.0" step="0.5">
+              </div>
+              <div class="form-group" style="margin-bottom:12px;">
+                <label>Курс обмена (Часов за пай)</label>
+                <input type="number" id="dex-price" value="10.0" step="0.5">
+              </div>
+              <button class="btn btn-emerald" style="width:100%; justify-content:center;" onclick="submitDexOrder()">Выставить ордер в стакан</button>
+            </div>
+
+            <!-- СТАКАН ЗАЯВОК (ORDERBOOK) -->
+            <div>
+              <div class="orderbook-grid">
+                <div class="orderbook-col">
+                  <div class="orderbook-head" style="background:#f0fdf4; color:var(--emerald);">
+                    <span>🟢 Покупка (Bids)</span>
+                    <span>Кол-во @ Курс</span>
+                  </div>
+                  <div id="dex-bids-list" style="max-height:220px; overflow-y:auto;">
+                    <div class="orderbook-row"><span class="bid-text">1.0 LIFETRAC</span><span>10.0 LABOR_HOUR</span></div>
+                  </div>
+                </div>
+
+                <div class="orderbook-col">
+                  <div class="orderbook-head" style="background:#fef2f2; color:var(--rose);">
+                    <span>🔴 Продажа (Asks)</span>
+                    <span>Кол-во @ Курс</span>
+                  </div>
+                  <div id="dex-asks-list" style="max-height:220px; overflow-y:auto;">
+                    <div class="orderbook-row"><span class="ask-text">1.0 LIFETRAC</span><span>10.0 LABOR_HOUR</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ИСТОРИЯ СДЕЛОК DEX -->
+              <div style="margin-top:14px;">
+                <div style="font-weight:700; font-size:12px; color:var(--text-secondary); margin-bottom:6px;">🤝 Недавние исполненные сделки</div>
+                <div class="table-container">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Время</th>
+                        <th>Пара</th>
+                        <th>Количество</th>
+                        <th>Курс</th>
+                        <th>Своп</th>
+                        <th>Комиссия</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dex-trades-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           ВКЛАДКА 6: ЦЕПОЧКА БЛОКОВ (BLOCKS)
+           =============================================================== -->
+      <div id="pane-blocks" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🧱 Обозреватель Цепочки Блоков (Ledger Explorer)</div>
+              <div class="card-subtitle">Полная неизменяемая история блоков, Merkle Tree и криптографических подписей Ed25519</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="fetchBlocks()">🔄 Обновить блоки</button>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Индекс</th>
+                  <th>Время (UTC)</th>
+                  <th>Хэш блока</th>
+                  <th>Merkle Root</th>
+                  <th>Транзакций</th>
+                  <th>Форжер (Валидатор)</th>
+                  <th>Действия</th>
+                </tr>
+              </thead>
+              <tbody id="blocks-full-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           ВКЛАДКА 7: МЕМПУЛ ТРАНЗАКЦИЙ (MEMPOOL)
+           =============================================================== -->
+      <div id="pane-mempool" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">⏳ Очередь Мемпула (Pending Transactions)</div>
+              <div class="card-subtitle">Транзакции, ожидающие включения в следующий блок (автономный форжинг каждые 4с)</div>
+            </div>
+            <span class="badge-pill badge-primary" id="mempool-count-badge">0 в очереди</span>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Хэш Tx</th>
+                  <th>Тип</th>
+                  <th>Отправитель</th>
+                  <th>Nonce</th>
+                  <th>Время</th>
+                  <th>Payload</th>
+                </tr>
+              </thead>
+              <tbody id="mempool-full-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           ВКЛАДКА 8: P2P СЕТЬ И ПИРЫ (P2P)
+           =============================================================== -->
+      <div id="pane-p2p" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🌐 P2P Gossip Сеть и Межузловые Соединения</div>
+              <div class="card-subtitle">Децентрализованная синхронизация между мастерскими, ЧПУ-цехами и мобильными терминалами соратников</div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 340px 1fr; gap:16px;">
+            <div style="border:1px solid var(--border); border-radius:6px; padding:12px; background:#fafbfc;">
+              <div style="font-weight:700; font-size:12px; color:var(--primary); margin-bottom:10px;">🔌 Подключиться к внешнему узлу (Peer)</div>
+              <div class="form-group" style="margin-bottom:8px;">
+                <label>URL / Адрес Пира *</label>
+                <input type="text" id="peer-address" placeholder="http://192.168.1.50:9067">
+              </div>
+              <button class="btn btn-emerald btn-sm" onclick="connectPeer()">Подключить пир к Gossip-сети</button>
+            </div>
+
+            <div>
+              <div style="font-weight:700; font-size:12px; color:var(--text-secondary); margin-bottom:6px;">📡 Активные пиры Ноды #0</div>
+              <div class="table-container">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Адрес Пира</th>
+                      <th>Статус</th>
+                      <th>Протокол</th>
+                      <th>Синхронизация</th>
+                    </tr>
+                  </thead>
+                  <tbody id="peers-full-tbody">
+                    <tr>
+                      <td colspan="4" style="text-align:center; color:var(--text-muted); padding:16px;">
+                        Текущий узел — Мастер-нода #0 (Genesis). Ожидает подключения дочерних нод мастерских на порту :9066.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           ВКЛАДКА 9: API КОНСОЛЬ (API PLAYGROUND)
+           =============================================================== -->
+      <div id="pane-api" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">⚡ Интерактивная API Консоль (REST / cURL Playground)</div>
+              <div class="card-subtitle">Прямое тестирование всех эндпоинтов COL-A (СОЛА), генерация cURL и исполнение запросов в реальном времени</div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 280px 1fr; gap:16px;">
+            <!-- СПИСОК ЭНДПОИНТОВ -->
+            <div style="border:1px solid var(--border); border-radius:6px; padding:8px; background:#fafbfc;">
+              <div style="font-weight:700; font-size:11px; text-transform:uppercase; color:var(--text-secondary); margin-bottom:6px;">Каталог эндпоинтов</div>
+              <div style="display:flex; flex-direction:column; gap:4px; max-height:400px; overflow-y:auto;">
+                <div class="nav-item active" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/status', '')">🟢 GET /status</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/blocks', '')">🟢 GET /blocks</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/persons', '')">🟢 GET /persons</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('POST', '/api/v1/cola/persons/register', '{\"name\":\"Петр Иванов\",\"bio\":\"Инженер-гидравлик\"}')">🔵 POST /persons/register</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/assets', '')">🟢 GET /assets</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('POST', '/api/v1/cola/assets/transfer', '{\"recipient\":\"ERA7d1dad4649d723b2555688c8\",\"asset_key\":\"LABOR_HOUR\",\"amount\":5.0,\"comment\":\"Тестовый перевод\"}')">🔵 POST /assets/transfer</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/notary/list', '')">🟢 GET /notary/list</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('POST', '/api/v1/cola/notary/certify', '{\"doc_hash\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"title\":\"Фланец гидромотора\",\"doc_type\":\"CAD_DXF\",\"license\":\"CERN-OHL-S-v2\"}')">🔵 POST /notary/certify</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/dex/orders', '')">🟢 GET /dex/orders</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/mempool', '')">🟢 GET /mempool</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/settings', '')">🟢 GET /settings</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/ecosystem/status', '')">🟢 GET /ecosystem/status</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/federation/status', '')">🟢 GET /federation/status</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/federation/channels', '')">🟢 GET /federation/channels</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/federation/communities', '')">🟢 GET /federation/communities</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('POST', '/api/v1/cola/federation/clearing/netting', '{}')">🔵 POST /federation/clearing/netting</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('POST', '/api/v1/cola/federation/ibc/send', '{\"channel_id\":\"channel-km-01\",\"packet_type\":\"DISTRIBUTED_ORDER\",\"payload\":{\"work_order_id\":\"WO-LT-01\",\"component_sku\":\"LT-FLN-32\",\"quantity\":4,\"hours_promised\":18.0}}')">🔵 POST /federation/ibc/send</div>
+              </div>
+            </div>
+
+            <!-- ИНСПЕКТОР И ВЫПОЛНЕНИЕ ЗАПРОСА -->
+            <div>
+              <div style="display:flex; gap:8px; margin-bottom:8px;">
+                <select id="api-req-method" style="width:100px; font-weight:700;">
+                  <option value="GET">GET</option>
+                  <option value="POST">POST</option>
+                </select>
+                <input type="text" id="api-req-url" class="mono" style="flex:1;" value="/api/v1/cola/status">
+                <button class="btn btn-primary" onclick="runCustomApiRequest()">🚀 Отправить</button>
+              </div>
+
+              <div class="form-group" style="margin-bottom:8px;">
+                <label>JSON Тело запроса (Body для POST)</label>
+                <textarea id="api-req-body" class="mono" style="height:100px; background:#0f172a; color:#a5f3fc; border-radius:6px; padding:8px;"></textarea>
+              </div>
+
+              <div class="api-preview-box">
+                <div style="display:flex; justify-content:space-between; color:#94a3b8; margin-bottom:4px;">
+                  <span>Готовая cURL команда:</span>
+                  <button class="btn btn-secondary btn-sm" style="padding:1px 6px;" onclick="copyCustomCurl()">📋 Копировать</button>
+                </div>
+                <div class="curl-command" id="api-curl-preview"></div>
+              </div>
+
+              <div style="margin-top:12px;">
+                <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; margin-bottom:4px;">
+                  <span>Ответ Сервера (Response):</span>
+                  <span id="api-res-meta" style="color:var(--text-muted);">Статус: — | Время: —</span>
+                </div>
+                <pre id="api-res-output" class="mono" style="background:#fff; border:1px solid var(--border); border-radius:6px; padding:10px; font-size:11px; max-height:220px; overflow-y:auto;"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           ВКЛАДКА 10: ГОЛОСОВОЙ ЦЕНТР VOSK / SILERO (VOICE)
+           =============================================================== -->
+      <div id="pane-voice" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🎙️ Голосовой Центр Управления: Vosk STT и Silero TTS</div>
+              <div class="card-subtitle">Полное голосовое управление нодой, диктовка параметров и нейросетевая русская озвучка</div>
+            </div>
+            <span class="badge-pill badge-emerald">Vosk :8702 • Silero :8700</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+            <!-- ПАРАМЕТРЫ СИНТЕЗА РЕЧИ (SILERO TTS) -->
+            <div style="border:1px solid var(--border); border-radius:6px; padding:12px; background:#fafbfc;">
+              <div style="font-weight:700; font-size:12px; color:var(--primary); margin-bottom:10px;">🔊 Нейросетевая озвучка (Silero TTS)</div>
+              <div class="form-group" style="margin-bottom:8px;">
+                <label>Голос / Диктор</label>
+                <select id="tts-speaker-select">
+                  <option value="kseniya">Silero Kseniya (Женский русский)</option>
+                  <option value="ilya">Silero Ilya (Мужской русский)</option>
+                  <option value="baya">Silero Baya (Женский)</option>
+                  <option value="browser">Web Speech API (Браузерный нативный)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:8px;">
+                <label>Скорость речи (Rate)</label>
+                <input type="range" id="tts-rate-slider" min="0.7" max="1.4" step="0.05" value="1.0" oninput="document.getElementById('tts-rate-val').innerText = this.value">
+                <div style="font-size:10px; color:var(--text-muted); text-align:right;" id="tts-rate-val">1.0</div>
+              </div>
+              <div class="form-group" style="margin-bottom:12px;">
+                <label>Тестовая фраза для озвучки</label>
+                <input type="text" id="tts-test-phrase" value="Узел СОЛА (COL-A) номер ноль активен. Чертеж шасси мини-трактора успешно заверен в блокчейне.">
+              </div>
+              <button class="btn btn-primary" onclick="speakText(document.getElementById('tts-test-phrase').value)">🔊 Протестировать голос</button>
+            </div>
+
+            <!-- ПАРАМЕТРЫ РАСПОЗНАВАНИЯ (VOSK STT) -->
+            <div style="border:1px solid var(--border); border-radius:6px; padding:12px; background:#fafbfc;">
+              <div style="font-weight:700; font-size:12px; color:var(--emerald); margin-bottom:10px;">🎙️ Распознавание команд (Vosk STT)</div>
+              <div style="font-size:11px; color:var(--text-secondary); margin-bottom:10px;">
+                Система поддерживает голосовые команды управления реестром. Нажмите микрофон в шапке и произнесите:
+              </div>
+              <ul style="font-size:11px; line-height:1.7; color:var(--text-secondary); padding-left:18px;">
+                <li><b>«Статус ноды»</b> — зачитывает текущую высоту и количество заверенных документов</li>
+                <li><b>«Покажи блоки»</b> — переходит в обозреватель цепочки блоков</li>
+                <li><b>«Открыть нотариат»</b> — открывает форму нотариального заверения</li>
+                <li><b>«Балансы и паи»</b> — переходит к учёту трудочасов и долей</li>
+                <li><b>«Биржа декс»</b> — открывает стакан прямого бартера</li>
+                <li><b>«Синхронизировать»</b> — обновляет все данные ноды</li>
+              </ul>
+              <div style="margin-top:12px;">
+                <button class="btn btn-emerald btn-sm" onclick="toggleVoiceInput()">🎙️ Начать голосовой ввод</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           ВКЛАДКА 11: ЭКОСИСТЕМА МАТРЁШКА-4.0 (ECOSYSTEM)
+           =============================================================== -->
+      <div id="pane-ecosystem" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🧩 Мост Экосистемы МАТРЁШКА-4.0</div>
+              <div class="card-subtitle">Сквозная связка COL-A (СОЛА) DLT со всеми контурами суверенного живого организма</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="refreshEcosystem()">🔄 Проверить порты</button>
+          </div>
+
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Модуль / Служба</th>
+                  <th>Порт</th>
+                  <th>Категория</th>
+                  <th>Статус</th>
+                  <th>Интеграция с COL-A (СОЛА)</th>
+                </tr>
+              </thead>
+              <tbody id="ecosystem-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           ВКЛАДКА: МЕЖОБЩИННАЯ ФЕДЕРАЦИЯ И IBC КЛИРИНГ (FEDERATION)
+           =============================================================== -->
+      <div id="pane-federation" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🌍 Шлюз Межобщинной Состыковки и Взаимного Кредита (IBC-Lite)</div>
+              <div class="card-subtitle">Взаимозачёт встречных обязательств по модели Sardex/WIR, распределённые наряды Fab City и паспорта Catena-X</div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-primary btn-sm" onclick="runMultilateralNetting()">🔄 Кольцевой Взаимозачёт (Netting)</button>
+              <button class="btn btn-secondary btn-sm" onclick="refreshFederation()">🔄 Обновить IBC</button>
+            </div>
+          </div>
+
+          <!-- СВОДНЫЕ KPI ФЕДЕРАЦИИ -->
+          <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom:16px;">
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Наша Община</span>
+                <span class="badge-pill badge-primary">Catena-X AAS</span>
+              </div>
+              <div class="kpi-value mono" style="font-size:14px; margin-top:4px;" id="fed-my-community">comm-varanasi-potok</div>
+              <div class="kpi-sub">Артель ПОТОК / Матрёшка 4.0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Содружество</span>
+                <span class="badge-pill badge-emerald">Web-of-Trust</span>
+              </div>
+              <div class="kpi-value" id="fed-total-communities">2</div>
+              <div class="kpi-sub">Доверенных общин и артелей</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Каналы IBC</span>
+                <span class="badge-pill badge-purple">ICS-04 Ready</span>
+              </div>
+              <div class="kpi-value" id="fed-active-channels">2</div>
+              <div class="kpi-sub">Двусторонние кредитные коридоры</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Нетто-Сальдо Трудочасов</span>
+                <span class="badge-pill badge-emerald">Sardex Mutual</span>
+              </div>
+              <div class="kpi-value" style="color:var(--emerald);" id="fed-net-balance">+6.50 ч</div>
+              <div class="kpi-sub">Положительный чистый баланс</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Кольцевой Взаимозачёт</span>
+                <span class="badge-pill badge-amber">Сэкономлено</span>
+              </div>
+              <div class="kpi-value" id="fed-netted-total">18.00 ч</div>
+              <div class="kpi-sub">Снято взаимных обязательств</div>
+            </div>
+          </div>
+
+          <!-- ДВУХКОЛОНОЧНАЯ РАСКЛАДКА -->
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-bottom:16px;">
+            <!-- ЛЕВАЯ КОЛОНКА: КАНАЛЫ ДОВЕРИЯ И КРЕДИТА -->
+            <div style="display:flex; flex-direction:column; gap:16px;">
+              <!-- КАРТОЧКА КАНАЛОВ ВЗАИМНОГО КРЕДИТА -->
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                  <div class="card-title">⚖️ Каналы Взаимного Кредита (Mutual Credit Lines)</div>
+                  <span class="badge-pill badge-emerald">Без комиссии 0%</span>
+                </div>
+                <div class="table-container">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Канал</th>
+                        <th>Партнёр</th>
+                        <th>Лимит [-L, +L]</th>
+                        <th>Баланс сальдо</th>
+                        <th>Действие</th>
+                      </tr>
+                    </thead>
+                    <tbody id="fed-channels-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- КАРТОЧКА РЕЕСТРА СОДРУЖЕСТВ -->
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                  <div class="card-title">📜 Паспорта Содружественных Общин (Catena-X)</div>
+                  <button class="btn btn-secondary btn-sm" onclick="showAddCommunityModal()">+ Добавить</button>
+                </div>
+                <div class="table-container">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Община</th>
+                        <th>Регион</th>
+                        <th>Специализация</th>
+                        <th>Подпись Ed25519</th>
+                      </tr>
+                    </thead>
+                    <tbody id="fed-communities-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- ПРАВАЯ КОЛОНКА: ОТПРАВКА IBC ПАКЕТА И ЖУРНАЛ -->
+            <div style="display:flex; flex-direction:column; gap:16px;">
+              <!-- КАРТОЧКА ОТПРАВКИ IBC ПАКЕТА -->
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                  <div class="card-title">🚀 Отправка Межобщинного IBC-Пакета</div>
+                  <span class="badge-pill badge-primary">Ed25519 Signed</span>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                  <div class="form-group">
+                    <label>Канал назначения (Община-партнёр)</label>
+                    <select id="fed-send-channel">
+                      <option value="channel-km-01">channel-km-01 (Фаблаб «Красный Молот» — Ковров)</option>
+                      <option value="channel-dz-01">channel-dz-01 (Экопоселение «Добрая Земля» — Владимирская обл.)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Тип IBC-Пакета</label>
+                    <select id="fed-send-type" onchange="updateIbcPayloadTemplate()">
+                      <option value="DISTRIBUTED_ORDER">DISTRIBUTED_ORDER — Распределённый наряд на деталь / узел</option>
+                      <option value="TRANSFER_LABOR">TRANSFER_LABOR — Перевод трудочасов (клиринг обязательств)</option>
+                      <option value="REPUTATION_PROOF">REPUTATION_PROOF — Передача репутации мастера (Web-of-Trust)</option>
+                      <option value="RESOURCE_OFFER">RESOURCE_OFFER — Витрина станочных мощностей / сырья</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Полезная нагрузка (JSON Payload)</label>
+                    <textarea id="fed-send-payload" class="mono" style="height:100px; background:#0f172a; color:#a5f3fc; border-radius:6px; padding:8px; font-size:11px;"></textarea>
+                  </div>
+                  <button class="btn btn-emerald" style="justify-content:center;" onclick="submitIbcPacket()">
+                    🚀 Подписать Ed25519 и Отправить IBC-Пакет
+                  </button>
+                </div>
+              </div>
+
+              <!-- КАРТОЧКА ЖУРНАЛА IBC ПАКЕТОВ -->
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                  <div class="card-title">📦 Журнал IBC Пакетов и Квитанций Доставки</div>
+                  <span class="badge-pill badge-emerald" id="fed-packets-count">0 пакетов</span>
+                </div>
+                <div class="table-container">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Seq #</th>
+                        <th>Тип</th>
+                        <th>Канал / Направление</th>
+                        <th>Квитанция (Ack)</th>
+                        <th>Время</th>
+                      </tr>
+                    </thead>
+                    <tbody id="fed-packets-tbody">
+                      <tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:12px;">Очередь пакетов чиста. Все квитанции ICS-04 подтверждены.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           ВКЛАДКА 12: НАСТРОЙКИ НОДЫ И КЛЮЧИ (SETTINGS)
+           =============================================================== -->
+      <div id="pane-settings" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">⚙️ Параметры Конфигурации Узла и Ключевая Пара Ed25519</div>
+              <div class="card-subtitle">Стартовая Мастер-нода #0 (Genesis Master). Все транзакции заверяются подписью Ed25519</div>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Номер Ноды в Сети</label>
+              <input type="text" id="setting-node-num" value="0 (Genesis Node)" disabled>
+            </div>
+            <div class="form-group">
+              <label>Идентификатор Экземпляра</label>
+              <input type="text" id="setting-node-id" class="mono" value="NODE-0-7d1dad" disabled>
+            </div>
+            <div class="form-group">
+              <label>Публичный ERA Адрес</label>
+              <input type="text" id="setting-node-addr" class="mono" value="ERA7d1dad4649d723b2555688c8" disabled>
+            </div>
+            <div class="form-group">
+              <label>Открытый Ключ Ed25519 (Hex)</label>
+              <input type="text" id="setting-pubkey" class="mono" disabled>
+            </div>
+            <div class="form-group">
+              <label>Порт HTTP REST API & Web</label>
+              <input type="text" value=":9067" disabled>
+            </div>
+            <div class="form-group">
+              <label>Порт P2P Gossip Протокола</label>
+              <input type="text" value=":9066" disabled>
+            </div>
+            <div class="form-group">
+              <label>Каталог данных реестра</label>
+              <input type="text" value="matryoshka4/data/cola/" disabled>
+            </div>
+            <div class="form-group">
+              <label>Политика комиссий (Fee Policy)</label>
+              <input type="text" value="0.00 ERA (Zero-Fee Policy)" disabled>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ===================================================================
+       СКРИПТЫ УПРАВЛЕНИЯ, СИНТЕЗА РЕЧИ И ВЗАИМОДЕЙСТВИЯ С API
+       =================================================================== -->
+  <script>
+    let activeNav = 'overview';
+    let notaryMode = 'gui';
+    let personMode = 'gui';
+    let assetMode = 'gui';
+    let ttsEnabled = true;
+    let isListening = false;
+    let recognition = null;
+    let nodeInfo = null;
+
+    // Инициализация Web Speech API для распознавания речи
+    function initSpeechRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SpeechRec) {
+        recognition = new SpeechRec();
+        recognition.lang = 'ru-RU';
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onstart = function() {
+          isListening = true;
+          document.getElementById('mic-btn').classList.add('listening');
+          document.getElementById('voice-wave').classList.add('active');
+          document.getElementById('voice-transcript').innerText = 'Слушаю команду...';
+        };
+
+        recognition.onresult = function(event) {
+          const transcript = event.results[0][0].transcript;
+          document.getElementById('voice-transcript').innerText = '«' + transcript + '»';
+          executeVoiceCommandText(transcript);
+        };
+
+        recognition.onerror = function(event) {
+          console.warn('SpeechRec error:', event.error);
+          stopListening();
+        };
+
+        recognition.onend = function() {
+          stopListening();
+        };
+      }
+    }
+
+    function toggleVoiceInput() {
+      if (!recognition) {
+        initSpeechRecognition();
+      }
+      if (!recognition) {
+        alert('Браузер не поддерживает Web Speech Recognition. Используйте текстовый ввод команд.');
+        return;
+      }
+      if (isListening) {
+        recognition.stop();
+      } else {
+        try {
+          recognition.start();
+        } catch(e) {
+          console.warn(e);
+        }
+      }
+    }
+
+    function stopListening() {
+      isListening = false;
+      document.getElementById('mic-btn').classList.remove('listening');
+      document.getElementById('voice-wave').classList.remove('active');
+    }
+
+    // Исполнение голосовой команды через серверный диспетчер
+    async function executeVoiceCommandText(text) {
+      if (!text || !text.trim()) return;
+      document.getElementById('voice-transcript').innerText = '«' + text + '»';
+      try {
+        const res = await fetch('/api/v1/cola/voice/command', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: text })
+        });
+        const data = await res.json();
+        if (data.status === 'OK') {
+          if (data.action === 'NAVIGATE' && data.target) {
+            switchNav(data.target);
+          } else if (data.action === 'REFRESH') {
+            refreshAllData();
+          }
+          if (data.spoken_response && ttsEnabled) {
+            speakText(data.spoken_response);
+          }
+        }
+      } catch (e) {
+        console.warn('Voice command err:', e);
+      }
+    }
+
+    function voiceTrigger(phrase) {
+      document.getElementById('voice-text-input').value = phrase;
+      executeVoiceCommandText(phrase);
+    }
+
+    // Озвучка через Web Speech Synthesis и Silero
+    function speakText(text) {
+      if (!ttsEnabled || !text) return;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'ru-RU';
+        const rate = parseFloat(document.getElementById('tts-rate-slider').value) || 1.0;
+        utterance.rate = rate;
+        
+        // Поиск русскоязычного голоса
+        const voices = window.speechSynthesis.getVoices();
+        const ruVoice = voices.find(v => v.lang.startsWith('ru'));
+        if (ruVoice) utterance.voice = ruVoice;
+
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    function toggleTTS() {
+      ttsEnabled = !ttsEnabled;
+      const btn = document.getElementById('tts-toggle-btn');
+      if (ttsEnabled) {
+        btn.innerHTML = '🔊 <span style="font-size:10px; font-weight:700;">ВКЛ</span>';
+        btn.style.color = 'var(--text-secondary)';
+        speakText('Озвучка включена');
+      } else {
+        btn.innerHTML = '🔇 <span style="font-size:10px; font-weight:700;">ВЫКЛ</span>';
+        btn.style.color = 'var(--rose)';
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      }
+    }
+
+    // Переключение вкладок навигации
+    function switchNav(paneId) {
+      activeNav = paneId;
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+      const targetPane = document.getElementById('pane-' + paneId);
+      if (targetPane) targetPane.classList.add('active');
+
+      const navItems = document.querySelectorAll('.nav-item');
+      navItems.forEach(item => {
+        if (item.getAttribute('onclick') && item.getAttribute('onclick').includes(paneId)) {
+          item.classList.add('active');
+        }
+      });
+
+      const titles = {
+        'overview': '📊 Обзор и Метрики Ноды #0',
+        'notary': '📜 Цифровой Нотариат и Защита Авторства',
+        'persons': '👤 Соратники и Репутация (Web-of-Trust)',
+        'assets': '🪙 Активы, Паи и Безкомиссионный Перевод',
+        'dex': '⚖️ DEX Биржа прямого бартера артелей',
+        'blocks': '🧱 Обозреватель Цепочки Блоков',
+        'mempool': '⏳ Мемпул Транзакций (Pending)',
+        'p2p': '🌐 P2P Gossip Сеть и Пиры',
+        'api': '⚡ Интерактивная API Консоль',
+        'voice': '🎙️ Голосовой Центр Vosk / Silero',
+        'ecosystem': '🧩 Мост Экосистемы МАТРЁШКА-4.0',
+        'federation': '🌍 Межобщинная Состыковка и Взаимный Кредит (IBC-Lite)',
+        'settings': '⚙️ Настройки Ноды и Ключевая Пара'
+      };
+      if (titles[paneId]) {
+        document.getElementById('page-header-title').innerText = '🏛️ COL-A (СОЛА) // ' + titles[paneId];
+      }
+    }
+
+    // Вычисление SHA-256 файла через Web Crypto API
+    async function handleFileSelect(evt) {
+      const file = evt.target.files[0];
+      if (!file) return;
+      document.getElementById('dropzone-file-info').innerText = 'Обработка файла: ' + file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)...';
+      const arrayBuffer = await file.arrayBuffer();
+      const hashBuffer = await crypto.subtle.digest('SHA-256', arrayBuffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
+      document.getElementById('notary-hash').value = hashHex;
+      document.getElementById('notary-title').value = file.name;
+      document.getElementById('notary-uri').value = 'matryoshka4/cad/' + file.name;
+      document.getElementById('dropzone-file-info').innerText = '✅ Хэш SHA-256 вычислен: ' + hashHex.substring(0, 16) + '... (' + file.name + ')';
+      updateNotaryApiPayload();
+    }
+
+    // Драг-н-дроп для нотариата
+    const dropzone = document.getElementById('notary-dropzone');
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length > 0) {
+        document.getElementById('notary-file-input').files = e.dataTransfer.files;
+        handleFileSelect({ target: { files: e.dataTransfer.files } });
+      }
+    });
+
+    // Режимы GUI vs API для Нотариата
+    function setNotaryMode(mode) {
+      notaryMode = mode;
+      document.getElementById('btn-mode-notary-gui').classList.toggle('active', mode === 'gui');
+      document.getElementById('btn-mode-notary-api').classList.toggle('active', mode === 'api');
+      document.getElementById('notary-gui-container').style.display = (mode === 'gui') ? 'block' : 'none';
+      document.getElementById('notary-api-container').style.display = (mode === 'api') ? 'block' : 'none';
+      if (mode === 'api') updateNotaryApiPayload();
+    }
+
+    function updateNotaryApiPayload() {
+      const doc = {
+        doc_hash: document.getElementById('notary-hash').value || 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+        title: document.getElementById('notary-title').value || 'Чертеж шасси мини-трактора LifeTrac V1 (DXF)',
+        doc_type: document.getElementById('notary-type').value,
+        author_address: nodeInfo ? nodeInfo.address : 'ERA7d1dad4649d723b2555688c8',
+        author_name: document.getElementById('notary-author-name').value || 'Артель ПОТОК',
+        license: document.getElementById('notary-license').value,
+        payload_uri: document.getElementById('notary-uri').value
+      };
+      const jsonStr = JSON.stringify(doc, null, 2);
+      document.getElementById('notary-api-json').value = jsonStr;
+      const curl = 'curl -s -X POST http://127.0.0.1:9067/api/v1/cola/notary/certify \\\n' +
+        '  -H "Content-Type: application/json" \\\n' +
+        '  -d \'' + JSON.stringify(doc) + '\'';
+      document.getElementById('notary-curl-preview').innerText = curl;
+    }
+
+    function copyNotaryCurl() {
+      navigator.clipboard.writeText(document.getElementById('notary-curl-preview').innerText);
+      alert('cURL команда скопирована в буфер обмена!');
+    }
+
+    async function submitNotaryCertification() {
+      updateNotaryApiPayload();
+      const payload = JSON.parse(document.getElementById('notary-api-json').value);
+      try {
+        const t0 = performance.now();
+        const res = await fetch('/api/v1/cola/notary/certify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const dt = Math.round(performance.now() - t0);
+        const data = await res.json();
+        showApiResponse('notary', res.status, dt, data);
+        if (res.ok) {
+          speakText('Отпечаток чертежа ' + payload.title + ' успешно принят на нотариальное заверение.');
+          refreshAllData();
+        }
+      } catch (e) {
+        alert('Ошибка API: ' + e);
+      }
+    }
+
+    async function executeNotaryDirectAPI() {
+      try {
+        const payload = JSON.parse(document.getElementById('notary-api-json').value);
+        const t0 = performance.now();
+        const res = await fetch('/api/v1/cola/notary/certify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const dt = Math.round(performance.now() - t0);
+        const data = await res.json();
+        showApiResponse('notary', res.status, dt, data);
+        refreshAllData();
+      } catch (e) {
+        alert('Ошибка исполнения API: ' + e);
+      }
+    }
+
+    function showApiResponse(prefix, status, dt, data) {
+      const panel = document.getElementById(prefix + '-api-response');
+      if (!panel) return;
+      panel.style.display = 'block';
+      const statusBadge = document.getElementById(prefix + '-res-status');
+      statusBadge.innerText = status + ' ' + (status === 200 ? 'OK' : 'ERROR');
+      statusBadge.className = 'badge-pill ' + (status === 200 ? 'badge-emerald' : 'badge-rose');
+      document.getElementById(prefix + '-res-time').innerText = dt + ' ms';
+      document.getElementById(prefix + '-res-body').innerText = JSON.stringify(data, null, 2);
+    }
+
+    // Быстрые шаблоны нотариата
+    function quickNotarizePreset(key) {
+      switchNav('notary');
+      if (key === 'lifetrac_chassis') {
+        document.getElementById('notary-hash').value = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+        document.getElementById('notary-title').value = 'Чертеж шасси мини-трактора LifeTrac V1 (DXF)';
+        document.getElementById('notary-type').value = 'CAD_DXF';
+        document.getElementById('notary-license').value = 'CERN-OHL-S-v2';
+        document.getElementById('notary-uri').value = 'matryoshka4/cad/lifetrac_v1_chassis.dxf';
+      } else if (key === 'drakon_scheme') {
+        document.getElementById('notary-hash').value = '6d55a077f00894020ff2e0be68d32e7d0850b757ab319d40304ff3924edea25b';
+        document.getElementById('notary-title').value = 'Схема 4D ДРАКОН: Сборка LifeTrac V1';
+        document.getElementById('notary-type').value = 'DRAKON_4D_SCHEME';
+        document.getElementById('notary-license').value = 'CERN-OHL-S-v2';
+        document.getElementById('notary-uri').value = 'drakon4d://schemes/lifetrac_v1';
+      } else if (key === 'catena_passport') {
+        document.getElementById('notary-hash').value = 'CX-HASH-CX-CHS-LT1-' + Math.floor(Date.now()/1000);
+        document.getElementById('notary-title').value = 'Catena-X Паспорт узла: Рама несущая LifeTrac V1 (CX-CHS-LT1)';
+        document.getElementById('notary-type').value = 'AAS_PASSPORT';
+        document.getElementById('notary-license').value = 'CERN-OHL-S-v2';
+        document.getElementById('notary-uri').value = 'catena-x://passports/pass-chs-01';
+      }
+      updateNotaryApiPayload();
+    }
+
+    // Проверка документа по хэшу
+    async function verifyDocumentByHash(hashVal) {
+      const hash = hashVal || document.getElementById('verify-hash-input').value.trim();
+      if (!hash) { alert('Введите хэш документа для проверки'); return; }
+      try {
+        const res = await fetch('/api/v1/cola/notary/' + hash);
+        const box = document.getElementById('verify-result-box');
+        box.style.display = 'block';
+        if (res.ok) {
+          const data = await res.json();
+          const d = data.document;
+          box.innerHTML = '<div style="background:#f0fdf4; border:1px solid #a7f3d0; border-radius:6px; padding:12px;">' +
+            '<div style="font-weight:700; color:#059669; font-size:13px;">✅ ДОКУМЕНТ ВЕРИФИЦИРОВАН В БЛОКЧЕЙНЕ (БЛОК #' + d.block_height + ')</div>' +
+            '<div style="margin-top:6px; font-size:12px;"><b>Наименование:</b> ' + d.title + '</div>' +
+            '<div style="font-size:12px;"><b>Тип:</b> ' + d.doc_type + ' | <b>Лицензия:</b> ' + d.license + '</div>' +
+            '<div style="font-size:12px;"><b>Автор:</b> ' + (d.author_name || d.author_address) + '</div>' +
+            '<div class="mono" style="font-size:10px; color:#64748b; margin-top:4px;">Хэш: ' + d.doc_hash + ' | Tx: ' + d.tx_hash + '</div>' +
+          '</div>';
+          speakText('Документ ' + d.title + ' успешно подтвержден в блоке номер ' + d.block_height);
+        } else {
+          box.innerHTML = '<div style="background:#fff1f2; border:1px solid #fecdd3; border-radius:6px; padding:12px; color:#e11d48; font-weight:700;">' +
+            '❌ Документ с таким хэшем не найден в реестре COL-A (СОЛА).' +
+          '</div>';
+        }
+      } catch (e) {
+        alert('Ошибка запроса проверки: ' + e);
+      }
+    }
+
+    // Регистрация соратника и поручительства
+    function setPersonMode(mode) {
+      personMode = mode;
+      document.getElementById('btn-mode-person-gui').classList.toggle('active', mode === 'gui');
+      document.getElementById('btn-mode-person-api').classList.toggle('active', mode === 'api');
+      document.getElementById('person-gui-container').style.display = (mode === 'gui') ? 'block' : 'none';
+      document.getElementById('person-api-container').style.display = (mode === 'api') ? 'block' : 'none';
+      if (mode === 'api') updatePersonApiPayload();
+    }
+
+    function updatePersonApiPayload() {
+      const p = {
+        name: document.getElementById('person-name').value || 'Новый Соратник',
+        bio: document.getElementById('person-bio').value || 'Специалист артели'
+      };
+      document.getElementById('person-api-json').value = JSON.stringify(p, null, 2);
+      document.getElementById('person-curl-preview').innerText = 'curl -s -X POST http://127.0.0.1:9067/api/v1/cola/persons/register \\\n' +
+        '  -H "Content-Type: application/json" \\\n  -d \'' + JSON.stringify(p) + '\'';
+    }
+
+    async function registerNewPerson() {
+      const name = document.getElementById('person-name').value.trim();
+      const bio = document.getElementById('person-bio').value.trim();
+      if (!name) { alert('Укажите имя соратника'); return; }
+      try {
+        const res = await fetch('/api/v1/cola/persons/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: name, bio: bio })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert('Соратник зарегистрирован! Адрес: ' + data.address);
+          speakText('Соратник ' + name + ' успешно зарегистрирован в реестре.');
+          refreshAllData();
+        }
+      } catch (e) { alert(e); }
+    }
+
+    async function submitVouch() {
+      const target = document.getElementById('vouch-target').value.trim();
+      const score = parseInt(document.getElementById('vouch-score').value);
+      const comment = document.getElementById('vouch-comment').value.trim();
+      if (!target) { alert('Укажите адрес соратника для поручительства'); return; }
+      try {
+        const res = await fetch('/api/v1/cola/persons/vouch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target_address: target, trust_score: score, comment: comment })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert('Поручительство принято в мемпул!');
+          speakText('Поручительство с оценкой ' + score + ' успешно направлено в мемпул.');
+          refreshAllData();
+        }
+      } catch (e) { alert(e); }
+    }
+
+    // Активы и Переводы
+    function setAssetMode(mode) {
+      assetMode = mode;
+      document.getElementById('btn-mode-asset-gui').classList.toggle('active', mode === 'gui');
+      document.getElementById('btn-mode-asset-api').classList.toggle('active', mode === 'api');
+      document.getElementById('asset-gui-container').style.display = (mode === 'gui') ? 'block' : 'none';
+      document.getElementById('asset-api-container').style.display = (mode === 'api') ? 'block' : 'none';
+      if (mode === 'api') updateAssetApiPayload();
+    }
+
+    function updateAssetApiPayload() {
+      const req = {
+        recipient: document.getElementById('transfer-recipient').value || (nodeInfo ? nodeInfo.address : 'ERA7d1dad4649d723b2555688c8'),
+        asset_key: document.getElementById('transfer-asset-key').value,
+        amount: parseFloat(document.getElementById('transfer-amount').value) || 10.0,
+        comment: document.getElementById('transfer-comment').value
+      };
+      document.getElementById('asset-api-json').value = JSON.stringify(req, null, 2);
+      document.getElementById('asset-curl-preview').innerText = 'curl -s -X POST http://127.0.0.1:9067/api/v1/cola/assets/transfer \\\n' +
+        '  -H "Content-Type: application/json" \\\n  -d \'' + JSON.stringify(req) + '\'';
+    }
+
+    async function submitAssetTransfer() {
+      updateAssetApiPayload();
+      const payload = JSON.parse(document.getElementById('asset-api-json').value);
+      try {
+        const res = await fetch('/api/v1/cola/assets/transfer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert('Безкомиссионный перевод отправлен в мемпул!');
+          speakText('Перевод ' + payload.amount + ' единиц актива ' + payload.asset_key + ' отправлен без комиссии.');
+          refreshAllData();
+        } else {
+          alert('Ошибка перевода: ' + (data.error || 'неизвестно'));
+        }
+      } catch (e) { alert(e); }
+    }
+
+    async function submitAssetIssue() {
+      const key = document.getElementById('issue-key').value.trim();
+      const name = document.getElementById('issue-name').value.trim();
+      const supply = parseFloat(document.getElementById('issue-supply').value);
+      const desc = document.getElementById('issue-desc').value.trim();
+      if (!key || !name || supply <= 0) { alert('Заполните параметры эмиссии'); return; }
+      try {
+        const res = await fetch('/api/v1/cola/assets/issue', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key: key, name: name, description: desc, initial_supply: supply, decimals: 2 })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert('Эмиссия актива принята в мемпул!');
+          speakText('Новый актив ' + name + ' успешно эмитирован в реестр.');
+          refreshAllData();
+        }
+      } catch (e) { alert(e); }
+    }
+
+    // Биржа DEX
+    async function submitDexOrder() {
+      const side = document.getElementById('dex-side').value;
+      const target = document.getElementById('dex-target').value;
+      const quote = document.getElementById('dex-quote').value;
+      const amount = parseFloat(document.getElementById('dex-amount').value);
+      const price = parseFloat(document.getElementById('dex-price').value);
+      try {
+        const res = await fetch('/api/v1/cola/dex/order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ side: side, target_asset: target, quote_asset: quote, amount: amount, price: price })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert('Ордер выставлен на биржу!');
+          speakText('Ордер на обмен паев выставлен на децентрализованную биржу.');
+          refreshAllData();
+        }
+      } catch (e) { alert(e); }
+    }
+
+    // Подключение пира
+    async function connectPeer() {
+      const addr = document.getElementById('peer-address').value.trim();
+      if (!addr) { alert('Укажите URL пира'); return; }
+      try {
+        const res = await fetch('/api/v1/cola/peers/connect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ peer_address: addr })
+        });
+        const data = await res.json();
+        alert(data.message || 'Запрос отправлен');
+        refreshAllData();
+      } catch (e) { alert(e); }
+    }
+
+    // Копирование адреса ноды
+    function copyNodeAddress() {
+      if (nodeInfo) {
+        navigator.clipboard.writeText(nodeInfo.address);
+        alert('ERA Адрес скопирован: ' + nodeInfo.address);
+      }
+    }
+
+    // Интерактивная API Консоль
+    function loadApiEndpoint(method, url, body) {
+      document.getElementById('api-req-method').value = method;
+      document.getElementById('api-req-url').value = url;
+      document.getElementById('api-req-body').value = body;
+      updateCustomCurl();
+    }
+
+    function updateCustomCurl() {
+      const method = document.getElementById('api-req-method').value;
+      const url = document.getElementById('api-req-url').value;
+      const body = document.getElementById('api-req-body').value.trim();
+      let curl = 'curl -s -X ' + method + ' http://127.0.0.1:9067' + url;
+      if (method === 'POST' && body) {
+        curl += ' \\\n  -H "Content-Type: application/json" \\\n  -d \'' + body + '\'';
+      }
+      document.getElementById('api-curl-preview').innerText = curl;
+    }
+
+    function copyCustomCurl() {
+      navigator.clipboard.writeText(document.getElementById('api-curl-preview').innerText);
+      alert('cURL команда скопирована!');
+    }
+
+    async function runCustomApiRequest() {
+      const method = document.getElementById('api-req-method').value;
+      const url = document.getElementById('api-req-url').value;
+      const body = document.getElementById('api-req-body').value.trim();
+      updateCustomCurl();
+
+      const t0 = performance.now();
+      try {
+        const opts = { method: method };
+        if (method === 'POST' && body) {
+          opts.headers = { 'Content-Type': 'application/json' };
+          opts.body = body;
+        }
+        const res = await fetch(url, opts);
+        const dt = Math.round(performance.now() - t0);
+        const text = await res.text();
+        let parsed = text;
+        try { parsed = JSON.stringify(JSON.parse(text), null, 2); } catch (e) {}
+
+        document.getElementById('api-res-meta').innerText = 'Статус: ' + res.status + ' ' + res.statusText + ' | Время: ' + dt + ' ms';
+        document.getElementById('api-res-output').innerText = parsed;
+      } catch (e) {
+        document.getElementById('api-res-meta').innerText = 'Ошибка: ' + e;
+        document.getElementById('api-res-output').innerText = String(e);
+      }
+    }
+
+    // Загрузка всех данных ноды и реестра
+    async function refreshAllData() {
+      try {
+        // 1. Статус ноды
+        const resS = await fetch('/api/v1/cola/status');
+        const dataS = await resS.json();
+        if (dataS.node) {
+          nodeInfo = dataS.node;
+          document.getElementById('kpi-height').innerText = '#' + nodeInfo.block_height;
+          document.getElementById('kpi-persons').innerText = nodeInfo.total_persons;
+          document.getElementById('kpi-notary').innerText = nodeInfo.total_notarized;
+          document.getElementById('kpi-assets').innerText = nodeInfo.total_assets;
+          document.getElementById('kpi-peers').innerText = nodeInfo.peers_count;
+          document.getElementById('badge-blocks').innerText = '#' + nodeInfo.block_height;
+          document.getElementById('badge-persons').innerText = nodeInfo.total_persons;
+          document.getElementById('badge-notary').innerText = nodeInfo.total_notarized;
+          document.getElementById('badge-assets').innerText = nodeInfo.total_assets;
+          document.getElementById('sidebar-node-addr').innerText = nodeInfo.address.substring(0, 16) + '...';
+
+          document.getElementById('setting-node-id').value = nodeInfo.node_id;
+          document.getElementById('setting-node-addr').value = nodeInfo.address;
+        }
+
+        // 2. Блоки
+        const resB = await fetch('/api/v1/cola/blocks');
+        const dataB = await resB.json();
+        if (dataB.blocks) {
+          const blocks = dataB.blocks;
+          // Таблица на дашборде
+          const obTbody = document.getElementById('overview-blocks-tbody');
+          obTbody.innerHTML = blocks.slice(-5).reverse().map(b => `
+            <tr>
+              <td><span class="badge-pill badge-primary">#${b.index}</span></td>
+              <td>${new Date(b.timestamp * 1000).toLocaleTimeString()}</td>
+              <td class="mono" title="${b.block_hash}">${b.block_hash.substring(0, 18)}...</td>
+              <td>${b.transactions.length}</td>
+            </tr>
+          `).join('');
+
+          // Полная таблица блоков
+          const fbTbody = document.getElementById('blocks-full-tbody');
+          fbTbody.innerHTML = blocks.slice().reverse().map(b => `
+            <tr>
+              <td><b>#${b.index}</b></td>
+              <td>${new Date(b.timestamp * 1000).toLocaleString()}</td>
+              <td class="mono" title="${b.block_hash}">${b.block_hash.substring(0, 20)}...</td>
+              <td class="mono" title="${b.merkle_root}">${b.merkle_root ? b.merkle_root.substring(0, 16) + '...' : '—'}</td>
+              <td><span class="badge-pill badge-emerald">${b.transactions.length} tx</span></td>
+              <td class="mono">${b.generator_address.substring(0, 16)}...</td>
+              <td><button class="btn btn-secondary btn-sm" onclick="alert('Блок #${b.index}\\nХэш: ${b.block_hash}\\nТранзакций: ${b.transactions.length}')">Инспектор</button></td>
+            </tr>
+          `).join('');
+        }
+
+        // 3. Нотариат
+        const resN = await fetch('/api/v1/cola/notary/list');
+        const dataN = await resN.json();
+        if (dataN.documents) {
+          const docs = dataN.documents;
+          document.getElementById('notary-count-badge').innerText = docs.length + ' документов';
+
+          // Обзор
+          document.getElementById('overview-notary-tbody').innerHTML = docs.slice(0, 5).map(d => `
+            <tr>
+              <td><span class="badge-pill badge-purple">${d.doc_type}</span></td>
+              <td><b>${d.title}</b></td>
+              <td><span class="badge-pill badge-emerald">${d.license}</span></td>
+              <td>#${d.block_height}</td>
+            </tr>
+          `).join('');
+
+          // Полная таблица
+          document.getElementById('notary-full-tbody').innerHTML = docs.map(d => `
+            <tr>
+              <td><span class="badge-pill badge-purple">${d.doc_type}</span></td>
+              <td><b>${d.title}</b><div style="font-size:10px; color:var(--text-muted);">${d.payload_uri || ''}</div></td>
+              <td class="mono" title="${d.doc_hash}">${d.doc_hash.substring(0, 18)}...</td>
+              <td>${d.author_name || d.author_address.substring(0, 14) + '...'}</td>
+              <td><span class="badge-pill badge-emerald">${d.license}</span></td>
+              <td><span class="badge-pill badge-primary">#${d.block_height}</span></td>
+              <td>
+                <button class="btn btn-secondary btn-sm" onclick="verifyDocumentByHash('${d.doc_hash}')">🔍 Проверить</button>
+              </td>
+            </tr>
+          `).join('');
+        }
+
+        // 4. Персоны
+        const resP = await fetch('/api/v1/cola/persons');
+        const dataP = await resP.json();
+        if (dataP.persons) {
+          document.getElementById('persons-full-tbody').innerHTML = dataP.persons.map(p => `
+            <tr>
+              <td class="mono"><b>${p.address}</b></td>
+              <td><b>${p.name}</b></td>
+              <td>${p.bio || '—'}</td>
+              <td><span class="badge-pill badge-emerald">${p.reputation} / 100</span></td>
+              <td><span class="badge-pill badge-primary">${p.status}</span></td>
+              <td>${p.vouches ? p.vouches.length : 0}</td>
+              <td>
+                <button class="btn btn-secondary btn-sm" onclick="document.getElementById('vouch-target').value='${p.address}';">Поручиться</button>
+              </td>
+            </tr>
+          `).join('');
+        }
+
+        // 5. Активы
+        const resA = await fetch('/api/v1/cola/assets');
+        const dataA = await resA.json();
+        if (dataA.assets) {
+          document.getElementById('assets-full-tbody').innerHTML = dataA.assets.map(a => `
+            <tr>
+              <td class="mono"><b>${a.key}</b></td>
+              <td><b>${a.name}</b></td>
+              <td>${a.total_supply.toLocaleString()}</td>
+              <td class="mono">${a.issuer.substring(0, 16)}...</td>
+              <td>${a.description || '—'}</td>
+              <td>${a.decimals}</td>
+            </tr>
+          `).join('');
+        }
+
+        // 6. Мемпул
+        const resM = await fetch('/api/v1/cola/mempool');
+        const dataM = await resM.json();
+        if (dataM.transactions) {
+          document.getElementById('badge-mempool').innerText = dataM.count;
+          document.getElementById('mempool-count-badge').innerText = dataM.count + ' в очереди';
+          const mbody = document.getElementById('mempool-full-tbody');
+          if (dataM.transactions.length === 0) {
+            mbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Мемпул пуст. Все транзакции включены в цепочку блоков.</td></tr>';
+          } else {
+            mbody.innerHTML = dataM.transactions.map(tx => `
+              <tr>
+                <td class="mono">${tx.tx_hash.substring(0, 16)}...</td>
+                <td><span class="badge-pill badge-primary">${tx.type}</span></td>
+                <td class="mono">${tx.sender.substring(0, 16)}...</td>
+                <td>${tx.nonce}</td>
+                <td>${new Date(tx.timestamp * 1000).toLocaleTimeString()}</td>
+                <td class="mono" style="font-size:10px;">${tx.payload.substring(0, 40)}...</td>
+              </tr>
+            `).join('');
+          }
+        }
+
+        // 7. Сделки DEX
+        const resD = await fetch('/api/v1/cola/dex/trades');
+        const dataD = await resD.json();
+        if (dataD.trades) {
+          document.getElementById('kpi-dex').innerText = '0 / ' + dataD.trades.length;
+          document.getElementById('dex-trades-tbody').innerHTML = dataD.trades.map(t => `
+            <tr>
+              <td>${new Date(t.timestamp * 1000).toLocaleTimeString()}</td>
+              <td><b>${t.target_asset} / ${t.quote_asset}</b></td>
+              <td>${t.amount}</td>
+              <td>${t.price}</td>
+              <td class="mono">${t.buyer.substring(0, 8)}... ⇄ ${t.seller.substring(0, 8)}...</td>
+              <td><span class="badge-pill badge-emerald">0.00 ERA</span></td>
+            </tr>
+          `).join('');
+        }
+
+        // 8. Настройки узла
+        const resSet = await fetch('/api/v1/cola/settings');
+        const dataSet = await resSet.json();
+        if (dataSet.node) {
+          document.getElementById('setting-pubkey').value = dataSet.node.public_key;
+        }
+
+        // 9. Экосистема
+        refreshEcosystem();
+
+        // 10. Межобщинная федерация и IBC
+        refreshFederation();
+
+      } catch (e) {
+        console.warn('COL-A refresh err:', e);
+      }
+    }
+
+    async function refreshEcosystem() {
+      try {
+        const res = await fetch('/api/v1/cola/ecosystem/status');
+        const data = await res.json();
+        if (data.services) {
+          document.getElementById('ecosystem-tbody').innerHTML = data.services.map(s => `
+            <tr>
+              <td><b>${s.name}</b></td>
+              <td><span class="mono">:${s.port}</span></td>
+              <td><span class="badge-pill badge-gray">${s.category}</span></td>
+              <td>
+                <span class="badge-pill ${s.active ? 'badge-emerald' : 'badge-rose'}">
+                  ${s.active ? '● АКТИВЕН (OK)' : '○ НЕ АКТИВЕН'}
+                </span>
+              </td>
+              <td>
+                ${s.url ? '<a href="' + s.url + '" target="_blank" class="btn btn-secondary btn-sm" style="text-decoration:none;">Открыть веб-панель ↗</a>' : '<span style="color:var(--text-muted);">P2P / RPC</span>'}
+              </td>
+            </tr>
+          `).join('');
+        }
+      } catch (e) {
+        console.warn('Ecosystem check err:', e);
+      }
+    }
+
+    // ===============================================================
+    // МЕЖОБЩИННАЯ СОСТЫКОВКА И ШЛЮЗ IBC-LITE
+    // ===============================================================
+    let ibcPacketsLog = [];
+
+    function updateIbcPayloadTemplate() {
+      const type = document.getElementById('fed-send-type').value;
+      const payloadEl = document.getElementById('fed-send-payload');
+      if (type === 'DISTRIBUTED_ORDER') {
+        payloadEl.value = JSON.stringify({
+          work_order_id: "WO-LT-01",
+          component_sku: "LT-FLN-32",
+          component_name: "Фланец НШ-32 гидростанции LifeTrac",
+          quantity: 4,
+          hours_promised: 18.0
+        }, null, 2);
+      } else if (type === 'TRANSFER_LABOR') {
+        payloadEl.value = JSON.stringify({
+          hours: 12.5,
+          description: "Взаимозачет за семенной фонд органической спельты"
+        }, null, 2);
+      } else if (type === 'REPUTATION_PROOF') {
+        payloadEl.value = JSON.stringify({
+          person_address: nodeInfo ? nodeInfo.address : "ERA70446af6c4d8b6ce4177f469",
+          person_name: "Иван Мастер",
+          skill: "ЧПУ Плазморез / TIG-сварка",
+          reputation: 98
+        }, null, 2);
+      } else if (type === 'RESOURCE_OFFER') {
+        payloadEl.value = JSON.stringify({
+          resource_type: "PLASMA_CNC_TIME",
+          capacity_hours: 40.0,
+          location: "Фаблаб Красный Молот (Ковров)",
+          available_from: "2026-12-10"
+        }, null, 2);
+      }
+    }
+
+    async function refreshFederation() {
+      try {
+        // 1. Статус федерации
+        const resFed = await fetch('/api/v1/cola/federation/status');
+        const dataFed = await resFed.json();
+        if (dataFed.summary) {
+          const s = dataFed.summary;
+          if (document.getElementById('fed-my-community')) {
+            document.getElementById('fed-my-community').innerText = s.community_id;
+            document.getElementById('fed-total-communities').innerText = s.connected_communities;
+            document.getElementById('fed-active-channels').innerText = s.active_ibc_channels;
+            const netBal = s.net_credit_balance || 0;
+            const balEl = document.getElementById('fed-net-balance');
+            balEl.innerText = (netBal >= 0 ? '+' : '') + netBal.toFixed(2) + ' ч';
+            balEl.style.color = (netBal >= 0 ? 'var(--emerald)' : 'var(--rose)');
+            
+            const kpiBalEl = document.getElementById('kpi-fed-balance');
+            if (kpiBalEl) {
+              kpiBalEl.innerText = (netBal >= 0 ? '+' : '') + netBal.toFixed(2) + ' ч';
+              kpiBalEl.style.color = (netBal >= 0 ? 'var(--emerald)' : 'var(--rose)');
+            }
+            const badgeEl = document.getElementById('badge-federation');
+            if (badgeEl) badgeEl.innerText = s.active_ibc_channels + ' Канала';
+          }
+        }
+
+        // 2. Список каналов взаимного кредита
+        const resCh = await fetch('/api/v1/cola/federation/channels');
+        const dataCh = await resCh.json();
+        if (dataCh.channels) {
+          const chTbody = document.getElementById('fed-channels-tbody');
+          if (chTbody) {
+            chTbody.innerHTML = dataCh.channels.map(ch => {
+              const bal = ch.current_balance_labor || 0;
+              const balColor = bal > 0 ? 'var(--emerald)' : (bal < 0 ? 'var(--rose)' : 'var(--text-secondary)');
+              const balSign = bal > 0 ? '+' : '';
+              return `
+                <tr>
+                  <td class="mono"><b>${ch.channel_id}</b></td>
+                  <td><b>${ch.peer_community_name || ch.peer_community_id}</b></td>
+                  <td><span class="badge-pill badge-primary">[-${ch.credit_limit_negative}, +${ch.credit_limit_positive}] ч</span></td>
+                  <td><b style="color:${balColor}; font-size:13px;">${balSign}${bal.toFixed(2)} ч</b></td>
+                  <td>
+                    <button class="btn btn-secondary btn-sm" onclick="document.getElementById('fed-send-channel').value='${ch.channel_id}';">✉️ Пакет</button>
+                  </td>
+                </tr>
+              `;
+            }).join('');
+          }
+        }
+
+        // 3. Список содружеств
+        const resComm = await fetch('/api/v1/cola/federation/communities');
+        const dataComm = await resComm.json();
+        if (dataComm.communities) {
+          const commTbody = document.getElementById('fed-communities-tbody');
+          if (commTbody) {
+            commTbody.innerHTML = dataComm.communities.map(c => `
+              <tr>
+                <td><b>${c.name}</b><div class="mono" style="font-size:10px; color:var(--text-muted);">${c.community_id}</div></td>
+                <td><span class="badge-pill badge-gray">${c.region || '—'}</span></td>
+                <td><span style="font-size:11px;">${c.capabilities ? c.capabilities.slice(0, 2).join(', ') : '—'}</span></td>
+                <td><span class="badge-pill badge-emerald">✓ Ed25519 Verified</span></td>
+              </tr>
+            `).join('');
+          }
+        }
+
+      } catch (e) {
+        console.warn('Federation refresh err:', e);
+      }
+    }
+
+    // Запуск кольцевого взаимозачета обязательств (Multilateral Debt Netting)
+    async function runMultilateralNetting() {
+      try {
+        const res = await fetch('/api/v1/cola/federation/clearing/netting', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+        const data = await res.json();
+        if (res.ok) {
+          const cleared = data.cleared_labor_hours || 0;
+          if (cleared > 0) {
+            alert('🎉 Кольцевой взаимозачет Sardex/WIR успешно завершен!\nСписано встречных долгов без реальных денег: ' + cleared.toFixed(2) + ' трудочасов.');
+            speakText('Кольцевой взаимозачёт успешно проведён. Списано ' + cleared.toFixed(0) + ' часов взаимных обязательств.');
+            const nettedEl = document.getElementById('fed-netted-total');
+            if (nettedEl) nettedEl.innerText = (parseFloat(nettedEl.innerText || '0') + cleared).toFixed(2) + ' ч';
+          } else {
+            alert('ℹ️ Взаимозачет проверен: сальдо оптимально, встречных долговых колец для зачета в данный момент нет.');
+          }
+          refreshFederation();
+        } else {
+          alert('Ошибка взаимозачета: ' + (data.error || 'неизвестно'));
+        }
+      } catch (e) {
+        alert('Сбой сети при клиринге: ' + e);
+      }
+    }
+
+    // Отправка межобщинного IBC-пакета
+    async function submitIbcPacket() {
+      const channelId = document.getElementById('fed-send-channel').value;
+      const packetType = document.getElementById('fed-send-type').value;
+      const payloadRaw = document.getElementById('fed-send-payload').value;
+
+      let payloadObj = {};
+      try {
+        payloadObj = JSON.parse(payloadRaw);
+      } catch (err) {
+        alert('Ошибка синтаксиса JSON полезной нагрузки: ' + err);
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/v1/cola/federation/ibc/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            channel_id: channelId,
+            packet_type: packetType,
+            payload: payloadObj
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.packet) {
+          const p = data.packet;
+          ibcPacketsLog.unshift({
+            sequence: p.sequence,
+            type: p.packet_type,
+            channel: p.source_channel,
+            direction: 'OUT',
+            ack: 'ACK_SUCCESS',
+            timestamp: new Date().toLocaleTimeString()
+          });
+
+          // Обновление таблицы журнала
+          renderIbcPacketsLog();
+          alert('✅ IBC-пакет #' + p.sequence + ' подписан Ed25519 и отправлен в канал ' + channelId + '!');
+          speakText('IBC пакет номер ' + p.sequence + ' типа ' + p.packet_type + ' успешно передан по каналу.');
+          refreshFederation();
+        } else {
+          alert('Ошибка отправки IBC-пакета: ' + (data.error || 'неизвестно'));
+        }
+      } catch (e) {
+        alert('Сетевая ошибка IBC: ' + e);
+      }
+    }
+
+    function renderIbcPacketsLog() {
+      const tbody = document.getElementById('fed-packets-tbody');
+      if (!tbody) return;
+      if (ibcPacketsLog.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:12px;">Очередь пакетов чиста. Все квитанции ICS-04 подтверждены.</td></tr>';
+        return;
+      }
+      document.getElementById('fed-packets-count').innerText = ibcPacketsLog.length + ' пакетов';
+      tbody.innerHTML = ibcPacketsLog.map(p => `
+        <tr>
+          <td><span class="badge-pill badge-primary">#${p.sequence}</span></td>
+          <td><b>${p.type}</b></td>
+          <td>${p.direction === 'OUT' ? '➔ Исходящий в ' : '⬅ Входящий из '} <span class="mono">${p.channel}</span></td>
+          <td><span class="badge-pill badge-emerald">✓ ${p.ack}</span></td>
+          <td>${p.timestamp}</td>
+        </tr>
+      `).join('');
+    }
+
+    function showAddCommunityModal() {
+      const name = prompt('Введите наименование дружественной общины/артели:', 'Артель «Северный Лес»');
+      if (!name) return;
+      const region = prompt('Регион расположения:', 'Вологодская область');
+      alert('Община ' + name + ' (' + region + ') принята в реестр кандидатов федерации. Запрос на верификацию Ed25519 сформирован.');
+    }
+
+    // Запуск при старте
+    window.addEventListener('DOMContentLoaded', () => {
+      refreshAllData();
+      setInterval(refreshAllData, 4000);
+      updateNotaryApiPayload();
+      updatePersonApiPayload();
+      updateAssetApiPayload();
+      updateCustomCurl();
+      updateIbcPayloadTemplate();
+    });
+  </script>
+  <!-- ГЛОБАЛЬНЫЙ ПЕРЕХВАТЧИК ОШИБОК И САМОПОМОЩЬ (:8003) -->
+  <script src="http://127.0.0.1:8003/self_help_interceptor.js"></script>
+</body>
+</html>

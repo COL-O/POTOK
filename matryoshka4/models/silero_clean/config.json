@@ -1,0 +1,44 @@
+{
+  "model_name": "silero-tts-v5.6-clean",
+  "version": "5.6.0",
+  "release_date": "2026-12",
+  "language": "ru",
+  "vendor": "Silero Models (Official v5.6 Specification)",
+  "engine_variant": "v5.6_ru_neural_prosody",
+  "speakers": ["aidar", "baya", "kseniya", "xenia", "eugene", "random"],
+  "default_speaker": "baya",
+  "emotions": ["neutral", "cheerful", "serious", "calm", "alarm"],
+  "default_emotion": "neutral",
+  "sample_rates": [8000, 24000, 48000],
+  "default_sample_rate": 24000,
+  "audio_formats": ["audio/wav", "audio/ogg", "audio/mp3", "raw_pcm"],
+  "default_format": "audio/wav",
+  "ssml_support": true,
+  "ssml_tags": ["speak", "prosody", "break", "emphasis", "sub", "voice"],
+  "stress_marking": {
+    "enabled": true,
+    "symbol": "+",
+    "description": "Знак плюс '+' ставится перед ударной гласной (например, 'Матр+ёшка', 'п+олка', 'Лайфт+рак', 'з+апуск')"
+  },
+  "algorithmic_features": {
+    "put_accent": true,
+    "put_yo": true,
+    "normalize_digits": true,
+    "expand_abbreviations": true,
+    "neural_dynamic_prosody_v56": true
+  },
+  "prosody_controls": {
+    "rate_range": [0.5, 2.0],
+    "pitch_range": [-12.0, 12.0],
+    "volume_gain_db": [-18.0, 12.0]
+  },
+  "server_port": 8700,
+  "endpoints": {
+    "synthesize": "/api/v1/synthesize",
+    "tts_standard": "/tts",
+    "speakers": "/api/v1/speakers",
+    "emotions": "/api/v1/emotions",
+    "health": "/health",
+    "ssml_preview": "/api/v1/ssml/preview"
+  }
+}

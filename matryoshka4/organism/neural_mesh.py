@@ -27,14 +27,25 @@ from organism.ternary_engine import ternary_engine, ternary_net
 from organism.drakon4d_runtime import drakon4d_bp
 from organism.cortex import get_cortex
 from organism.nano_guilds import nano_swarm
+from organism.nano_allies import nano_allies_assembly
+from organism.evolutionary_engines import evolutionary_cadres
 from organism.action_cortex import get_action_coordinator
 from organism.autonomous_lifelong_pulse import autonomous_pulse
+from organism.self_healing import self_healing_bp
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
+app.register_blueprint(self_healing_bp)
 
 # Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
 autonomous_pulse.start()
+
+# Старт автономного коллектора телеметрии VictoriaMetrics (:8428, режим ноутбуков 10+ лет)
+try:
+    from organism.telemetry_victoriametrics import telemetry_collector
+    telemetry_collector.start()
+except Exception as e:
+    print(f"[Telemetry VM] Запуск коллектора пропущен: {e}")
 
 # Старт встроенного многомерного ClickHouse HTTP-сервера (:8123)
 try:
@@ -52,6 +63,14 @@ def serve_drakon4d_editor():
         with open(ed_path, "r", encoding="utf-8") as f:
             return f.read(), 200, {"Content-Type": "text/html; charset=utf-8"}
     return "DRAKON-4D Editor loading...", 200
+
+@app.route("/voice_navigator.js")
+def serve_voice_navigator_js():
+    p = WORKSPACE_ROOT / "matryoshka4" / "organism" / "ui" / "voice_navigator.js"
+    if p.exists():
+        with open(p, "r", encoding="utf-8") as f:
+            return f.read(), 200, {"Content-Type": "application/javascript; charset=utf-8"}
+    return "/* not found */", 404
 
 # -----------------------------------------------------------------------------
 # 1. МАЛЫЕ НЕЙРОСЕТИ ОРГАНИЗМА (ON-DEVICE CPU NEURAL MODELS)
@@ -341,6 +360,8 @@ def get_state():
             ],
             "active_neural_models": 3,
             "gokan_carpet_models": mycelium_snap["total_models"],
+            "nano_allies_models": nano_allies_assembly.total_new_allies,
+            "total_biocenosis_models": nano_allies_assembly.total_whole_biocenosis,
             "liquid_cfc_active": True,
             "biocenosis_guilds": 5,
             "total_junctions": len(DAISIES),
@@ -537,6 +558,145 @@ def nanoswarm_pulse():
     return jsonify(nano_swarm.pulse_all_guilds(sensor_val))
 
 
+# -----------------------------------------------------------------------------
+# ЭНДПОИНТЫ 400 000 НАНО-СОРАТНИКОВ (SNN, UN-0, NCA, ESN, BITNET, HDC)
+# -----------------------------------------------------------------------------
+
+@app.route("/api/organism/nano-allies/census")
+def nano_allies_census():
+    """Перепись населения 400 000 новых нано-соратников (и 620 000 общего биоценоза)"""
+    return jsonify(nano_allies_assembly.get_census())
+
+
+@app.route("/api/organism/nano-allies/pulse", methods=["POST", "GET"])
+def nano_allies_pulse():
+    """Единый такт совместного дыхания всех 400 000 нано-соратников (< 25 мс)"""
+    sensor_val = float(request.args.get("val", 48.5))
+    return jsonify(nano_allies_assembly.pulse_all_allies(sensor_val))
+
+
+@app.route("/api/organism/nano-allies/oscillate-consensus", methods=["POST"])
+def nano_allies_oscillate_consensus():
+    """Физические вычисления Un-0: поиск консенсуса прямого обмена через 75 000 осцилляторов Курамото"""
+    data = request.get_json(silent=True) or {}
+    offers = data.get("offers", ["металл_лист", "чпу_часы", "двигатель_дизель"])
+    requests_list = data.get("requests", ["трактор_лайфтрак", "гидробак_95л"])
+    steps = int(data.get("steps", 15))
+    return jsonify(nano_allies_assembly.oscillators.solve_multilateral_exchange(offers, requests_list, steps=steps))
+
+
+@app.route("/api/organism/nano-allies/spikemamba-watch", methods=["POST", "GET"])
+def nano_allies_spikemamba_watch():
+    """Импульсный мониторинг: 100 000 нейронов SpikeMamba SNN (0 нагрузки в покое, залп при сбое)"""
+    data = request.get_json(silent=True) or {}
+    stim = data.get("stimulus")
+    tag = data.get("event_tag", "MONITORING_POLL")
+    stim_arr = np.array(stim, dtype=np.float32) if stim else None
+    return jsonify(nano_allies_assembly.snn.step_spiking(stim_arr, event_tag=tag))
+
+
+@app.route("/api/organism/nano-allies/nca-heal-fragment", methods=["POST"])
+def nano_allies_nca_heal():
+    """Клеточные автоматы Мордвинцева (NCA): локальное заращивание разрывов графов и связей"""
+    data = request.get_json(silent=True) or {}
+    steps = int(data.get("steps", 3))
+    damage = bool(data.get("damage_first", False))
+    if damage:
+        nano_allies_assembly.nca.damage_sector(center_x=120, center_y=120, radius=20)
+    return jsonify(nano_allies_assembly.nca.step_regeneration(steps=steps))
+
+
+@app.route("/api/organism/nano-allies/reservoir-forecast", methods=["POST"])
+def nano_allies_reservoir_forecast():
+    """Резервуарные вычисления ESN/LSM (50 000 узлов): прогноз складских потоков и детекция аномалий логов"""
+    data = request.get_json(silent=True) or {}
+    stream_vec = data.get("event_vector", [15.0, 32.0, 64.0, 1.0])
+    return jsonify(nano_allies_assembly.reservoir.process_event_stream(stream_vec))
+
+
+@app.route("/api/organism/nano-allies/bitnet-eval", methods=["POST"])
+def nano_allies_bitnet_eval():
+    """1.58-битный тернарный кортекс BitNet b1.58: строгая проверка правил цеха со строго 0 умножений FP"""
+    data = request.get_json(silent=True) or {}
+    inputs = data.get("inputs", [1, 0, -1, 1, 1, -1, 0, 1] * 2)
+    return jsonify(nano_allies_assembly.bitnet.forward_zero_multiplications(np.array(inputs, dtype=np.int32)))
+
+
+@app.route("/api/organism/nano-allies/hdc-bind", methods=["POST"])
+def nano_allies_hdc_bind():
+    """10 000-битная гипервекторная ассоциативная память общины HDC VSA"""
+    data = request.get_json(silent=True) or {}
+    skills = data.get("master_skills", ["SKILL_WELDING", "SKILL_MILLING"])
+    return jsonify(nano_allies_assembly.hdc.recall_associative_bundle(skills))
+
+
+# -----------------------------------------------------------------------------
+# ЭНДПОИНТЫ ЭВОЛЮЦИОННЫХ НАНО-СОТРУДНИКОВ (TSETLIN, WANN/NNIT, FF, FEP, HOPFIELD)
+# -----------------------------------------------------------------------------
+
+@app.route("/api/organism/evolutionary-cadres/report")
+def evolutionary_cadres_report():
+    """Сводный отчёт об эволюционных нано-сотрудниках (Цетлин 1960, WANN, FF, Active Inference, Hopfield)"""
+    return jsonify(evolutionary_cadres.get_cadres_report())
+
+
+@app.route("/api/organism/evolutionary-cadres/cycle", methods=["POST", "GET"])
+def evolutionary_cadres_cycle():
+    """Сквозной симбиотический такт всех 5 эволюционных ядер (< 15 мс)"""
+    data = request.get_json(silent=True) or {}
+    telemetry = data.get("telemetry")
+    return jsonify(evolutionary_cadres.execute_symbiotic_cycle(telemetry))
+
+
+@app.route("/api/organism/evolutionary-cadres/tsetlin/verify", methods=["POST"])
+def evolutionary_tsetlin_verify():
+    """Автоматы Цетлина: прозрачная булева верификация без чисел с плавающей точкой"""
+    data = request.get_json(silent=True) or {}
+    features = data.get("features", [True] * 12)
+    res = evolutionary_cadres.tsetlin.predict(np.array(features, dtype=bool))
+    res["rules_explanation"] = evolutionary_cadres.tsetlin.explain_rules(top_k=3)
+    return jsonify(res)
+
+
+@app.route("/api/organism/evolutionary-cadres/wann/grow", methods=["POST"])
+def evolutionary_wann_grow():
+    """WANN / NNiT: выращивание топологии микро-контроллера под новый станок без весов"""
+    data = request.get_json(silent=True) or {}
+    profile = data.get("machine_profile", "CNC_MILLING_5AXIS")
+    return jsonify(evolutionary_cadres.wann.grow_microcontroller_for_machine(profile))
+
+
+@app.route("/api/organism/evolutionary-cadres/forward-forward/predict", methods=["POST"])
+def evolutionary_ff_predict():
+    """Forward-Forward Хинтона: оценка добротности данных без Backpropagation"""
+    data = request.get_json(silent=True) or {}
+    vec = data.get("vector", [1.0, 0.5, 0.2, 0.9, 0.8, 0.1, 0.95, 0.05])
+    return jsonify(evolutionary_cadres.ff_learner.predict_goodness(np.array(vec, dtype=np.float32)))
+
+
+@app.route("/api/organism/evolutionary-cadres/active-inference/homeostasis", methods=["POST", "GET"])
+def evolutionary_active_inference():
+    """Active Inference Карла Фристона: расчёт свободной энергии VFE и инстинкт самосохранения"""
+    data = request.get_json(silent=True) or {}
+    sensors = data.get("sensors", {
+        "pressure_bar": 50.5,
+        "vibration_rms": 1.2,
+        "pulse_bpm": 20.0,
+        "cpu_temp_c": 45.0,
+        "open_services_ratio": 1.0,
+        "unresolved_incidents": 0.0
+    })
+    return jsonify(evolutionary_cadres.active_inf.evaluate_variational_free_energy(sensors))
+
+
+@app.route("/api/organism/evolutionary-cadres/hopfield/relax", methods=["POST"])
+def evolutionary_hopfield_relax():
+    """Dense Hopfield EBM: термодинамическая релаксация к оптимуму прямого обмена"""
+    data = request.get_json(silent=True) or {}
+    init_state = data.get("initial_state", [0.9, 0.9, 0.1, 0.0, 0.8, 0.0, 0.9, 1.0])
+    return jsonify(evolutionary_cadres.hopfield.relax_to_equilibrium(init_state))
+
+
 @app.route("/api/organism/action/deliberate", methods=["POST"])
 def action_deliberate():
     """
@@ -622,6 +782,279 @@ def action_scenario():
     )
     result["scenario_requested"] = scenario_type
     return jsonify(result)
+
+
+# -----------------------------------------------------------------------------
+# ТОЛМАЧИ И ГОЛОСОВОЕ УПРАВЛЕНИЕ ОРГАНИЗМА (TOLMACH_GO & VOICE CONTROL)
+# -----------------------------------------------------------------------------
+
+@app.route("/api/voice/command", methods=["POST"])
+def api_voice_command():
+    data = request.get_json(force=True, silent=True) or {}
+    text = data.get("text") or data.get("spoken_text") or data.get("command") or ""
+    if not text.strip():
+        return jsonify({"status": "ERROR", "error": "Текст голосовой команды обязателен"}), 400
+
+    from models.tolmach_go.tolmach_engine import tolmach_voice_engine
+    result = tolmach_voice_engine.process_voice_command(text)
+    return jsonify(result)
+
+
+@app.route("/api/voice/anticipate", methods=["POST"])
+def api_voice_anticipate():
+    data = request.get_json(force=True, silent=True) or {}
+    partial_text = data.get("partial_text") or data.get("text") or ""
+
+    from models.tolmach_go.tolmach_engine import tolmach_voice_engine
+    res = tolmach_voice_engine.anticipate_pre_query(partial_text)
+    return jsonify(res)
+
+
+@app.route("/api/voice/synthesize", methods=["GET", "POST"])
+def api_voice_synthesize():
+    if request.method == "POST":
+        data = request.get_json(force=True, silent=True) or {}
+    else:
+        data = request.args.to_dict()
+
+    text = data.get("text") or data.get("ssml") or "Команда выполнена организмом."
+    speaker = data.get("speaker", "baya")
+    emotion = data.get("emotion", "neutral")
+    sample_rate = int(data.get("sample_rate", 24000))
+    speed = float(data.get("speed") or data.get("rate") or 1.0)
+    pitch = float(data.get("pitch") or 0.0)
+    put_accent = str(data.get("put_accent", "true")).lower() in ["true", "1", "yes"]
+    put_yo = str(data.get("put_yo", "true")).lower() in ["true", "1", "yes"]
+    is_ssml = str(data.get("ssml", "false")).lower() in ["true", "1", "yes"] or "<speak>" in text or "<break" in text
+    vol_gain = float(data.get("volume_gain_db", 0.0))
+
+    from models.tolmach_go.tolmach_engine import tolmach_voice_engine
+    wav_bytes = tolmach_voice_engine.generate_speech_wav(
+        text=text,
+        speaker=speaker,
+        sample_rate=sample_rate,
+        speed=speed,
+        pitch=pitch,
+        put_accent=put_accent,
+        put_yo=put_yo,
+        ssml=is_ssml,
+        volume_gain_db=vol_gain,
+        emotion=emotion
+    )
+    return Response(wav_bytes, mimetype="audio/wav")
+
+
+@app.route("/api/voice/recognize", methods=["POST"])
+def api_voice_recognize():
+    """
+    Распознавание речи через Vosk Clean STT (:8702 / ru-2026)
+    """
+    import base64
+    audio_bytes = b""
+    hint_text = request.headers.get("X-Audio-Hint", None)
+    if hint_text:
+        try:
+            hint_text = hint_text.encode("latin-1").decode("utf-8")
+        except Exception:
+            pass
+    grammar = None
+
+    if request.is_json:
+        data = request.get_json(force=True, silent=True) or {}
+        if "audio_base64" in data:
+            try:
+                audio_bytes = base64.b64decode(data["audio_base64"])
+            except Exception as e:
+                return jsonify({"status": "ERROR", "message": f"Invalid base64: {str(e)}"}), 400
+        if "hint" in data:
+            hint_text = data["hint"]
+        if "grammar" in data:
+            grammar = data["grammar"]
+    elif request.files:
+        f = request.files.get("file") or request.files.get("audio")
+        if f:
+            audio_bytes = f.read()
+        if not hint_text:
+            hint_text = request.form.get("hint")
+    else:
+        audio_bytes = request.get_data()
+
+    if not audio_bytes:
+        return jsonify({"status": "ERROR", "message": "No audio data provided"}), 400
+
+    from models.tolmach_go.tolmach_engine import tolmach_voice_engine
+    res = tolmach_voice_engine.recognize_speech_audio(audio_bytes, hint_text=hint_text, grammar=grammar)
+    return jsonify(res)
+
+
+@app.route("/api/voice/models", methods=["GET"])
+def api_voice_models():
+    from models.tolmach_go.tolmach_engine import tolmach_voice_engine
+    return jsonify({
+        "status": "OK",
+        "models": {
+            "silero_clean_tts_v5_6": {
+                "name": "silero-tts-v5.6-clean",
+                "version": "5.6.0",
+                "release_date": "2026-12",
+                "port": 8700,
+                "speakers": ["aidar", "baya", "kseniya", "xenia", "eugene", "random"],
+                "emotions": ["neutral", "cheerful", "serious", "calm", "alarm"],
+                "sample_rates": [8000, 24000, 48000],
+                "features": ["neuro_prosody", "accents_+", "letter_yo", "ssml", "dynamic_range_compression"]
+            },
+            "vosk_clean_stt_ru_2026": {
+                "name": "vosk-model-ru-2026-v0.42",
+                "version": "0.4.2-ru2026",
+                "release_date": "2026-12",
+                "port": 8702,
+                "grammar_support": True,
+                "word_timestamps": True,
+                "role": "Высокоточное цеховое распознавание команд и потоковых гипотез для GoKAN"
+            },
+            "rubert_mini_frida": {
+                "name": "rubert-mini-frida",
+                "specialization": "Семантический толмач-переводчик смыслов, деконструктор сленга и верификатор намерений",
+                "role": "Переводит живую речь в ДРАКОН-команды и отсматривает правильность понимания вопроса",
+                "intents_count": len(tolmach_voice_engine.frida.action_intents),
+                "slang_terms_count": len(tolmach_voice_engine.frida.slang_dict)
+            },
+            "rubert_tiny_turbo_312d": {
+                "name": "rubert-tiny-turbo (312d)",
+                "specialization": "312-мерный компактный энкодер семантического пространства и пространства запросов",
+                "role": "Стоит в базах данных (CozoDB / ClickHouse) совместно с ковром нано-моделек GoKAN",
+                "latent_dimension": 312,
+                "anchors_indexed": len(tolmach_voice_engine.turbo_312d.semantic_anchors)
+            },
+            "gokan_carpet_symbiosis": {
+                "name": "Живой ковёр GoKAN (200 000 KAN)",
+                "anticipation": "Упреждающая подсветка до того как вопрос прозвучал (< 2 мс)",
+                "status": "ACTIVE"
+            },
+            "nano_allies_400k": {
+                "name": "Ансамбль 400 000 Нано-Соратников (ОЗУ Ноутбука)",
+                "total_models": 400000,
+                "total_biocenosis": 620000,
+                "ram_mb": 4.8,
+                "status": "ACTIVE",
+                "architectures": [
+                    "SpikeMamba SNN (100k) — сторожи (0 нагрузки в покое, спайк < 0.05 мс)",
+                    "Coupled Oscillators Un-0 (75k) — резонанс консенсуса прямого обмена",
+                    "NCA Morphogenesis (75k) — локальный саморемонт связей и графов",
+                    "Echo Reservoir LSM (50k) — потоки событий и предикция дефицита",
+                    "BitNet b1.58 (50k) — тернарный кортекс без единого умножения",
+                    "HDC Memory (50k) — ассоциативная 10 000-битная память общины"
+                ]
+            }
+        },
+        "stats": {
+            "total_voice_commands_executed": tolmach_voice_engine.total_voice_commands,
+            "recent_history": tolmach_voice_engine.history[:5]
+        }
+    })
+
+
+@app.route("/api/voice/commands-catalog", methods=["GET"])
+def api_voice_commands_catalog():
+    from models.tolmach_go.tolmach_engine import tolmach_voice_engine
+    return jsonify({
+        "status": "OK",
+        "action_intents": tolmach_voice_engine.frida.action_intents,
+        "slang_dictionary": tolmach_voice_engine.frida.slang_dict
+    })
+
+
+# -----------------------------------------------------------------------------
+# WANN (ИНСТИНКТ) + FORWARD-FORWARD (ОПЫТ) СИМБИОЗ НА БАЗАХ ПРОЕКТА
+# -----------------------------------------------------------------------------
+
+@app.route("/api/organism/symbiosis/status", methods=["GET"])
+def api_organism_symbiosis_status():
+    from organism.wann_ff_symbiosis import wann_ff_symbiosis
+    return jsonify({
+        "status": "OK",
+        "symbiosis": {
+            "name": "Двухступенчатая схема WANN (Инстинкт) + Forward-Forward (Опыт)",
+            "instinct_nodes": len(wann_ff_symbiosis.instinct.nodes),
+            "instinct_shared_weight": 1.0,
+            "ff_layers": len(wann_ff_symbiosis.experience.layers),
+            "ff_learning_rate": wann_ff_symbiosis.experience.learning_rate,
+            "connected_databases": ["CozoDB :8002", "ClickHouse :8123", "InvenTree :8001", "COL-A :9067", "OpenObserve :5080"],
+            "total_transactions_processed": wann_ff_symbiosis.total_processed_cycles
+        }
+    })
+
+
+@app.route("/api/organism/symbiosis/transaction", methods=["POST"])
+def api_organism_symbiosis_transaction():
+    from organism.wann_ff_symbiosis import wann_ff_symbiosis
+    tx_data = request.get_json(silent=True) or {}
+    res = wann_ff_symbiosis.process_database_transaction(tx_data)
+    return jsonify(res)
+
+
+# -----------------------------------------------------------------------------
+# SILERO FIELD HARMONIZER & DATABASE LISTENER (:8704)
+# -----------------------------------------------------------------------------
+
+@app.route("/api/organism/field/harmony", methods=["GET"])
+def api_organism_field_harmony():
+    from models.silero_field_harmonizer.field_harmonizer_engine import silero_field_harmonizer
+    return jsonify(silero_field_harmonizer.listen_databases_and_field())
+
+
+@app.route("/api/organism/field/sonify", methods=["GET"])
+def api_organism_field_sonify():
+    from models.silero_field_harmonizer.field_harmonizer_engine import silero_field_harmonizer
+    dur = float(request.args.get("duration", 2.0))
+    wav_bytes = silero_field_harmonizer.sonify_field_stream(duration_sec=dur)
+    return Response(wav_bytes, mimetype="audio/wav")
+
+
+@app.route("/api/organism/field/voice-report", methods=["GET", "POST"])
+def api_organism_field_voice_report():
+    from models.silero_field_harmonizer.field_harmonizer_engine import silero_field_harmonizer
+    speaker = request.args.get("speaker", "baya")
+    emotion = request.args.get("emotion", "calm")
+    wav_bytes = silero_field_harmonizer.generate_harmony_speech(speaker=speaker, emotion=emotion)
+    return Response(wav_bytes, mimetype="audio/wav")
+
+
+# -----------------------------------------------------------------------------
+# СВЕРХЛЁГКАЯ ТЕЛЕМЕТРИЯ VICTORIAMETRICS (:8428) ДЛЯ НОУТБУКОВ 10+ ЛЕТ
+# -----------------------------------------------------------------------------
+
+@app.route("/api/organism/telemetry/status", methods=["GET"])
+def api_organism_telemetry_status():
+    from organism.telemetry_victoriametrics import vm_client, telemetry_collector
+    avail = vm_client.is_available()
+    return jsonify({
+        "status": "OK" if avail else "UNAVAILABLE",
+        "victoriametrics_url": vm_client.base_url,
+        "is_available": avail,
+        "collector_running": telemetry_collector.running,
+        "total_pushes": telemetry_collector.total_pushes,
+        "footprint": "Сверхлёгкий Go-бинарник (~19 МБ), ОЗУ ~22 МБ (без AVX/SSE4.2)"
+    })
+
+
+@app.route("/api/organism/telemetry/push", methods=["POST"])
+def api_organism_telemetry_push():
+    from organism.telemetry_victoriametrics import vm_client
+    data = request.get_json(silent=True) or {}
+    name = data.get("name", "potok_custom_metric")
+    val = float(data.get("value", 1.0))
+    labels = data.get("labels", {})
+    ok = vm_client.push_prometheus_metric(name, val, labels)
+    return jsonify({"status": "OK" if ok else "FAIL", "metric": name, "value": val})
+
+
+@app.route("/api/organism/telemetry/query", methods=["GET"])
+def api_organism_telemetry_query():
+    from organism.telemetry_victoriametrics import vm_client
+    q = request.args.get("query", "potok_organism_pulse_bpm")
+    res = vm_client.query_instant(q)
+    return jsonify(res)
 
 
 if __name__ == "__main__":

@@ -9,7 +9,10 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
+
+	"organism/modules/cola"
 )
 
 func NewAppState() *AppState {
@@ -261,6 +264,73 @@ func main() {
 	mux.HandleFunc("/api/v1/interfaces/flanges", app.HandleFlangesCatalog)
 	mux.HandleFunc("/api/v1/adapters/cad", app.HandleAdapterCAD)
 	mux.HandleFunc("/api/v1/constraints/validate", app.HandleConstraintValidation)
+
+	// 13. COL-A (СОЛА): Нотариальное заверение паспортов Catena-X и учет трудового вклада
+	certifyHandler := func(w http.ResponseWriter, r *http.Request) {
+		id := strings.TrimPrefix(r.URL.Path, "/api/v1/cola/certify-passport/")
+		id = strings.TrimPrefix(id, "/api/v1/erachain/certify-passport/")
+		app.mu.RLock()
+		p, ok := app.Passports[id]
+		app.mu.RUnlock()
+		if !ok {
+			http.Error(w, "Паспорт не найден", http.StatusNotFound)
+			return
+		}
+		colaURL := os.Getenv("COLA_URL")
+		if colaURL == "" {
+			colaURL = os.Getenv("ERACHAIN_URL")
+		}
+		if colaURL == "" {
+			colaURL = "http://127.0.0.1:9067"
+		}
+		client := cola.NewClient(colaURL)
+		txHash, err := client.NotarizeDocument(
+			fmt.Sprintf("CX-HASH-%s-%d", p.CatenaID, p.UpdatedAt.Unix()),
+			fmt.Sprintf("Catena-X Паспорт узла: %s (%s)", p.Name, p.CatenaID),
+			"AAS_PASSPORT",
+			p.OwnerNodeID,
+			"CERN-OHL-S-v2",
+			fmt.Sprintf("catena-x://passports/%s", p.ID),
+		)
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		if err != nil {
+			json.NewEncoder(w).Encode(map[string]interface{}{"status": "ERROR", "error": err.Error()})
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"status":   "OK",
+			"passport": p.CatenaID,
+			"tx_hash":  txHash,
+			"message":  "Паспорт узла нотариально заверен в COL-A (СОЛА)",
+		})
+	}
+	mux.HandleFunc("/api/v1/cola/certify-passport/", certifyHandler)
+	mux.HandleFunc("/api/v1/erachain/certify-passport/", certifyHandler)
+
+	// Состыковка с IOTA-SDK ERP (:8081)
+	mux.HandleFunc("/api/v1/tb/iota-sync", func(w http.ResponseWriter, r *http.Request) {
+		iotaURL := os.Getenv("M4_IOTA_URL")
+		if iotaURL == "" {
+			iotaURL = "http://127.0.0.1:8081"
+		}
+		resp, err := http.Get(iotaURL + "/api/v1/status")
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		if err != nil {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"status":  "OFFLINE",
+				"message": fmt.Sprintf("IOTA-SDK недоступен: %v", err),
+			})
+			return
+		}
+		defer resp.Body.Close()
+		var iotaStatus map[string]interface{}
+		_ = json.NewDecoder(resp.Body).Decode(&iotaStatus)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"status":      "OK",
+			"message":     "Симбиоз tb-core и IOTA-SDK активен",
+			"iota_status": iotaStatus,
+		})
+	})
 
 	server := &http.Server{
 		Addr:         "0.0.0.0:" + port,
