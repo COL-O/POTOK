@@ -59,14 +59,14 @@
                     ADD transfer_terms VARCHAR(32) NOT NULL DEFAULT 'FREE';
             </query>
             <query>
-                INSERT INTO ?:static_data (param, param_2, descr, section, status, position)
-                VALUES ('commons_pool.view', '', 'Общественный парк (Commons)', 'A', 'A', 10);
+                INSERT INTO ?:static_data (param, param_2, param_3, param_4, param_5, param_6, class, section, status, position, parent_id, id_path, localization)
+                VALUES ('index.php?dispatch=commons_pool.view', '', '', '', '', '', '', 'A', 'A', 20, 0, '', '');
             </query>
         </item>
         <item for="uninstall">
             <query>ALTER TABLE ?:companies DROP COLUMN symbiosis_node_code, DROP COLUMN geo_lat, DROP COLUMN geo_lon, DROP COLUMN workshop_capabilities;</query>
             <query>ALTER TABLE ?:products DROP COLUMN catena_twin_serial, DROP COLUMN reman_condition, DROP COLUMN transfer_terms;</query>
-            <query>DELETE FROM ?:static_data WHERE param = 'commons_pool.view';</query>
+            <query>DELETE FROM ?:static_data WHERE param = 'index.php?dispatch=commons_pool.view';</query>
         </item>
     </queries>
 </addon>

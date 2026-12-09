@@ -26,7 +26,7 @@ matryoshka4/
 |---|---|---|
 | 8080 | Единый шлюз Caddy (точка входа) | `runtime/caddy-start.sh` |
 | 8081 | IOTA-SDK: паспорта, OFacT, кооперация | `runtime/iota-start.sh` |
-| 8001 | InvenTree: BOM, склад, партии | `runtime/scripts/start_inventree.sh` |
+| 8001 | InvenTree: BOM, склад, партии (`admin` / `admin123`) | `runtime/scripts/start_inventree.sh` |
 | 8002 | Робо-завод на CozoDB (Datalog) | `runtime/scripts/start_robofactory.sh` |
 | 8003 | Нервная система (Neural Mesh) | `runtime/scripts/start_organism.sh` |
 | 8383 | ODK Lite: анкеты и данные | `runtime/odk-start.sh` |
@@ -76,6 +76,22 @@ systemctl --user status matryoshka4-tbcore.service
 - нервная система — <http://localhost:8003/>
 - наблюдаемость — <http://localhost:5080/>
 
+## Витрина: аддон кооперации
+
+Аддон `tractor_symbiosis` расширяет CS-Cart страницами артели:
+
+- `/?dispatch=commons_pool.view` — общественный парк техники, фонд ремонта,
+  лист дефицита узлов (данные из tb-core `:3300`);
+- `/?dispatch=built_tractors.view` — галерея собранных машин с паспортами.
+
+Таблицы витрины получают поля паспорта Catena-X (`catena_twin_serial`,
+`reman_condition`, `transfer_terms`) и адрес/возможности мастерской.
+Установка идемпотентна:
+
+```bash
+runtime/scripts/install_store_addon.sh
+```
+
 ## Установка на другой ноутбук
 
 ```bash
@@ -113,7 +129,7 @@ runtime/build_appimage.sh            # полный образ (код, витр
 runtime/build_appimage.sh --runtime  # только код и бинарники
 ```
 
-Готовый файл — `dist/Matryoshka4-x86_64.AppImage`. Данные создаются рядом:
+Готовый файл — `dist/Matryoshka4-x86_64.AppImage` (собран, 176 МБ, type-2). Данные создаются рядом:
 `./matryoshka4_data/` (базы, фото, логи). Образ read-only, ничего не пишет в `/etc`.
 
 ## Данные и перенос
