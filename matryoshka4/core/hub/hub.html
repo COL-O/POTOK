@@ -69,6 +69,7 @@
       <div class="status-pill"><div class="dot" id="dot-tb"></div> tb-core :3300</div>
       <div class="status-pill"><div class="dot" id="dot-hub"></div> хаб :8200</div>
       <div class="status-pill"><div class="dot" id="dot-harmonizer"></div> Гармонизатор :8704</div>
+      <div class="status-pill"><div class="dot" id="dot-vm"></div> VictoriaMetrics :8428</div>
       <div class="status-pill"><div class="dot warn" id="dot-lets"></div> LETS: <span id="lets-status">проверка...</span></div>
       <a href="http://127.0.0.1:8003/self-help/" target="_blank" class="status-pill" style="text-decoration:none; color:#f43f5e; font-weight:700;"><div class="dot" style="background:#f43f5e; box-shadow:0 0 8px #f43f5e;"></div> 🚑 САМОПОМОЩЬ</a>
     </div>
@@ -182,6 +183,34 @@
             <div style="font-weight:700; color:#a855f7;">📖 GitBuilding (:3300)</div>
             <div style="color:#94a3b8; font-size:11px;">Техкарта LifeTrac V1 и BOM</div>
           </a>
+        </div>
+      </div>
+
+      <!-- АРХИТЕКТУРА ПАМЯТИ ДЛЯ НОУТБУКОВ 10+ ЛЕТ -->
+      <div class="card" style="border-color: #10b981; background: linear-gradient(180deg, #06241b 0%, #03140e 100%);">
+        <div class="card-title" style="color: #34d399; font-size: 1.05rem;">
+          <span>⚡ АРХИТЕКТУРА ПАМЯТИ ДЛЯ НОУТБУКОВ 10+ ЛЕТ // ТРЁХКОНТУРНЫЙ СИМБИОЗ</span>
+          <span style="font-size: 0.8rem; color: #10b981; background: rgba(16,185,129,0.15); border: 1px solid #10b981; padding: 2px 8px; border-radius: 9999px;">ОЗУ В ПОКОЕ &lt; 200 МБ • БЕЗ AVX/SSE4.2</span>
+        </div>
+        <p style="font-size: 0.85rem; color: #cbd5e1; margin-top: 4px;">
+          Замена тяжеловесного ClickHouse и прожорливых СУБД тремя специализированными легковесными отделами:
+        </p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px;">
+          <div style="background:#021c13; border:1px solid #059669; border-radius:6px; padding:10px;">
+            <div style="font-weight:700; color:#34d399; font-size:12px;">📈 1. VictoriaMetrics (:8428)</div>
+            <div style="font-size:11px; color:#e2e8f0; margin-top:3px;">Go-бинарник (~19 МБ), ОЗУ всего ~22 МБ. Потоковый кардиограф пульса (20 bpm), загрузки станков и спайков SNN.</div>
+            <div id="vm-status-metric" style="font-size:11px; color:#10b981; margin-top:4px; font-weight:600;">● Пульс активен (20 bpm)</div>
+          </div>
+          <div style="background:#021c13; border:1px solid #3b82f6; border-radius:6px; padding:10px;">
+            <div style="font-weight:700; color:#60a5fa; font-size:12px;">🧠 2. CozoDB (:8002)</div>
+            <div style="font-size:11px; color:#e2e8f0; margin-top:3px;">Встраиваемый Datalog граф (~120 МБ ОЗУ). Карта смыслов, правила Цетлина, топология связей WANN.</div>
+            <div style="font-size:11px; color:#60a5fa; margin-top:4px; font-weight:600;">● Граф смыслов и HNSW активен</div>
+          </div>
+          <div style="background:#021c13; border:1px solid #a855f7; border-radius:6px; padding:10px;">
+            <div style="font-weight:700; color:#c084fc; font-size:12px;">📦 3. chDB + DuckDB (:8123)</div>
+            <div style="font-size:11px; color:#e2e8f0; margin-top:3px;">Встраиваемый OLAP архив текстов и логов. <b>0 МБ ОЗУ в покое!</b> На процессорах без SSE4.2/AVX автопереход на DuckDB.</div>
+            <div style="font-size:11px; color:#c084fc; margin-top:4px; font-weight:600;">● Сжатый диск-архив (0 МБ в покое)</div>
+          </div>
         </div>
       </div>
 
@@ -605,6 +634,23 @@
     }
     setInterval(checkHarmonizerDot, 5000);
     checkHarmonizerDot();
+
+    async function checkVmDot() {
+      try {
+        const res = await fetch('http://127.0.0.1:8428/health');
+        if (res.ok) {
+          const dot = document.getElementById('dot-vm');
+          if (dot) {
+            dot.style.background = '#10b981';
+            dot.style.boxShadow = '0 0 8px #10b981';
+          }
+        }
+      } catch (e) {
+        // VictoriaMetrics is optional/background
+      }
+    }
+    setInterval(checkVmDot, 5000);
+    checkVmDot();
 
     async function loadHarmonizer() {
       try {

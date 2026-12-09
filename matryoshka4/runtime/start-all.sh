@@ -71,6 +71,10 @@ fi
 [ -x "$M4_ROOT/runtime/scripts/start_robofactory.sh" ] && \
   start_bin "robofactory" "$M4_DATA/robofactory.pid" "$M4_ROOT/runtime/scripts/start_robofactory.sh"
 
+# VictoriaMetrics — сверхлёгкий сервер пульса и временных рядов на Go (:8428, 25 МБ ОЗУ)
+[ -x "$M4_ROOT/runtime/scripts/start_victoriametrics.sh" ] && \
+  start_bin "victoriametrics" "$M4_DATA/victoriametrics.pid" "$M4_ROOT/runtime/scripts/start_victoriametrics.sh"
+
 # Многомерная аналитическая система ClickHouse (chdb v26.11 OLAP гиперкуб)
 [ -x "$M4_ROOT/runtime/scripts/start_clickhouse.sh" ] && \
   start_bin "clickhouse" "$M4_DATA/clickhouse.pid" "$M4_ROOT/runtime/scripts/start_clickhouse.sh"
@@ -109,6 +113,7 @@ for p in "${M4_PORT_PG}:postgres" "${M4_PORT_MARIADB}:mariadb" \
          "${M4_PORT_REDIS}:redis" "${M4_PORT_PHPFPM}:php-fpm" \
          "${M4_PORT_IOTA}:iota" "${M4_PORT_ODK}:odk" \
          "${M4_PORT_TB}:tb-core" "${M4_PORT_OBSERVE}:openobserve" \
+         "${M4_PORT_VICTORIA}:victoriametrics" \
          "${M4_PORT_CLICKHOUSE}:clickhouse" \
          "${M4_PORT_COLA_REST:-${M4_PORT_ERACHAIN_REST}}:cola" \
          "${M4_PORT_ROBO}:robofactory" "${M4_PORT_ORGANISM}:organism" \

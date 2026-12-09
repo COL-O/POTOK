@@ -34,6 +34,7 @@ export M4_PORT_TTS=8700          # Silero TTS
 export M4_PORT_STT=8702          # Vosk STT
 export M4_PORT_HARMONIZER=8704   # Silero Field Harmonizer & DB Listener (Шуман 7.83 Гц + Сольфеджио 432 Гц)
 export M4_PORT_OBSERVE=5080      # OpenObserve
+export M4_PORT_VICTORIA=8428     # VictoriaMetrics пульс и временные ряды на Go (~19 МБ, 25 МБ ОЗУ)
 export M4_PORT_CLICKHOUSE=8123   # ClickHouse OLAP (chdb v26.11 многомерный гиперкуб)
 export M4_PORT_COLA_REST=9067    # COL-A (СОЛА) доверенный реестр вклада и нотариата
 export M4_PORT_COLA_P2P=9066     # COL-A (СОЛА) P2P синхронизация узлов

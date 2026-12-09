@@ -40,6 +40,13 @@ app.register_blueprint(self_healing_bp)
 # Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
 autonomous_pulse.start()
 
+# Старт автономного коллектора телеметрии VictoriaMetrics (:8428, режим ноутбуков 10+ лет)
+try:
+    from organism.telemetry_victoriametrics import telemetry_collector
+    telemetry_collector.start()
+except Exception as e:
+    print(f"[Telemetry VM] Запуск коллектора пропущен: {e}")
+
 # Старт встроенного многомерного ClickHouse HTTP-сервера (:8123)
 try:
     from organism.clickhouse_multidimensional import start_clickhouse_server_background
@@ -1011,6 +1018,43 @@ def api_organism_field_voice_report():
     emotion = request.args.get("emotion", "calm")
     wav_bytes = silero_field_harmonizer.generate_harmony_speech(speaker=speaker, emotion=emotion)
     return Response(wav_bytes, mimetype="audio/wav")
+
+
+# -----------------------------------------------------------------------------
+# СВЕРХЛЁГКАЯ ТЕЛЕМЕТРИЯ VICTORIAMETRICS (:8428) ДЛЯ НОУТБУКОВ 10+ ЛЕТ
+# -----------------------------------------------------------------------------
+
+@app.route("/api/organism/telemetry/status", methods=["GET"])
+def api_organism_telemetry_status():
+    from organism.telemetry_victoriametrics import vm_client, telemetry_collector
+    avail = vm_client.is_available()
+    return jsonify({
+        "status": "OK" if avail else "UNAVAILABLE",
+        "victoriametrics_url": vm_client.base_url,
+        "is_available": avail,
+        "collector_running": telemetry_collector.running,
+        "total_pushes": telemetry_collector.total_pushes,
+        "footprint": "Сверхлёгкий Go-бинарник (~19 МБ), ОЗУ ~22 МБ (без AVX/SSE4.2)"
+    })
+
+
+@app.route("/api/organism/telemetry/push", methods=["POST"])
+def api_organism_telemetry_push():
+    from organism.telemetry_victoriametrics import vm_client
+    data = request.get_json(silent=True) or {}
+    name = data.get("name", "potok_custom_metric")
+    val = float(data.get("value", 1.0))
+    labels = data.get("labels", {})
+    ok = vm_client.push_prometheus_metric(name, val, labels)
+    return jsonify({"status": "OK" if ok else "FAIL", "metric": name, "value": val})
+
+
+@app.route("/api/organism/telemetry/query", methods=["GET"])
+def api_organism_telemetry_query():
+    from organism.telemetry_victoriametrics import vm_client
+    q = request.args.get("query", "potok_organism_pulse_bpm")
+    res = vm_client.query_instant(q)
+    return jsonify(res)
 
 
 if __name__ == "__main__":

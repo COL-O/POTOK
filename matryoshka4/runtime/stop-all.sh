@@ -25,6 +25,7 @@ stop_port "${M4_PORT_ORGANISM}" organism
 stop_port "${M4_PORT_TTS}" "silero-tts"
 stop_port "${M4_PORT_STT}" "vosk-stt"
 stop_port "${M4_PORT_HARMONIZER}" "silero-harmonizer"
+stop_port "${M4_PORT_VICTORIA}" victoriametrics
 stop_port "${M4_PORT_CLICKHOUSE}" clickhouse
 stop_port "${M4_PORT_COLA_REST:-${M4_PORT_ERACHAIN_REST}}" "cola (сола)"
 stop_port "${M4_PORT_ROBO}" robofactory

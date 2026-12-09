@@ -36,8 +36,18 @@ from urllib.parse import urlparse, parse_qs, quote_plus
 from pathlib import Path
 from typing import Dict, List, Any, Optional
 
-import chdb
-import chdb.session
+try:
+    import chdb
+    import chdb.session
+    HAS_CHDB = True
+except Exception:
+    HAS_CHDB = False
+
+try:
+    import duckdb
+    HAS_DUCKDB = True
+except Exception:
+    HAS_DUCKDB = False
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 CH_DATA_DIR = WORKSPACE_ROOT / "matryoshka4" / "data" / "clickhouse"
@@ -46,7 +56,8 @@ CH_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 class MultiDimensionalClickHouseEngine:
     """
-    Многомерное аналитическое ядро на базе ClickHouse (chdb v26.11 C++ embedded).
+    Многомерное аналитическое ядро на базе ClickHouse (chdb v26.11 C++ embedded)
+    с автоматическим прозрачным переключением на DuckDB для ноутбуков 10+ лет (без SSE4.2/AVX).
     Поддерживает гибридный режим: прямой in-process движок или прозрачный HTTP fallback (:8123)
     при межпроцессных блокировках.
     """
@@ -55,15 +66,82 @@ class MultiDimensionalClickHouseEngine:
         self.http_port = http_port
         self._lock = threading.Lock()
         self.mode = "inprocess"
+        self.backend = "chdb"
         self.session = None
+        self.duck_conn = None
 
-        try:
-            self.session = chdb.session.Session(path=self.data_path)
-            self.init_database_and_hypercube()
-        except Exception as e:
-            # Если каталог уже заблокирован запущенным сервером chdb, переключаемся на HTTP-клиент
-            print(f"[ClickHouse OLAP] Локальный каталог занят сервером ({e}). Переключение в режим HTTP-клиента :8123...")
+        force_duck = os.environ.get("M4_FORCE_DUCKDB", "0") == "1"
+
+        if not force_duck and HAS_CHDB:
+            try:
+                self.session = chdb.session.Session(path=self.data_path)
+                self.mode = "inprocess"
+                self.backend = "chdb"
+                self.init_database_and_hypercube()
+            except Exception as e:
+                # Если порт 8123 уже слушает HTTP сервер ClickHouse, работаем через HTTP
+                if self._is_http_server_live():
+                    self.mode = "http"
+                    self.backend = "http"
+                elif HAS_DUCKDB:
+                    print(f"[ClickHouse OLAP] chdb недоступен или заблокирован ({e}). Переключение на DuckDB (режим ноутбуков 10+ лет)...")
+                    self._init_duckdb()
+                else:
+                    self.mode = "http"
+                    self.backend = "http"
+        elif HAS_DUCKDB:
+            print("[ClickHouse OLAP] Включен режим максимальной совместимости для ноутбуков 10+ лет (DuckDB embedded)...")
+            self._init_duckdb()
+        else:
             self.mode = "http"
+            self.backend = "http"
+
+    def _is_http_server_live(self) -> bool:
+        try:
+            req = urllib.request.Request(f"http://127.0.0.1:{self.http_port}/ping", method="GET")
+            with urllib.request.urlopen(req, timeout=0.5) as resp:
+                return resp.status == 200
+        except Exception:
+            return False
+
+    def _init_duckdb(self):
+        """Инициализация сверхлегкого DuckDB движка (0 МБ ОЗУ в покое) для старых процессоров"""
+        self.mode = "duckdb"
+        self.backend = "duckdb"
+        duck_file = str(Path(self.data_path) / "duck_organism.db")
+        self.duck_conn = duckdb.connect(duck_file)
+        with self._lock:
+            self.duck_conn.execute("""
+            CREATE TABLE IF NOT EXISTS organism_hypercube (
+                timestamp TIMESTAMP,
+                plan_id UTINYINT,
+                guild_id UTINYINT,
+                organ_id VARCHAR,
+                trit_state TINYINT,
+                spatial_coords FLOAT[3],
+                v_mem FLOAT,
+                phi_max FLOAT,
+                synergy FLOAT,
+                redundancy FLOAT,
+                free_energy_vfe FLOAT,
+                hydraulic_pressure FLOAT,
+                cnc_vibration FLOAT,
+                temperature_c FLOAT,
+                swarm_iq FLOAT
+            )
+            """)
+            self.duck_conn.execute("""
+            CREATE TABLE IF NOT EXISTS causal_anomalies (
+                timestamp TIMESTAMP,
+                anomaly_type VARCHAR,
+                severity VARCHAR,
+                plane_source UTINYINT,
+                description VARCHAR,
+                v_mem_delta FLOAT,
+                phi_before FLOAT,
+                phi_after FLOAT
+            )
+            """)
 
     def init_database_and_hypercube(self):
         """Инициализация базы данных, многомерной таблицы гиперкуба и агрегатов."""
@@ -114,7 +192,7 @@ class MultiDimensionalClickHouseEngine:
             """)
 
     def execute_sql(self, sql_query: str, format_str: str = "JSON") -> str:
-        """Прямое выполнение ClickHouse SQL запроса (in-process или HTTP fallback)."""
+        """Прямое выполнение SQL запроса (chdb in-process, DuckDB fallback или HTTP)."""
         if self.mode == "inprocess" and self.session is not None:
             with self._lock:
                 try:
@@ -122,6 +200,20 @@ class MultiDimensionalClickHouseEngine:
                     return str(res)
                 except Exception as e:
                     return json.dumps({"error": str(e), "query": sql_query})
+        elif self.mode == "duckdb" and self.duck_conn is not None:
+            with self._lock:
+                try:
+                    # Адаптация диалекта: замена now64(3) на CURRENT_TIMESTAMP, убираем префикс potok.
+                    clean_sql = sql_query.replace("potok.", "").replace("now64(3)", "CURRENT_TIMESTAMP")
+                    rel = self.duck_conn.execute(clean_sql)
+                    if rel.description:
+                        cols = [c[0] for c in rel.description]
+                        rows = [dict(zip(cols, row)) for row in rel.fetchall()]
+                        return json.dumps({"data": rows, "rows": len(rows), "engine": "duckdb-embedded-10yr-compatible"})
+                    else:
+                        return json.dumps({"status": "OK", "engine": "duckdb-embedded-10yr-compatible"})
+                except Exception as e:
+                    return json.dumps({"error": str(e), "query": sql_query, "engine": "duckdb"})
         else:
             # HTTP Fallback к порту :8123
             try:
@@ -239,7 +331,7 @@ class MultiDimensionalClickHouseEngine:
         SELECT 
             plan_id,
             guild_id,
-            count() as sample_count,
+            count(*) as sample_count,
             round(avg(v_mem), 2) as avg_v_mem,
             round(avg(phi_max), 3) as avg_phi,
             round(avg(synergy) / (avg(redundancy) + 0.0001), 3) as grokking_ratio,
