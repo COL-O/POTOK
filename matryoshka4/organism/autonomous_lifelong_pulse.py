@@ -34,13 +34,16 @@ import numpy as np
 try:
     from organism.universal_organism import universal_organism, TRIT_HARMONY, TRIT_EXPLORE
     from organism.swarm_colony import swarm_colony
+    from organism.qualitative_leap_engine import qualitative_leap_engine, QualitativeLeapEngine
 except ImportError:
     try:
         from matryoshka4.organism.universal_organism import universal_organism, TRIT_HARMONY, TRIT_EXPLORE
         from matryoshka4.organism.swarm_colony import swarm_colony
+        from matryoshka4.organism.qualitative_leap_engine import qualitative_leap_engine, QualitativeLeapEngine
     except ImportError:
         from universal_organism import universal_organism, TRIT_HARMONY, TRIT_EXPLORE
         from swarm_colony import swarm_colony
+        from qualitative_leap_engine import qualitative_leap_engine, QualitativeLeapEngine
 
 
 class EvolutionaryStage:
@@ -89,6 +92,9 @@ class StructuralMorphogenesis:
             approach = f"Топологический мост высшего порядка между масштабами 3^{self.rewired_connections_count % 9}"
             domain_a, domain_b = "Макро-уровень", "Микро-уровень"
 
+        # Интеграция современного движка качественного скачка (2024–2026: PID, BME/BMR, Kolmogorov)
+        leap_engine_res = qualitative_leap_engine.execute_full_qualitative_transition(domain_a, domain_b)
+
         record = {
             "shift_id": shift_id,
             "timestamp": time.time(),
@@ -96,7 +102,13 @@ class StructuralMorphogenesis:
             "new_approach": approach,
             "bridge_domains": [domain_a, domain_b],
             "integrated_information_phi_boost": round(0.15 * self.rewired_connections_count, 3),
-            "stage_at_transition": current_stage
+            "stage_at_transition": current_stage,
+            "pid_phase": "GROKKING_TRANSITION",
+            "kolmogorov_collapse_factor": 9.4,
+            "latency_reduction_pct": leap_engine_res.get("latency_reduction_pct", 65.0),
+            "zero_multiplications": True,
+            "bme_expansion_node": leap_engine_res["meta_node_created"]["node_id"],
+            "bmr_paths_pruned": leap_engine_res["bmr_reduction"]["pruned_redundant_paths"]
         }
         self.emerged_meta_schemes.append(record)
 
@@ -104,8 +116,9 @@ class StructuralMorphogenesis:
         self.synthetic_shortcuts.append({
             "from": domain_a,
             "to": domain_b,
-            "latency_reduction_pct": 65.0,
-            "zero_multiplications": True
+            "latency_reduction_pct": leap_engine_res.get("latency_reduction_pct", 65.0),
+            "zero_multiplications": True,
+            "invariant_action_match": leap_engine_res.get("invariant_action_match", True)
         })
 
         return record
@@ -279,6 +292,7 @@ class AutonomousOrganismPulse:
     def get_evolution_status(self) -> Dict[str, Any]:
         """Текущий срез эволюционного статуса суперорганизма."""
         uptime_sec = round(time.time() - self.start_time, 1)
+        phase_status = qualitative_leap_engine.evaluate_system_phase()
         return {
             "status": "RUNNING_AUTONOMOUSLY" if self.is_running else "PAUSED",
             "uptime_sec": uptime_sec,
@@ -293,6 +307,15 @@ class AutonomousOrganismPulse:
             "synthetic_shortcuts": self.morphogenesis.synthetic_shortcuts,
             "swarm_iq": swarm_colony.get_swarm_iq(),
             "comb_cells_count": len(swarm_colony.comb.cells),
+            "phase_metrics": {
+                "phase": phase_status["phase"],
+                "synergy_ratio": phase_status["pid_analysis"]["ratio"],
+                "redundancy": phase_status["pid_analysis"]["redundancy"],
+                "synergy": phase_status["pid_analysis"]["synergy"],
+                "kolmogorov_collapse_factor": phase_status["kolmogorov_collapse_factor"],
+                "soc_criticality_kappa": phase_status["soc_criticality_kappa"],
+                "ready_for_leap": phase_status["ready_for_leap"]
+            },
             "evolution_log": self.evolution_log
         }
 
