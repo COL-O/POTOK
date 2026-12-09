@@ -1009,6 +1009,73 @@ def get_drakon4d_node_languages(node_id):
     return jsonify(res)
 
 
+# -----------------------------------------------------------------------------
+# БИЗНЕС-ПРОЦЕССЫ, РЕГЛАМЕНТЫ И ОПЕРАЦИОННЫЙ КОНТРОЛЬ АРТЕЛИ
+# -----------------------------------------------------------------------------
+
+@drakon4d_bp.route("/api/regulations/processes", methods=["GET"])
+def get_business_processes():
+    """Возвращает реестр всех 10 бизнес-процессов артели (BP-01 ... BP-10)"""
+    from organism.business_regulations import business_regulations_engine
+    return jsonify({
+        "status": "OK",
+        "count": len(business_regulations_engine.get_all_processes()),
+        "processes": business_regulations_engine.get_all_processes()
+    })
+
+
+@drakon4d_bp.route("/api/regulations/processes/<bp_id>", methods=["GET"])
+def get_business_process_detail(bp_id):
+    """Возвращает детальную карту конкретного бизнес-процесса"""
+    from organism.business_regulations import business_regulations_engine
+    bp = business_regulations_engine.get_process_by_id(bp_id)
+    if not bp:
+        return jsonify({"status": "NOT_FOUND", "message": f"Бизнес-процесс {bp_id} не найден"}), 404
+    return jsonify({"status": "OK", "process": bp})
+
+
+@drakon4d_bp.route("/api/regulations/sops", methods=["GET"])
+def get_standard_operating_procedures():
+    """Возвращает реестр всех регламентов и стандартных операционных процедур (SOP)"""
+    from organism.business_regulations import business_regulations_engine
+    return jsonify({
+        "status": "OK",
+        "count": len(business_regulations_engine.get_all_sops()),
+        "sops": business_regulations_engine.get_all_sops()
+    })
+
+
+@drakon4d_bp.route("/api/regulations/andon/pull", methods=["POST"])
+def post_andon_pull():
+    """Активация шнура Андон (Трит -1): аварийная остановка поста и запуск Blameless Postmortem"""
+    from organism.business_regulations import business_regulations_engine
+    data = request.get_json(silent=True) or {}
+    station_id = data.get("station_id", "STATION-GENERIC")
+    reason = data.get("reason", "Обнаружено отклонение от стандарта безопасности")
+    reported_by = data.get("reported_by", "Соратник артели")
+    res = business_regulations_engine.pull_andon_cord(station_id, reason, reported_by)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/regulations/consent/check", methods=["POST"])
+def post_consent_check():
+    """Проверка предложения круга по Социократии 3.0 (Consent Decision Making)"""
+    from organism.business_regulations import business_regulations_engine
+    data = request.get_json(silent=True) or {}
+    proposal_id = data.get("proposal_id", f"PROP-{int(time.time())}")
+    title = data.get("title", "Предложение без названия")
+    objections = data.get("objections", [])
+    res = business_regulations_engine.check_sociocratic_consent(proposal_id, title, objections)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/regulations/metrics", methods=["GET"])
+def get_regulations_metrics():
+    """Операционные показатели эффективности и дисциплины процессов артели"""
+    from organism.business_regulations import business_regulations_engine
+    return jsonify(business_regulations_engine.get_operational_metrics())
+
+
 
 
 
