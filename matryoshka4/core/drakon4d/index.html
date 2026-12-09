@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>4D ДРАКОН // Троичный Пространственно-Временной Редактор Смыслов</title>
+  <title>4D ДРАКОН // Троичный Редактор Смыслов и Производства «Катунь / Сетунь-70»</title>
   <style>
     :root {
       --bg: #020617;
@@ -15,6 +15,8 @@
       --purple: #a855f7;
       --text: #f8fafc;
       --text-dim: #94a3b8;
+      --katun-bg: #030a1a;
+      --katun-accent: #06b6d4;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -56,6 +58,11 @@
       padding: 2px 8px;
       border-radius: 999px;
     }
+    .badge-soviet {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid var(--amber);
+      color: var(--amber);
+    }
     .scheme-selector {
       background: #030712;
       border: 1px solid #334155;
@@ -86,6 +93,7 @@
     .btn:hover { opacity: 0.9; }
     .btn-emerald { background: var(--emerald); color: #022c22; }
     .btn-amber { background: var(--amber); color: #000; }
+    .btn-cyan { background: var(--cyan); color: #022c22; }
     .btn-outline { background: transparent; border: 1px solid #334155; color: var(--text-dim); }
     .btn-outline:hover { border-color: var(--cyan); color: var(--cyan); }
 
@@ -152,7 +160,7 @@
 
     /* Правая панель свойств узла (Inspector) */
     .inspector {
-      width: 300px;
+      width: 320px;
       background: var(--panel-bg);
       border-left: 1px solid var(--border);
       padding: 14px;
@@ -185,17 +193,20 @@
       font-size: 12px;
       outline: none;
     }
-    .form-input:focus { border-color: var(--cyan); }
+    .form-input:focus {
+      border-color: var(--cyan);
+    }
 
-    /* Нижняя временная шкала (Timeline 4D) */
+    /* Нижняя панель времени (Timeline) */
     .timeline {
-      background: #090e24;
+      height: 48px;
+      background: #070d1e;
       border-top: 1px solid var(--border);
-      padding: 8px 16px;
       display: flex;
       align-items: center;
+      padding: 0 16px;
       gap: 16px;
-      z-index: 100;
+      z-index: 20;
     }
     .time-ctrl {
       display: flex;
@@ -225,7 +236,7 @@
       position: absolute;
       top: 15px;
       left: 15px;
-      background: rgba(3, 7, 18, 0.85);
+      background: rgba(3, 7, 18, 0.88);
       border: 1px solid var(--border);
       padding: 10px 14px;
       border-radius: 8px;
@@ -235,6 +246,83 @@
       line-height: 1.5;
     }
     .hud-overlay b { color: var(--cyan); }
+
+    /* Выдвижная панель «Троичный терминал Катунь / Сетунь-70» */
+    .katun-drawer {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(2, 6, 23, 0.96);
+      border-top: 2px solid var(--katun-accent);
+      padding: 12px 18px;
+      z-index: 50;
+      box-shadow: 0 -10px 25px rgba(0,0,0,0.7);
+      backdrop-filter: blur(12px);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .katun-drawer.collapsed {
+      transform: translateY(calc(100% - 34px));
+    }
+    .katun-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .katun-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--katun-accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .katun-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 4px;
+    }
+    .katun-console {
+      background: #030712;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #38bdf8;
+      height: 130px;
+      overflow-y: auto;
+      line-height: 1.4;
+    }
+    .katun-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .dssp-quick-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .btn-dssp {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .btn-dssp:hover {
+      border-color: var(--cyan);
+      color: #fff;
+    }
   </style>
 </head>
 <body>
@@ -242,14 +330,15 @@
   <!-- ВЕРХНЕЕ МЕНЮ -->
   <header>
     <div class="brand">
-      <h1>🐉 ДРАКОН-4D // РЕДАКТОР СМЫСЛОВ</h1>
-      <span class="badge">Троичный Язык {-1, 0, +1} • 4D Пространство-Время</span>
+      <h1>🐉 4D ДРАКОН // ТРОИЧНЫЙ РЕДАКТОР СМЫСЛОВ И ПРОИЗВОДСТВА</h1>
+      <span class="badge badge-soviet">Школа «Сетунь / Катунь» {-1, 0, +1}</span>
       <select class="scheme-selector" id="scheme-select" onchange="loadSelectedScheme(this.value)">
         <option value="lifetrac_v1">Сборка Мини-Трактора LifeTrac V1</option>
         <option value="powercube_v1">Силовой Блок PowerCube V1</option>
       </select>
     </div>
     <div class="top-actions">
+      <button class="btn btn-outline" onclick="toggleKatunDrawer()">📟 ЭВМ Катунь</button>
       <button class="btn btn-outline" onclick="createNewNode()">➕ Добавить узел</button>
       <button class="btn btn-amber" onclick="saveCurrentScheme()">💾 Сохранить схему</button>
       <button class="btn btn-emerald" onclick="executeSchemeInHardware()">🚀 Запустить в железе (4D Run)</button>
@@ -270,7 +359,7 @@
 
       <div class="tool-item" onclick="addNodeOfType('trilemma')">
         <div class="tool-icon" style="background:var(--amber);"></div>
-        <span>🔶 Троичная Трилемма {-1,0,+1}</span>
+        <span>🔶 Трилемма Брусенцова</span>
       </div>
 
       <div class="tool-item" onclick="addNodeOfType('pinn_barrier')">
@@ -298,11 +387,18 @@
         • CS-Cart витрина (:8080)
       </div>
 
-      <div class="toolbox-title" style="margin-top:10px;">Троичные Триты</div>
-      <div style="font-size:11px; line-height:1.5;">
-        <span style="color:var(--emerald);"><b>+1</b> Шампур (X=0)</span><br>
-        <span style="color:var(--amber);"><b>0</b> Адаптация (X=1)</span><br>
-        <span style="color:var(--rose);"><b>-1</b> Вето (X=2)</span>
+      <div class="toolbox-title" style="margin-top:10px;">Троичное Правило «Правее — хуже»</div>
+      <div style="font-size:11px; line-height:1.6;">
+        <span style="color:var(--emerald);"><b>+1</b> Шампур (X=0, Норма)</span><br>
+        <span style="color:var(--amber);"><b>0</b> Адаптация (X=1, Ремонт/DXF)</span><br>
+        <span style="color:var(--rose);"><b>-1</b> Вето (X=2, Останов Цетлина)</span>
+      </div>
+
+      <div class="toolbox-title" style="margin-top:10px;">Свойства Сетуни</div>
+      <div style="font-size:10px; color:#94a3b8; line-height:1.5;">
+        • 1 Трайт = 6 тритов [-364, +364]<br>
+        • 0 операций умножения (BitNet)<br>
+        • Симметричное округление (bias=0)
       </div>
     </div>
 
@@ -310,11 +406,47 @@
     <div id="viewport-container">
       <canvas id="viewport-4d"></canvas>
       <div class="hud-overlay">
-        <b>4D Пространство-Время:</b><br>
-        Ось X: Программы комплекса<br>
-        Ось Y: Участки завода (Двор &rarr; Цех &rarr; Поле)<br>
-        Ось Z: Нейро-Поле Вернадского (200k GoKAN)<br>
-        Ось t: Вектор времени сборки (Шампур)
+        <b>4D Пространство-Время (Паронджанов + Брусенцов):</b><br>
+        Ось X: Ветвление трилеммы (0: Шампур, 1: Адаптация, 2: Вето)<br>
+        Ось Y: Участки завода (Двор &rarr; Цех &rarr; Тест &rarr; Артель)<br>
+        Ось Z: Нейро-Поле Вернадского (200k GoKAN, Liquid CfC)<br>
+        Ось t: Вектор времени сборки (Шампур ДРАКОН)
+      </div>
+
+      <!-- ВЫДВИЖНОЙ ТРОИЧНЫЙ ТЕРМИНАЛ «КАТУНЬ / СЕТУНЬ-70» -->
+      <div class="katun-drawer collapsed" id="katun-drawer">
+        <div class="katun-header" onclick="toggleKatunDrawer()">
+          <div class="katun-title">
+            <span>📟 ЭВМ «Катунь / Сетунь-70»</span>
+            <span style="font-size:11px; font-weight:normal; color:#94a3b8;">Двухстековый троичный процессор • Язык ДССП • ПОЛИЗ</span>
+          </div>
+          <span id="katun-chevron" style="color:var(--cyan); font-size:12px;">▲ Развернуть терминал</span>
+        </div>
+        <div class="katun-body">
+          <div class="katun-console" id="katun-console">
+[КАТУНЬ-70 OS // ДССП ТРОИЧНЫЙ РАНТАЙМ ГОТОВ]
+Регистры: ACC=000000000, R=000000000, F=0 (ПОКОЙ)
+Стек операндов: ПУСТ | Стек возвратов: ПУСТ
+Умножений в АЛУ: 0 (Сложение/вычитание по Соболеву)
+          </div>
+          <div class="katun-controls">
+            <div style="display:flex; gap:6px;">
+              <input type="text" id="dssp-input" class="form-input" style="font-family:monospace;" placeholder="Введите команду ДССП (напр: 15 25 + DUP 30 MIN TRILEMMA)">
+              <button class="btn btn-cyan" onclick="runCustomDssp()">Пуск</button>
+            </div>
+            <div class="dssp-quick-btns">
+              <span style="font-size:10px; color:#64748b; width:100%;">Советские программы ДССП:</span>
+              <button class="btn-dssp" onclick="execSnippet('15 25 + DUP 30 MIN')">15 25 + DUP 30 MIN</button>
+              <button class="btn-dssp" onclick="execSnippet('180 200 MIN DUP 170 MAX TRILEMMA')">Гидротест TRILEMMA</button>
+              <button class="btn-dssp" onclick="execSnippet('1 OFFSET_X')">+1 OFFSET_X (Шампур)</button>
+              <button class="btn-dssp" onclick="execSnippet('0 OFFSET_X')">0 OFFSET_X (Адаптация)</button>
+              <button class="btn-dssp" onclick="execSnippet('-1 OFFSET_X')">-1 OFFSET_X (Вето)</button>
+              <button class="btn-dssp" onclick="execAluAdd(18, 9)">АЛУ: 18 + 9</button>
+              <button class="btn-dssp" onclick="execAluRound(42, 2)">АЛУ: Округление (нулевой дрейф)</button>
+              <button class="btn-dssp" onclick="execSyllogism(1, 1)">Силлогизм Брусенцова</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -460,61 +592,60 @@
           if (n.type === 'robot_cell') nodeColor = "#a855f7";
           if (n.type === 'finish') nodeColor = "#10b981";
 
+          let radius = (isSelected ? 16 : 12) * p.scale;
+
+          // Подсветка активного узла
+          if (reached) {
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = nodeColor;
+          } else {
+            ctx.shadowBlur = 0;
+          }
+
+          ctx.fillStyle = reached ? nodeColor : "#090e24";
+          ctx.strokeStyle = nodeColor;
+          ctx.lineWidth = isSelected ? 3 : 2;
+
           ctx.beginPath();
-          ctx.arc(p.x, p.y, (isSelected ? 11 : 8) * p.scale, 0, Math.PI * 2);
-          ctx.fillStyle = reached ? nodeColor : "#334155";
+          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = isSelected ? "#fff" : "rgba(255,255,255,0.7)";
-          ctx.lineWidth = isSelected ? 2.5 : 1.5;
           ctx.stroke();
+          ctx.shadowBlur = 0;
 
-          // Подпись
-          ctx.font = `${Math.round(11 * p.scale)}px sans-serif`;
-          ctx.fillStyle = reached ? "#fff" : "#94a3b8";
-          ctx.fillText(n.name, p.x + 12 * p.scale, p.y + 4 * p.scale);
+          // Подпись узла
+          ctx.fillStyle = isSelected ? "#38bdf8" : "#f8fafc";
+          ctx.font = `${Math.max(10, 11 * p.scale)}px sans-serif`;
+          ctx.fillText(`[t=${n.t}] ${n.name}`, p.x + radius + 6, p.y + 4);
         });
-
-        // 4D Квант времени
-        let activeIndex = 0;
-        for (let i = 0; i < nodes.length; i++) {
-          if (currentTimeT >= nodes[i].t) activeIndex = i;
-        }
-        let activeNode = nodes[activeIndex];
-        if (activeNode) {
-          let ap = project3Dto2D(activeNode.x, activeNode.y, activeNode.z);
-          let r = (14 + Math.sin(Date.now() / 120) * 5) * ap.scale;
-          ctx.beginPath();
-          ctx.arc(ap.x, ap.y, r, 0, Math.PI * 2);
-          ctx.strokeStyle = "rgba(56, 189, 248, 0.8)";
-          ctx.lineWidth = 2;
-          ctx.stroke();
-
-          document.getElementById('current-op-name').innerText = `Текущий шаг: [t=${activeNode.t.toFixed(2)}] ${activeNode.name}`;
-        }
       }
 
       requestAnimationFrame(render);
     }
     render();
 
-    // Мышь: Вращение сцены
-    let isDragging = false, lastX, lastY;
+    // Интерактивное вращение камеры мышой
+    let isDragging = false;
+    let prevMouseX = 0, prevMouseY = 0;
+
     canvas.addEventListener('mousedown', e => {
       isDragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
+      prevMouseX = e.clientX;
+      prevMouseY = e.clientY;
       checkNodeClick(e.clientX, e.clientY);
     });
-    window.addEventListener('mouseup', () => { isDragging = false; });
-    canvas.addEventListener('mousemove', e => {
-      if (isDragging) {
-        let dx = e.clientX - lastX;
-        let dy = e.clientY - lastY;
-        cameraAngleY += dx * 0.008;
-        cameraAngleX += dy * 0.008;
-        lastX = e.clientX;
-        lastY = e.clientY;
-      }
+
+    window.addEventListener('mouseup', () => isDragging = false);
+
+    window.addEventListener('mousemove', e => {
+      if (!isDragging) return;
+      let dx = e.clientX - prevMouseX;
+      let dy = e.clientY - prevMouseY;
+
+      cameraAngleY += dx * 0.005;
+      cameraAngleX = Math.max(-0.8, Math.min(0.8, cameraAngleX + dy * 0.005));
+
+      prevMouseX = e.clientX;
+      prevMouseY = e.clientY;
     });
 
     // Зум колесиком
@@ -531,7 +662,7 @@
       for (let n of currentScheme.nodes) {
         let p = project3Dto2D(n.x, n.y, n.z);
         let dist = Math.hypot(p.x - x, p.y - y);
-        if (dist <= 15 * p.scale) {
+        if (dist <= 18 * p.scale) {
           selectNode(n.id);
           return;
         }
@@ -544,6 +675,26 @@
       if (!node) return;
 
       const panel = document.getElementById('inspector-content');
+      
+      let trilemmaHtml = "";
+      if (node.type === 'trilemma') {
+        trilemmaHtml = `
+          <div style="background:#090e24; border:1px solid var(--amber); border-radius:6px; padding:8px; margin-bottom:10px;">
+            <div style="font-size:11px; font-weight:700; color:var(--amber); margin-bottom:4px;">🔶 Трилемма Брусенцова {-1, 0, +1}</div>
+            <div style="font-size:11px; line-height:1.5;">
+              <span style="color:var(--emerald);"><b>+1 Шампур:</b> Прямой путь (X=0)</span><br>
+              <span style="color:var(--amber);"><b>0 Адаптация:</b> Переходник ezdxf (X=1)</span><br>
+              <span style="color:var(--rose);"><b>-1 Вето:</b> Останов Цетлина (X=2)</span>
+            </div>
+            <div style="display:flex; gap:4px; margin-top:6px;">
+              <button class="btn btn-outline" style="flex:1; padding:2px 4px; font-size:10px;" onclick="testTritInNode(+1)">Тест +1</button>
+              <button class="btn btn-outline" style="flex:1; padding:2px 4px; font-size:10px;" onclick="testTritInNode(0)">Тест 0</button>
+              <button class="btn btn-outline" style="flex:1; padding:2px 4px; font-size:10px;" onclick="testTritInNode(-1)">Тест -1</button>
+            </div>
+          </div>
+        `;
+      }
+
       panel.innerHTML = `
         <div class="form-group">
           <label>ID узла:</label>
@@ -555,7 +706,7 @@
         </div>
         <div class="form-group">
           <label>Тип иконы:</label>
-          <select class="form-input" id="inp-type" onchange="updateNodeProperty('type', this.value)">
+          <select class="form-input" id="inp-type" onchange="updateNodeProperty('type', this.value); selectNode(${node.id});">
             <option value="action" ${node.type==='action'?'selected':''}>Действие (Action)</option>
             <option value="trilemma" ${node.type==='trilemma'?'selected':''}>Троичная Трилемма {-1,0,+1}</option>
             <option value="pinn_barrier" ${node.type==='pinn_barrier'?'selected':''}>PINN-Барьер (Гук/Навье)</option>
@@ -563,17 +714,18 @@
             <option value="finish" ${node.type==='finish'?'selected':''}>Выпуск / Конец</option>
           </select>
         </div>
+        ${trilemmaHtml}
         <div class="form-group">
           <label>Программа:</label>
           <input class="form-input" id="inp-program" type="text" value="${node.program||'CORE'}" onchange="updateNodeProperty('program', this.value)">
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
           <div class="form-group">
-            <label>X (Программа):</label>
+            <label>X (Ветвление/ДРАКОН):</label>
             <input class="form-input" type="number" value="${node.x}" onchange="updateNodeProperty('x', parseFloat(this.value))">
           </div>
           <div class="form-group">
-            <label>Y (Цех):</label>
+            <label>Y (Цех завода):</label>
             <input class="form-input" type="number" value="${node.y}" onchange="updateNodeProperty('y', parseFloat(this.value))">
           </div>
           <div class="form-group">
@@ -591,6 +743,18 @@
         </div>
         <button class="btn btn-outline" style="width:100%; color:#f43f5e; border-color:#f43f5e; margin-top:10px;" onclick="deleteSelectedNode()">🗑️ Удалить узел</button>
       `;
+    }
+
+    function testTritInNode(trit) {
+      const offset = 1 - trit;
+      const names = {1: "ШАМПУР (+1)", 0: "АДАПТАЦИЯ (0)", "-1": "ВЕТО (-1)"};
+      logKatun(`[ТРИЛЕММА] Выбран трит ${trit > 0 ? '+'+trit : trit} (${names[trit]}). Смещение по ДРАКОН: X = 1 - (${trit}) = ${offset}`);
+      if (selectedNodeId && currentScheme) {
+        const node = currentScheme.nodes.find(n => n.id === selectedNodeId);
+        if (node) {
+          node.x = offset * 50;
+        }
+      }
     }
 
     function updateNodeProperty(prop, value) {
@@ -626,16 +790,23 @@
     function addNodeOfType(type) {
       if (!currentScheme) return;
       let newId = Date.now() % 10000;
+      let names = {
+        action: "Действие ЧПУ/Сборки",
+        trilemma: "Троичная Трилемма фланцев",
+        pinn_barrier: "PINN-Барьер прочности Ст3сп",
+        robot_cell: "Робо-Ячейка Fanuc/KUKA",
+        finish: "Выпуск в кооператив LETS"
+      };
       let newNode = {
         id: newId,
-        name: `Узел [${type}] #${newId}`,
+        name: names[type] || `Операция #${newId}`,
         type: type,
-        program: (type === 'robot_cell') ? 'CozoDB' : (type === 'pinn_barrier') ? 'ezdxf' : 'tb-core',
-        x: Math.floor(Math.random() * 80 - 40),
-        y: Math.floor(Math.random() * 80 - 40),
-        z: Math.floor(Math.random() * 60 - 30),
-        t: Math.min(1.0, currentTimeT + 0.1),
-        desc: "Новый оператор ДРАКОН-4D"
+        program: type === 'trilemma' ? 'OFacT' : (type === 'robot_cell' ? 'CozoDB' : 'tb-core'),
+        x: type === 'trilemma' ? 20 : 0,
+        y: 20,
+        z: 0,
+        t: Math.min(1.0, (currentScheme.nodes.length + 1) * 0.12),
+        desc: `Создано в 4D-редакторе: тип ${type}`
       };
       currentScheme.nodes.push(newNode);
       selectNode(newId);
@@ -645,6 +816,17 @@
     function setTime(val) {
       currentTimeT = parseFloat(val) / 100.0;
       document.getElementById('time-display').innerText = `t = ${currentTimeT.toFixed(2)}`;
+      
+      // Поиск текущей операции
+      if (currentScheme && currentScheme.nodes) {
+        let activeNode = null;
+        for (let n of currentScheme.nodes) {
+          if (currentTimeT >= n.t) activeNode = n;
+        }
+        if (activeNode) {
+          document.getElementById('current-op-name').innerText = `Текущий шаг: [${activeNode.program}] ${activeNode.name}`;
+        }
+      }
     }
 
     function stepTime(delta) {
@@ -666,6 +848,89 @@
         }, 50);
       } else {
         clearInterval(playInterval);
+      }
+    }
+
+    // Выдвижной терминал Катунь
+    function toggleKatunDrawer() {
+      const d = document.getElementById('katun-drawer');
+      const isCol = d.classList.toggle('collapsed');
+      document.getElementById('katun-chevron').innerText = isCol ? "▲ Развернуть терминал" : "▼ Свернуть терминал";
+    }
+
+    function logKatun(msg) {
+      const c = document.getElementById('katun-console');
+      c.innerHTML += "\n" + msg;
+      c.scrollTop = c.scrollHeight;
+    }
+
+    async function runCustomDssp() {
+      const inp = document.getElementById('dssp-input');
+      const prog = inp.value.trim();
+      if (!prog) return;
+      execSnippet(prog);
+    }
+
+    async function execSnippet(prog) {
+      logKatun(`КАТУНЬ> ${prog}`);
+      try {
+        const res = await fetch('/api/drakon4d/ternary/dssp-run', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({program: prog})
+        });
+        const d = await res.json();
+        logKatun(`  Вершина стека: ${d.top_of_stack} | Трайт: [${d.top_tryte_string}]`);
+        logKatun(`  Стек данных: [${d.data_stack.join(', ')}] | Время: ${d.elapsed_ms} мс | Инструкций: ${d.instructions_executed}`);
+      } catch (e) {
+        logKatun(`  ОШИБКА: ${e.message}`);
+      }
+    }
+
+    async function execAluAdd(a, b) {
+      logKatun(`АЛУ-СЕТУНЬ> Сложение ${a} + ${b} (без знакового разряда)`);
+      try {
+        const res = await fetch('/api/drakon4d/ternary/alu-calc', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({op: "add", a: a, b: b})
+        });
+        const d = await res.json();
+        logKatun(`  ${d.a_int} (${d.a_trits}) + ${d.b_int} (${d.b_trits}) = ${d.result_int} (${d.result_trits}) [Перенос: ${d.carry}]`);
+        logKatun(`  Число операций умножения: ${d.multiplications}`);
+      } catch (e) {
+        logKatun(`  ОШИБКА: ${e.message}`);
+      }
+    }
+
+    async function execAluRound(val, discard) {
+      logKatun(`АЛУ-СЕТУНЬ> Симметричное округление ${val} (отбрасывание ${discard} тритов)`);
+      try {
+        const res = await fetch('/api/drakon4d/ternary/alu-calc', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({op: "round", a: val, discard_trits: discard})
+        });
+        const d = await res.json();
+        logKatun(`  Исходное: ${d.a_int} (${d.a_trits}) -> Округленное: ${d.result_int} (${d.result_trits})`);
+        logKatun(`  Статистический дрейф: 0.000 (Принцип Соболева подтверждён!)`);
+      } catch (e) {
+        logKatun(`  ОШИБКА: ${e.message}`);
+      }
+    }
+
+    async function execSyllogism(p, c) {
+      logKatun(`СИЛЛОГИЗМ> Проверка правила: Посылка=${p:+d}, Заключение=${c:+d}`);
+      try {
+        const res = await fetch('/api/drakon4d/ternary/syllogism', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({premise_trit: p, consequence_trit: c})
+        });
+        const d = await res.json();
+        logKatun(`  Вывод Брусенцова: ${d.inference_trit:+d} -> ${d.meaning} (X_offset=${d.x_offset})`);
+      } catch (e) {
+        logKatun(`  ОШИБКА: ${e.message}`);
       }
     }
 

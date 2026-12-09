@@ -476,6 +476,22 @@ class ExecutiveActionCoordinator:
         selected_idx = decision["selected_action_idx"]
         selected_name = decision["selected_action_name"]
         
+        # Троичная квалификация действия (Симметричная троичная школа Сетунь / Брусенцов)
+        if decision["pathway"] == "HYPERDIRECT_STN_VETO":
+            trit = -1
+            route_name = "ВЕТО (-1: POKA-YOKE ОСТАНОВ)"
+        elif selected_name in ["PRIMITIVE_IDLE_OBSERVE", "PRIMITIVE_EPISTEMIC_PROBE", "PRIMITIVE_VALVE_THROTTLE", "PRIMITIVE_FEED_MODULATE"]:
+            trit = 0
+            route_name = "АДАПТАЦИЯ (0: ПОДСТРОЙКА / ЗОНДИРОВАНИЕ)"
+        else:
+            trit = 1
+            route_name = "ШАМПУР (+1: ПРЯМОЕ ДЕЙСТВИЕ / НОРМА)"
+        
+        decision["ternary_trit"] = trit
+        decision["trit_symbol"] = "+" if trit == 1 else ("-" if trit == -1 else "0")
+        decision["drakon_x_offset"] = 1 - trit  # 0, 1, or 2
+        decision["route_name"] = route_name
+
         # 4. Формирование динамической непрерывной траектории через Liquid NCP (19 нейронов)
         # Передаем первые 6 признаков как сенсорный поток в жидкую сеть
         trajectory = self.liquid_ncp.step(z_t[:6])
