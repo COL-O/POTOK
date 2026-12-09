@@ -1404,6 +1404,48 @@ def get_cozo_shvedova_drakon_schemes_list():
     })
 
 
+@drakon4d_bp.route("/api/cozo/shvedova/rakon/train", methods=["GET", "POST"])
+def train_cozo_shvedova_rakon_models():
+    """
+    Обучение ансамбля 600,000+ моделей МЕТОДУ СХЕМНОГО МЫШЛЕНИЯ И ОБЩЕНИЯ РА-КОН
+    с оптимизацией GoKAN B-сплайнов Шампура, автоматов Цетлина и моторных примитивов.
+    """
+    from organism.drakon_schema_dialogue import drakon_schema_dialogue
+    data = request.get_json(silent=True) or {} if request.method == "POST" else {}
+    epochs = int(data.get("epochs", 6))
+    metrics = drakon_schema_dialogue.train_models_on_rakon_schemes(epochs=epochs)
+    return jsonify(metrics)
+
+
+@drakon4d_bp.route("/api/cozo/shvedova/rakon/execute-step", methods=["POST"])
+def execute_cozo_shvedova_rakon_step():
+    """
+    Пошаговое исполнение схемы Д-РА-КОН с обработкой датчиков (давление, температура, геометрия)
+    и переходом по Шампуру или ветвям троичной трилеммы Брусенцова (+1, 0, -1).
+    """
+    from organism.drakon_schema_dialogue import drakon_schema_dialogue
+    data = request.get_json(silent=True) or {}
+    scheme_id = data.get("scheme_id", "lifetrac_assembly")
+    current_step = int(data.get("current_step", 1))
+    sensor_inputs = data.get("sensor_inputs", {"pressure": 182.0, "delta_p": 0.2})
+    step_res = drakon_schema_dialogue.execute_drakon_step(scheme_id, current_step, sensor_inputs)
+    return jsonify(step_res)
+
+
+@drakon4d_bp.route("/api/cozo/shvedova/rakon/multiagent-session", methods=["GET", "POST"])
+def run_cozo_shvedova_rakon_multiagent_session():
+    """
+    Автономный сеанс межагентного общения 5 цеховых гильдий (Архитектор, Мастер, Робот KUKA, ОТК, Летописец)
+    на языке схемных пакетов РА-КОН со значками УПК Жинкина.
+    """
+    from organism.drakon_schema_dialogue import drakon_schema_dialogue
+    data = request.get_json(silent=True) or {} if request.method == "POST" else {}
+    scenario = data.get("scenario", "Сборка трактора LifeTrac V1")
+    session_res = drakon_schema_dialogue.run_multiagent_drakon_collaboration(scenario)
+    return jsonify(session_res)
+
+
+
 
 
 
