@@ -32,6 +32,7 @@ export M4_PORT_TB=3300           # tb-core (если понадобится об
 export M4_PORT_MODELS=8101       # модели poligon
 export M4_PORT_TTS=8700          # Silero TTS
 export M4_PORT_STT=8702          # Vosk STT
+export M4_PORT_HARMONIZER=8704   # Silero Field Harmonizer & DB Listener (Шуман 7.83 Гц + Сольфеджио 432 Гц)
 export M4_PORT_OBSERVE=5080      # OpenObserve
 export M4_PORT_CLICKHOUSE=8123   # ClickHouse OLAP (chdb v26.11 многомерный гиперкуб)
 export M4_PORT_COLA_REST=9067    # COL-A (СОЛА) доверенный реестр вклада и нотариата

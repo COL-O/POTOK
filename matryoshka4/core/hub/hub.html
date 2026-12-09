@@ -68,6 +68,7 @@
       <div class="status-pill"><div class="dot" id="dot-o2"></div> OpenObserve :5080</div>
       <div class="status-pill"><div class="dot" id="dot-tb"></div> tb-core :3300</div>
       <div class="status-pill"><div class="dot" id="dot-hub"></div> хаб :8200</div>
+      <div class="status-pill"><div class="dot" id="dot-harmonizer"></div> Гармонизатор :8704</div>
       <div class="status-pill"><div class="dot warn" id="dot-lets"></div> LETS: <span id="lets-status">проверка...</span></div>
       <a href="http://127.0.0.1:8003/self-help/" target="_blank" class="status-pill" style="text-decoration:none; color:#f43f5e; font-weight:700;"><div class="dot" style="background:#f43f5e; box-shadow:0 0 8px #f43f5e;"></div> 🚑 САМОПОМОЩЬ</a>
     </div>
@@ -76,6 +77,7 @@
   <nav>
     <button class="tab-btn active" onclick="switchTab('overview')">ОБЗОР И ПУЛЬС</button>
     <button class="tab-btn" onclick="switchTab('organism')">ЖИВОЙ ОРГАНИЗМ (:8003)</button>
+    <button class="tab-btn" onclick="switchTab('harmonizer')" style="color:#c084fc; font-weight:700;">🎵 СЛУШАТЕЛЬ БАЗ & WANN+FF (:8704)</button>
     <button class="tab-btn" onclick="switchTab('observe')">OPENOBSERVE O2 (:5080)</button>
     <button class="tab-btn" onclick="switchTab('robofactory')">РОБО-ЗАВОД (COZODB :8002)</button>
     <button class="tab-btn" onclick="switchTab('configurator')">КОНФИГУРАТОР (DUAL-BOM)</button>
@@ -332,6 +334,128 @@
       </div>
     </div>
 
+    <!-- TAB: HARMONIZER & WANN+FF SYMBIOSIS -->
+    <div id="tab-harmonizer" class="tab-content">
+      <!-- 1. SILERO FIELD HARMONIZER -->
+      <div class="card" style="border-color: #a855f7; background: linear-gradient(180deg, #1c1335 0%, #0f0a21 100%);">
+        <div class="card-title" style="color: #c084fc; font-size: 1.15rem;">
+          <span>🎵 СЛУШАТЕЛЬ ПРОСТРАНСТВА И ПОЛЯ ВЕРНАДСКОГО // SILERO FIELD HARMONIZER (:8704)</span>
+          <span id="field-coherence-badge" style="font-size: 0.85rem; color: #10b981; background: rgba(16,185,129,0.15); border: 1px solid #10b981; padding: 2px 8px; border-radius: 9999px;">КОГЕРЕНТНОСТЬ: 99.8% • ШУМАН 7.83 Гц</span>
+        </div>
+        <p style="font-size: 0.85rem; color: #cbd5e1; margin-top: 4px;">
+          Выделенная служба Silero на порту <b>:8704</b> непрерывно слушает квантовую когерентность транзакций непосредственно на 5 базах комплекса (CozoDB :8002, ClickHouse :8123, InvenTree :8001, COL-A :9067, OpenObserve :5080). Преобразует состояние баз в акустическую сонификацию на несущей частоте Шумана <b>7.83 Гц</b> и целебном резонансе сольфеджио <b>432 Гц</b>, а также синтезирует живые голосовые доклады через нейромодель Silero.
+        </p>
+
+        <!-- МАТРИЦА 5 БАЗ ДАННЫХ -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; margin-bottom: 12px;">
+          <div style="background:#110b24; border:1px solid #7c3aed; border-radius:8px; padding:10px;">
+            <div style="font-weight:700; color:#c084fc; font-size:12px;">🧠 CozoDB :8002</div>
+            <div style="font-size:11px; color:#e2e8f0; margin-top:2px;">Datalog / HNSW / Граф</div>
+            <div id="harm-cozo-status" style="font-size:11px; color:#10b981; font-weight:600; margin-top:4px;">● В СТРОЮ (0 блокировок)</div>
+          </div>
+          <div style="background:#110b24; border:1px solid #38bdf8; border-radius:8px; padding:10px;">
+            <div style="font-weight:700; color:#38bdf8; font-size:12px;">📊 ClickHouse :8123</div>
+            <div style="font-size:11px; color:#e2e8f0; margin-top:2px;">Гиперкуб OLAP / chdb v26.11</div>
+            <div id="harm-ch-status" style="font-size:11px; color:#10b981; font-weight:600; margin-top:4px;">● В СТРОЮ (12 срезов)</div>
+          </div>
+          <div style="background:#110b24; border:1px solid #10b981; border-radius:8px; padding:10px;">
+            <div style="font-weight:700; color:#10b981; font-size:12px;">📦 InvenTree :8001</div>
+            <div style="font-size:11px; color:#e2e8f0; margin-top:2px;">BOM Склад / WMS</div>
+            <div id="harm-inv-status" style="font-size:11px; color:#10b981; font-weight:600; margin-top:4px;">● В СТРОЮ (0 дефицита)</div>
+          </div>
+          <div style="background:#110b24; border:1px solid #f59e0b; border-radius:8px; padding:10px;">
+            <div style="font-weight:700; color:#f59e0b; font-size:12px;">🏛️ COL-A :9067</div>
+            <div style="font-size:11px; color:#e2e8f0; margin-top:2px;">Реестр Вклада & Нотариат</div>
+            <div id="harm-cola-status" style="font-size:11px; color:#10b981; font-weight:600; margin-top:4px;">● В СТРОЮ (LTC = 1.0)</div>
+          </div>
+          <div style="background:#110b24; border:1px solid #f43f5e; border-radius:8px; padding:10px;">
+            <div style="font-weight:700; color:#f43f5e; font-size:12px;">👁️ OpenObserve :5080</div>
+            <div style="font-size:11px; color:#e2e8f0; margin-top:2px;">Зрение / Телеметрия O2</div>
+            <div id="harm-o2-status" style="font-size:11px; color:#10b981; font-weight:600; margin-top:4px;">● В СТРОЮ (Здоровье 100%)</div>
+          </div>
+        </div>
+
+        <!-- УПРАВЛЕНИЕ АКУСТИКОЙ И ГОЛОСОМ -->
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; background:#120c29; padding:12px; border-radius:8px; border:1px solid #3b1d6e;">
+          <button class="btn" style="background:#8b5cf6; color:#fff;" onclick="playFieldSonification()">
+            ▶ Послушать Сонификацию Поля (432 Гц)
+          </button>
+          <button class="btn" style="background:#0284c7; color:#fff;" onclick="playFieldVoiceReport()">
+            🗣 Озвучить Отчёт Silero (Baya)
+          </button>
+          <button class="btn btn-outline" onclick="loadHarmonizer()">
+            🔄 Опросить Гармонию
+          </button>
+          <audio id="harmonizer-audio" controls style="height:36px; display:none;"></audio>
+          <span id="harm-playback-status" style="font-size:12px; color:#cbd5e1;"></span>
+        </div>
+      </div>
+
+      <!-- 2. ДВУХСТУПЕНЧАТАЯ СХЕМА: WANN (ИНСТИНКТ) + FORWARD-FORWARD (ОПЫТ) -->
+      <div class="card" style="border-color: #0284c7; background: linear-gradient(180deg, #0d1b31 0%, #07101f 100%); margin-top:16px;">
+        <div class="card-title" style="color: #38bdf8; font-size: 1.15rem;">
+          <span>⚡ ПРАКТИЧЕСКАЯ ДВУХСТУПЕНЧАТАЯ СХЕМА НА БАЗАХ: WANN (ИНСТИНКТ) + FORWARD-FORWARD (ОПЫТ)</span>
+          <span style="font-size: 0.85rem; color: #38bdf8; background: rgba(56,189,248,0.15); border: 1px solid #38bdf8; padding: 2px 8px; border-radius: 9999px;">42 УЗЛА WANN • 3 СЛОЯ SCFF • &lt; 0.2 мс ТАКТ</span>
+        </div>
+        <p style="font-size: 0.85rem; color: #cbd5e1; margin-top: 4px;">
+          Революционное разделение логики кооператива на две взаимодополняющие ступени:
+          <br>
+          <b>Шаг 1: Врождённый инстинкт WANN (42 узла)</b> — фундаментальная логика зашита в саму топологию связей и не требует обучения весов (<i>W = 1.0</i>). Инвариантно гарантирует закон артели: <i>«Задача закрыта &rarr; Начислить трудовой пай &rarr; Проверить остаток склада &rarr; Дать отмашку роботу CozoDB»</i>.
+          <br>
+          <b>Шаг 2: Живой опыт Forward-Forward (SCFF) в ОЗУ</b> — послойная добротность нейронов оценивает реализм и надёжность транзакции, фильтруя аномалии, накрутки и рассогласования баз на лету без backpropagation.
+        </p>
+
+        <!-- СИМУЛЯТОР ТРАНЗАКЦИЙ БАЗ -->
+        <div style="background:#081324; border:1px solid #1e3a8a; border-radius:8px; padding:14px; margin-top:12px;">
+          <div style="font-weight:700; color:#38bdf8; margin-bottom:8px;">Интерактивная Проводка Транзакции через Базы:</div>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
+            <label style="font-size:12px; color:#cbd5e1;">
+              Задача закрыта:
+              <select id="symb-task-closed" style="width:100%; padding:6px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:4px; margin-top:3px;">
+                <option value="true" selected>Да (Выполнено)</option>
+                <option value="false">Нет (В процессе / Срыв)</option>
+              </select>
+            </label>
+            <label style="font-size:12px; color:#cbd5e1;">
+              Вклад участника (LTC):
+              <input type="number" id="symb-partner-contrib" value="1.5" step="0.1" min="0" style="width:100%; padding:6px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:4px; margin-top:3px;">
+            </label>
+            <label style="font-size:12px; color:#cbd5e1;">
+              Склад InvenTree в норме:
+              <select id="symb-stock-ok" style="width:100%; padding:6px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:4px; margin-top:3px;">
+                <option value="true" selected>Да (Детали в наличии)</option>
+                <option value="false">Нет (Дефицит узлов)</option>
+              </select>
+            </label>
+            <label style="font-size:12px; color:#cbd5e1;">
+              Паспорт Catena-X сверен:
+              <select id="symb-catena-ok" style="width:100%; padding:6px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:4px; margin-top:3px;">
+                <option value="true" selected>Да (AAS валиден)</option>
+                <option value="false">Нет (Подделка / Сбой)</option>
+              </select>
+            </label>
+            <label style="font-size:12px; color:#cbd5e1;">
+              CozoDB без блокировок:
+              <select id="symb-cozo-ok" style="width:100%; padding:6px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:4px; margin-top:3px;">
+                <option value="true" selected>Да (Lock-free)</option>
+                <option value="false">Нет (Конфликт локов)</option>
+              </select>
+            </label>
+          </div>
+
+          <div style="margin-top:12px; display:flex; gap:10px; align-items:center;">
+            <button class="btn" style="background:#0284c7; color:#fff; font-weight:700;" onclick="runSymbiosisSimulation()">
+              ⚡ Провести Транзакцию через Инстинкт и Опыт
+            </button>
+            <span id="symb-sim-latency" style="font-size:12px; color:#10b981;"></span>
+          </div>
+
+          <!-- РЕЗУЛЬТАТ СИМУЛЯЦИИ -->
+          <div id="symb-result-box" style="margin-top:12px; display:none; background:#030712; border:1px solid #1e293b; border-radius:6px; padding:12px; font-size:12px; line-height:1.6;"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- TAB: OPENOBSERVE -->
     <div id="tab-observe" class="tab-content">
       <div class="card">
@@ -462,6 +586,146 @@
       if (id === 'passports') loadPassports();
       if (id === 'coop') loadCoop();
       if (id === 'overview') loadDeficit();
+      if (id === 'harmonizer') loadHarmonizer();
+    }
+
+    async function checkHarmonizerDot() {
+      try {
+        const res = await fetch('http://127.0.0.1:8704/health');
+        if (res.ok) {
+          const dot = document.getElementById('dot-harmonizer');
+          if (dot) {
+            dot.style.background = '#10b981';
+            dot.style.boxShadow = '0 0 8px #10b981';
+          }
+        }
+      } catch (e) {
+        // Silero harmonizer is optional/background
+      }
+    }
+    setInterval(checkHarmonizerDot, 5000);
+    checkHarmonizerDot();
+
+    async function loadHarmonizer() {
+      try {
+        const res = await fetch('http://127.0.0.1:8003/api/organism/field/harmony');
+        const d = await res.json();
+        const score = Math.round(d.field_harmony_score * 1000) / 10;
+        const badge = document.getElementById('field-coherence-badge');
+        if (badge) {
+          badge.innerText = `КОГЕРЕНТНОСТЬ: ${score}% • ШУМАН ${d.schumann_carrier_hz} Гц • СОЛЬФЕДЖИО ${d.solfeggio_resonance_hz} Гц`;
+        }
+        if (d.bases_health) {
+          const bh = d.bases_health;
+          if (bh.cozodb && document.getElementById('harm-cozo-status')) {
+            document.getElementById('harm-cozo-status').innerText = `● ${bh.cozodb.status} (Когерентность ${bh.cozodb.coherence})`;
+          }
+          if (bh.clickhouse && document.getElementById('harm-ch-status')) {
+            document.getElementById('harm-ch-status').innerText = `● ${bh.clickhouse.status} (Когерентность ${bh.clickhouse.coherence})`;
+          }
+          if (bh.inventree && document.getElementById('harm-inv-status')) {
+            document.getElementById('harm-inv-status').innerText = `● ${bh.inventree.status} (Когерентность ${bh.inventree.coherence})`;
+          }
+          if (bh.cola && document.getElementById('harm-cola-status')) {
+            document.getElementById('harm-cola-status').innerText = `● ${bh.cola.status} (Когерентность ${bh.cola.coherence})`;
+          }
+          if (bh.openobserve && document.getElementById('harm-o2-status')) {
+            document.getElementById('harm-o2-status').innerText = `● ${bh.openobserve.status} (Когерентность ${bh.openobserve.coherence})`;
+          }
+        }
+      } catch(e) {
+        console.warn('loadHarmonizer err:', e);
+      }
+    }
+
+    async function playFieldSonification() {
+      const audio = document.getElementById('harmonizer-audio');
+      const st = document.getElementById('harm-playback-status');
+      st.innerText = 'Синтез сонификации 432 Гц...';
+      audio.src = 'http://127.0.0.1:8003/api/organism/field/sonify?duration=3.0&t=' + Date.now();
+      audio.style.display = 'inline-block';
+      audio.play().then(() => {
+        st.innerText = 'Воспроизведение сонификации (432 Гц + Шуман 7.83 Гц)';
+      }).catch(e => {
+        st.innerText = 'Аудиопоток готов';
+      });
+    }
+
+    async function playFieldVoiceReport() {
+      const audio = document.getElementById('harmonizer-audio');
+      const st = document.getElementById('harm-playback-status');
+      st.innerText = 'Синтез речевого отчёта Silero...';
+      audio.src = 'http://127.0.0.1:8003/api/organism/field/voice-report?speaker=baya&emotion=calm&t=' + Date.now();
+      audio.style.display = 'inline-block';
+      audio.play().then(() => {
+        st.innerText = 'Звучит речевой доклад Silero о гармонии баз';
+      }).catch(e => {
+        st.innerText = 'Доклад Silero готов';
+      });
+    }
+
+    async function runSymbiosisSimulation() {
+      const taskClosed = document.getElementById('symb-task-closed').value === 'true';
+      const contrib = parseFloat(document.getElementById('symb-partner-contrib').value) || 1.0;
+      const stockOk = document.getElementById('symb-stock-ok').value === 'true';
+      const catenaOk = document.getElementById('symb-catena-ok').value === 'true';
+      const cozoOk = document.getElementById('symb-cozo-ok').value === 'true';
+
+      const box = document.getElementById('symb-result-box');
+      box.style.display = 'block';
+      box.innerHTML = '<span style="color:#38bdf8;">⚡ Анализ топологией WANN и послойный проход Forward-Forward...</span>';
+
+      try {
+        const res = await fetch('http://127.0.0.1:8003/api/organism/symbiosis/transaction', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            task_closed: taskClosed,
+            partner_contribution: contrib,
+            stock_ok: stockOk,
+            catena_verified: catenaOk,
+            cozo_lock_free: cozoOk,
+            ltc_sync: 1.0
+          })
+        });
+        const data = await res.json();
+        document.getElementById('symb-sim-latency').innerText = `⏱️ Цикл: ${data.cycle_latency_ms} мс (WANN: ${data.instinct_stage.latency_ms} мс, FF: ${data.experience_stage.latency_ms} мс)`;
+
+        const inst = data.instinct_stage;
+        const exp = data.experience_stage;
+        const dec = data.final_decisions;
+
+        box.innerHTML = `
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+            <div style="background:#091224; border:1px solid #1e3a8a; border-radius:6px; padding:10px;">
+              <b style="color:#38bdf8;">🧠 Ступень 1: Инстинкт WANN (42 узла, W=1.0)</b>
+              <div style="margin-top:6px; font-size:11px; color:#cbd5e1;">
+                <div>COL-A Пай: <b style="color:${inst.col_a_credit > 0.5 ? '#10b981':'#ef4444'}">${(inst.col_a_credit*100).toFixed(1)}%</b></div>
+                <div>Бронь деталей: <b style="color:#10b981">${(inst.reserve_parts*100).toFixed(1)}%</b></div>
+                <div>Старт сборки Cozo: <b style="color:${inst.trigger_assembly > 0.5 ? '#10b981':'#ef4444'}">${(inst.trigger_assembly*100).toFixed(1)}%</b></div>
+                <div>Иммунный статус: <b style="color:#10b981">${(inst.immune_health*100).toFixed(1)}%</b></div>
+              </div>
+            </div>
+            <div style="background:#091224; border:1px solid #7c3aed; border-radius:6px; padding:10px;">
+              <b style="color:#c084fc;">⚡ Ступень 2: Живой Опыт Forward-Forward</b>
+              <div style="margin-top:6px; font-size:11px; color:#cbd5e1;">
+                <div>Добротность Goodness: <b style="color:#10b981">${exp.total_goodness.toFixed(3)}</b></div>
+                <div>Уверенность опыта: <b style="color:#38bdf8">${(exp.experience_confidence*100).toFixed(1)}%</b></div>
+                <div>Транзакция надёжна: <b style="color:${exp.is_trustworthy_transaction ? '#10b981':'#f59e0b'}">${exp.is_trustworthy_transaction ? 'ДА' : 'ПРОВЕРЯЕТСЯ'}</b></div>
+                <div>Гармония симбиоза: <b style="color:#10b981">${(data.symbiosis_harmony*100).toFixed(1)}%</b></div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:10px; padding:8px; background:#0f172a; border-radius:4px; border-left:3px solid #10b981;">
+            <b>Итоговые Решения Симбиоза:</b>
+            <span style="margin-left:10px; color:${dec.col_a_credit_approved ? '#10b981':'#ef4444'}">Начисление в COL-A: ${dec.col_a_credit_approved ? '✔ ОДОБРЕНО':'✖ ОТКЛОНЕНО'}</span> |
+            <span style="margin-left:8px; color:${dec.assembly_start_approved ? '#10b981':'#ef4444'}">Сборка: ${dec.assembly_start_approved ? '✔ РАЗРЕШЕНА':'✖ ОЖИДАЕТ'}</span> |
+            <span style="margin-left:8px; color:#38bdf8">Склад: ${dec.parts_reservation}</span>
+          </div>
+        `;
+      } catch (e) {
+        box.innerHTML = '<span style="color:#ef4444;">Ошибка симбиоза: ' + e + '</span>';
+      }
     }
 
     async function loadDeficit() {

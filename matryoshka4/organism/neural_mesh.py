@@ -957,6 +957,62 @@ def api_voice_commands_catalog():
     })
 
 
+# -----------------------------------------------------------------------------
+# WANN (ИНСТИНКТ) + FORWARD-FORWARD (ОПЫТ) СИМБИОЗ НА БАЗАХ ПРОЕКТА
+# -----------------------------------------------------------------------------
+
+@app.route("/api/organism/symbiosis/status", methods=["GET"])
+def api_organism_symbiosis_status():
+    from organism.wann_ff_symbiosis import wann_ff_symbiosis
+    return jsonify({
+        "status": "OK",
+        "symbiosis": {
+            "name": "Двухступенчатая схема WANN (Инстинкт) + Forward-Forward (Опыт)",
+            "instinct_nodes": len(wann_ff_symbiosis.instinct.nodes),
+            "instinct_shared_weight": 1.0,
+            "ff_layers": len(wann_ff_symbiosis.experience.layers),
+            "ff_learning_rate": wann_ff_symbiosis.experience.learning_rate,
+            "connected_databases": ["CozoDB :8002", "ClickHouse :8123", "InvenTree :8001", "COL-A :9067", "OpenObserve :5080"],
+            "total_transactions_processed": wann_ff_symbiosis.total_processed_cycles
+        }
+    })
+
+
+@app.route("/api/organism/symbiosis/transaction", methods=["POST"])
+def api_organism_symbiosis_transaction():
+    from organism.wann_ff_symbiosis import wann_ff_symbiosis
+    tx_data = request.get_json(silent=True) or {}
+    res = wann_ff_symbiosis.process_database_transaction(tx_data)
+    return jsonify(res)
+
+
+# -----------------------------------------------------------------------------
+# SILERO FIELD HARMONIZER & DATABASE LISTENER (:8704)
+# -----------------------------------------------------------------------------
+
+@app.route("/api/organism/field/harmony", methods=["GET"])
+def api_organism_field_harmony():
+    from models.silero_field_harmonizer.field_harmonizer_engine import silero_field_harmonizer
+    return jsonify(silero_field_harmonizer.listen_databases_and_field())
+
+
+@app.route("/api/organism/field/sonify", methods=["GET"])
+def api_organism_field_sonify():
+    from models.silero_field_harmonizer.field_harmonizer_engine import silero_field_harmonizer
+    dur = float(request.args.get("duration", 2.0))
+    wav_bytes = silero_field_harmonizer.sonify_field_stream(duration_sec=dur)
+    return Response(wav_bytes, mimetype="audio/wav")
+
+
+@app.route("/api/organism/field/voice-report", methods=["GET", "POST"])
+def api_organism_field_voice_report():
+    from models.silero_field_harmonizer.field_harmonizer_engine import silero_field_harmonizer
+    speaker = request.args.get("speaker", "baya")
+    emotion = request.args.get("emotion", "calm")
+    wav_bytes = silero_field_harmonizer.generate_harmony_speech(speaker=speaker, emotion=emotion)
+    return Response(wav_bytes, mimetype="audio/wav")
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("ORGANISM_PORT", 8003))
     print(f"=== ЗАПУСК НЕРВНОЙ СИСТЕМЫ ЕДИНОГО ОРГАНИЗМА (PORT {port}) ===")

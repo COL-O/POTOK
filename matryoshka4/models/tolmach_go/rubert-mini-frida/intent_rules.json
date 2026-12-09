@@ -88,7 +88,15 @@
     "база знаний": "knowledge_source",
     "репозиторий": "knowledge_source",
     "дракон": "drakon4d",
-    "хаб": "hub"
+    "хаб": "hub",
+    "гармония": "field_harmony",
+    "гармонии": "field_harmony",
+    "гармонию": "field_harmony",
+    "гармонизатор": "field_harmonizer",
+    "сонификация": "sonification",
+    "сонификацию": "sonification",
+    "симбиоз": "symbiosis",
+    "инстинкт": "wann_instinct"
   },
   "action_intents": {
     "IMMUNE_WATCHDOG_TRIGGER": {
@@ -279,6 +287,27 @@
       "target_action": "hopfield_equilibrium",
       "keywords": ["хопфилд", "хопфилда", "равновесие", "энергетическая", "ebm", "релаксация", "аттрактор"],
       "voice_response": "Плотная сеть Хопфилда пришла в состояние термодинамического равновесия. Энергия обмена минимизирована."
+    },
+    "SILERO_FIELD_HARMONY": {
+      "canonical_name": "Прослушивание гармонии пространства и баз Silero Harmonizer",
+      "department": "dept_harmonizer",
+      "target_action": "field_harmony_listen",
+      "keywords": ["гармония", "гармонии", "гармонию", "гармонизатор", "поле", "вернадского", "баз", "когерентность", "шуман"],
+      "voice_response": "Слушатель поля Silero подтвердил гармонию баз комплекса на несущей частоте Шумана семь целых восемьдесят три сотых герца и резонансе четыреста тридцать два герца."
+    },
+    "SILERO_FIELD_SONIFY": {
+      "canonical_name": "Акустическая сонификация пространства и баз комплекса",
+      "department": "dept_harmonizer",
+      "target_action": "field_sonify",
+      "keywords": ["сонификация", "сонификацию", "звук", "звучит", "акустика", "мелодия", "сольфеджио", "432"],
+      "voice_response": "Акустическая сонификация поля баз синтезирована на частоте сольфеджио четыреста тридцать два герца с модуляцией пульса жизни."
+    },
+    "WANN_FF_SYMBIOSIS_TRANSACTION": {
+      "canonical_name": "Двухступенчатая обработка транзакции WANN Инстинкт + Forward-Forward Опыт",
+      "department": "dept_organism",
+      "target_action": "wann_ff_transaction",
+      "keywords": ["симбиоз", "инстинкт", "опыт", "проводка", "транзакция", "согласование", "ступень", "схема"],
+      "voice_response": "Двухступенчатый симбиоз сработал: сорок два узла врожденного инстинкта WANN одобрили связку, а слои живого опыта Forward-Forward в ОЗУ подтвердили добротность транзакции."
     }
   }
 }

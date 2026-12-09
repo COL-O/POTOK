@@ -419,6 +419,16 @@ class TolmachVoiceCoordinator:
             elif action == "evolutionary_cadres_report":
                 from organism.evolutionary_engines import evolutionary_cadres
                 return evolutionary_cadres.get_cadres_report()
+            elif action == "field_harmony_listen":
+                from models.silero_field_harmonizer.field_harmonizer_engine import silero_field_harmonizer
+                return silero_field_harmonizer.listen_databases_and_field()
+            elif action == "field_sonify":
+                from models.silero_field_harmonizer.field_harmonizer_engine import silero_field_harmonizer
+                wav = silero_field_harmonizer.sonify_field_stream(0.5)
+                return {"status": "OK", "sonification_hz": 432.0, "carrier_hz": 7.83, "bytes_generated": len(wav)}
+            elif action == "wann_ff_transaction":
+                from organism.wann_ff_symbiosis import wann_ff_symbiosis
+                return wann_ff_symbiosis.process_database_transaction({"task_closed": True, "partner_contribution": 1.5, "stock_ok": True})
             elif action == "mycelium_status":
                 from organism.mycelium import mycelium_forest
                 return mycelium_forest.get_status()

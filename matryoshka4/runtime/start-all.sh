@@ -91,6 +91,10 @@ fi
 [ -x "$M4_ROOT/runtime/scripts/start_stt.sh" ] && \
   start_bin "vosk-stt" "$M4_DATA/vosk_stt.pid" "$M4_ROOT/runtime/scripts/start_stt.sh"
 
+# Silero Field Harmonizer & DB Listener — слушает пространство и базы (:8704)
+[ -x "$M4_ROOT/runtime/scripts/start_harmonizer.sh" ] && \
+  start_bin "silero-harmonizer" "$M4_DATA/silero_harmonizer.pid" "$M4_ROOT/runtime/scripts/start_harmonizer.sh"
+
 # InvenTree — тяжёлый Django, по умолчанию поднимаем, если не отключён
 if [ "${M4_SKIP_HEAVY:-0}" != "1" ] && [ -x "$M4_ROOT/runtime/scripts/start_inventree.sh" ]; then
   start_bin "inventree" "$M4_DATA/inventree.pid" "$M4_ROOT/runtime/scripts/start_inventree.sh"
@@ -109,6 +113,7 @@ for p in "${M4_PORT_PG}:postgres" "${M4_PORT_MARIADB}:mariadb" \
          "${M4_PORT_COLA_REST:-${M4_PORT_ERACHAIN_REST}}:cola" \
          "${M4_PORT_ROBO}:robofactory" "${M4_PORT_ORGANISM}:organism" \
          "${M4_PORT_TTS}:silero-tts" "${M4_PORT_STT}:vosk-stt" \
+         "${M4_PORT_HARMONIZER}:silero-harmonizer" \
          "${M4_PORT_INVENTREE}:inventree" \
          "${M4_PORT_HUB}:hub" "${M4_PORT_CADDY}:caddy"; do
   port="${p%%:*}"; name="${p##*:}"

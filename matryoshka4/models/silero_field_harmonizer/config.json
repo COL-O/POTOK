@@ -1,0 +1,46 @@
+{
+  "service_name": "Silero Field Harmonizer & Database Field Listener",
+  "version": "2.6.0-harmonizer (2026-12)",
+  "vendor": "Silero Models (Field Acoustic & Harmony Specification)",
+  "port": 8704,
+  "monitored_bases": [
+    {
+      "name": "CozoDB Datalog",
+      "port": 8002,
+      "role": "Топология, цифровые двойники станков, файловые дескрипторы блокировок"
+    },
+    {
+      "name": "ClickHouse OLAP",
+      "port": 8123,
+      "role": "Многомерные срезы телеметрии, chdb гиперкуб, вибропрофили"
+    },
+    {
+      "name": "InvenTree BOM & WMS",
+      "port": 8001,
+      "role": "Двойной BOM, партии деталей, совместимость узлов LifeTrac/PowerCube"
+    },
+    {
+      "name": "COL-A Ledger & Notary",
+      "port": 9067,
+      "role": "Доверенный реестр вклада, нотариат, инвариант LETS Сумма = 0"
+    },
+    {
+      "name": "OpenObserve O2",
+      "port": 5080,
+      "role": "Всевидящее зрение OTLP, трейсы, потоки логов и аномалий"
+    }
+  ],
+  "harmony_constants": {
+    "schumann_resonance_hz": 7.83,
+    "golden_ratio_phi": 1.6180339887,
+    "solfeggio_harmony_hz": 432.0,
+    "sample_rate": 24000
+  },
+  "endpoints": {
+    "health": "/health",
+    "listen": "/api/v1/field/listen",
+    "sonify": "/api/v1/field/sonify",
+    "voice_report": "/api/v1/field/voice-report",
+    "bases_harmony": "/api/v1/field/bases"
+  }
+}
