@@ -21,6 +21,7 @@ stop_port() { # stop_port <порт> <название>
 echo "Остановка Матрёшки 4.0"
 stop_port "${M4_PORT_CADDY}" caddy
 stop_port "${M4_PORT_HUB}" hub
+stop_port "${M4_PORT_CORE_BUS}" core-organism
 stop_port "${M4_PORT_ORGANISM}" organism
 stop_port "${M4_PORT_TTS}" "silero-tts"
 stop_port "${M4_PORT_STT}" "vosk-stt"

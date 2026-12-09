@@ -61,6 +61,9 @@ echo "3. Бинарники"
 [ -x "$M4_ROOT/erp/tb-core/tb-core" ] && cp "$M4_ROOT/erp/tb-core/tb-core" "$BUILD/erp/tb-core/tb-core"
 [ -x "$M4_ROOT/core/hub/matryoshka_v4_hub" ] && cp "$M4_ROOT/core/hub/matryoshka_v4_hub" "$BUILD/core/hub/"
 [ -x "$M4_ROOT/runtime/bin/caddy" ] && cp "$M4_ROOT/runtime/bin/caddy" "$BUILD/usr/bin/caddy"
+[ -x "$M4_ROOT/bin/victoria-metrics" ] && { mkdir -p "$BUILD/bin"; cp "$M4_ROOT/bin/victoria-metrics" "$BUILD/bin/"; }
+[ -x "$M4_ROOT/../bin/organism" ] && { mkdir -p "$BUILD/bin"; cp "$M4_ROOT/../bin/organism" "$BUILD/bin/"; }
+[ -x "$M4_ROOT/erp/cola/cola-node" ] && { mkdir -p "$BUILD/erp/cola"; cp "$M4_ROOT/erp/cola/cola-node" "$BUILD/erp/cola/"; }
 [ -x "$M4_ROOT/erp/iota/bin/iota-server" ] && { mkdir -p "$BUILD/erp/iota/bin"; cp "$M4_ROOT/erp/iota/bin/iota-server" "$BUILD/erp/iota/bin/"; }
 [ -d "$M4_ROOT/erp/iota-lens-dist" ] && copy "$M4_ROOT/erp/iota-lens-dist" "$BUILD/erp/iota-lens-dist"
 
