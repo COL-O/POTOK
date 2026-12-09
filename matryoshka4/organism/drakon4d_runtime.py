@@ -20,6 +20,7 @@ try:
         TRIT_NEG, TRIT_NUL, TRIT_POS, TRYTE_LENGTH, WORD_LENGTH
     )
     from organism.fractal_surfaces import WeierstrassMandelbrotSurface
+    from organism.fractal_matryoshka import fractal_hierarchy, FractalMatryoshkaHierarchy
 except ImportError:
     from ternary_engine import (
         katun_cpu, katun_alu, int_to_balanced_ternary, balanced_ternary_to_int,
@@ -28,6 +29,7 @@ except ImportError:
         TRIT_NEG, TRIT_NUL, TRIT_POS, TRYTE_LENGTH, WORD_LENGTH
     )
     from fractal_surfaces import WeierstrassMandelbrotSurface
+    from fractal_matryoshka import fractal_hierarchy, FractalMatryoshkaHierarchy
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 SCHEMES_DIR = WORKSPACE_ROOT / "matryoshka4" / "core" / "drakon4d" / "schemes"
@@ -362,4 +364,39 @@ def hdc_eval():
             "cosine_similarity": sim,
             "orthogonal": abs(sim) < 0.1
         })
+
+
+@drakon4d_bp.route("/api/drakon4d/matryoshka/levels", methods=["GET"])
+def get_matryoshka_levels():
+    """Возвращает метаданные 10 вложенных фрактальных матрёшек"""
+    return jsonify({
+        "status": "OK",
+        "description": "10 Вложенных Матрёшек Фрактальных Вычислений (Малое и Великое — Одно Целое)",
+        "law": "Степени тройки: lambda_k = 3^(k-1), инвариант КОНа",
+        "levels": [lvl.to_dict() for lvl in fractal_hierarchy.levels]
+    })
+
+
+@drakon4d_bp.route("/api/drakon4d/matryoshka/evaluate", methods=["POST"])
+def evaluate_matryoshka():
+    """
+    Сквозной прогон («Фрактальное Дыхание») через 10 вложенных матрёшек:
+    От квантов смысла M1 до космического КОНа M10.
+    """
+    req_data = request.get_json(silent=True) or {}
+    sensory = req_data.get("sensory_inputs", None)
+    context = req_data.get("context", {})
+    res = fractal_hierarchy.evaluate_fractal_breathing(sensory_inputs=sensory, context=context)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/drakon4d/matryoshka/resonance", methods=["GET"])
+def get_matryoshka_resonance():
+    """Текущий уровень когерентности и фрактального резонанса 10 матрёшек"""
+    return jsonify({
+        "status": "OK",
+        "resonance_coherence": fractal_hierarchy.last_resonance_score,
+        "is_full_harmony": fractal_hierarchy.last_resonance_score >= 0.99,
+        "levels_count": 10
+    })
 

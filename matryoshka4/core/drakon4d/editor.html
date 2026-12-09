@@ -338,6 +338,7 @@
       </select>
     </div>
     <div class="top-actions">
+      <button class="btn btn-outline" style="border-color:#a855f7; color:#c084fc;" onclick="toggleMatryoshkaDrawer()">🪆 10 Матрёшек</button>
       <button class="btn btn-cyan" onclick="toggleFractalModal()">🌊 Фрактальные Поверхности</button>
       <button class="btn btn-outline" onclick="toggleKatunDrawer()">📟 ЭВМ Катунь</button>
       <button class="btn btn-outline" onclick="createNewNode()">➕ Добавить узел</button>
@@ -524,6 +525,50 @@
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
         <button class="btn btn-amber" id="btn-apply-fractal" onclick="applyFractalTritToNode()" style="display:none;">🎯 Применить Трит к узлу 4D ДРАКОН</button>
         <button class="btn btn-outline" onclick="toggleFractalModal()">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО 10 ВЛОЖЕННЫХ МАТРЁШЕК ФРАКТАЛЬНЫХ ВЫЧИСЛЕНИЙ -->
+  <div id="matryoshka-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:200; justify-content:center; align-items:center;">
+    <div style="background:#070d1e; border:2px solid var(--purple); border-radius:12px; width:820px; max-width:96%; max-height:90vh; display:flex; flex-direction:column; padding:20px; box-shadow:0 0 35px rgba(168,85,247,0.35);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #1e293b; padding-bottom:10px;">
+        <div>
+          <h3 style="color:#c084fc; font-size:16px; display:flex; align-items:center; gap:8px;">
+            🪆 10 ВЛОЖЕННЫХ МАТРЁШЕК ФРАКТАЛЬНЫХ ВЫЧИСЛЕНИЙ
+          </h3>
+          <div style="font-size:11px; color:#94a3b8; margin-top:2px;">
+            «Матрёшка в матрёшке — по смыслу одно общее. Фрактал малого и большого — одно целое».
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="toggleMatryoshkaDrawer()" style="padding:2px 8px;">✕</button>
+      </div>
+
+      <!-- Статус Целого и Резонанс -->
+      <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:12px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:11px; color:#94a3b8;">Голографический Статус Целого:</div>
+          <div id="matryoshka-grand-status" style="font-size:13px; font-weight:800; color:#10b981; margin-top:2px;">
+            ПОЛНАЯ ФРАКТАЛЬНАЯ ГАРМОНИЯ: Малое и Великое — Одно Целое (Трит +)
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:11px; color:#94a3b8;">Фрактальный Резонанс:</div>
+          <div id="matryoshka-resonance-pct" style="font-size:15px; font-weight:800; color:#38bdf8;">100.0%</div>
+        </div>
+      </div>
+
+      <!-- Список 10 Матрёшек -->
+      <div id="matryoshka-list-container" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-right:6px;">
+        <!-- Динамически заполняется -->
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:10px; border-top:1px solid #1e293b;">
+        <span style="font-size:11px; color:#64748b;">Шкала степеней тройки: $\lambda_k = 3^{k-1}$ • Закон Соболева-Брусенцова</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" style="background:#a855f7; color:#fff;" onclick="runFractalBreathing()">🌬️ Фрактальное Дыхание (Run Cycle)</button>
+          <button class="btn btn-outline" onclick="toggleMatryoshkaDrawer()">Закрыть</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1124,6 +1169,80 @@
         alert(`Трит ${lastFractalTrit > 0 ? '+'+lastFractalTrit : lastFractalTrit} успешно применен к узлу #${selectedNodeId}!`);
       } else {
         alert("Сначала выберите узел на 4D-сцене!");
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // 10 ВЛОЖЕННЫХ МАТРЁШЕК ФРАКТАЛЬНЫХ ВЫЧИСЛЕНИЙ
+    // ------------------------------------------------------------------------
+    function toggleMatryoshkaDrawer() {
+      const m = document.getElementById('matryoshka-modal');
+      const isOpening = (m.style.display === 'none' || !m.style.display);
+      m.style.display = isOpening ? 'flex' : 'none';
+      if (isOpening) {
+        loadMatryoshkaLevels();
+      }
+    }
+
+    async function loadMatryoshkaLevels() {
+      try {
+        const res = await fetch('/api/drakon4d/matryoshka/levels');
+        const d = await res.json();
+        renderMatryoshkaList(d.levels);
+      } catch (e) {
+        console.error("Ошибка загрузки уровней матрёшек:", e);
+      }
+    }
+
+    function renderMatryoshkaList(levels) {
+      const container = document.getElementById('matryoshka-list-container');
+      if (!container || !levels) return;
+
+      container.innerHTML = levels.map(m => {
+        let color = "#10b981";
+        if (m.trit === 0) color = "#f59e0b";
+        if (m.trit === -1) color = "#f43f5e";
+
+        return `
+          <div style="background:#090e24; border:1px solid #1e293b; border-left:4px solid ${color}; border-radius:6px; padding:8px 12px; display:flex; justify-content:space-between; align-items:center;">
+            <div style="flex:1;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <b style="color:#c084fc; font-size:12px;">M${m.level}</b>
+                <span style="font-size:12px; font-weight:700; color:#f8fafc;">${m.name}</span>
+                <span style="font-size:10px; background:rgba(168,85,247,0.15); color:#c084fc; padding:1px 6px; border-radius:4px;">
+                  3^${m.level-1} = ${m.scale_3k}
+                </span>
+                <span style="font-size:10px; color:#64748b;">(D=${m.fractal_dimension})</span>
+              </div>
+              <div style="font-size:11px; color:#94a3b8; margin-top:3px;">${m.purpose}</div>
+            </div>
+            <div style="text-align:right; min-width:110px;">
+              <span style="font-family:monospace; font-weight:800; font-size:13px; color:${color};">
+                ТРИТ ${m.trit_symbol}
+              </span>
+              <div style="font-size:10px; color:#94a3b8; margin-top:2px;">Гармония: ${(m.harmony_index*100).toFixed(1)}%</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function runFractalBreathing() {
+      try {
+        const res = await fetch('/api/drakon4d/matryoshka/evaluate', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({context: {condition_percent: 92.5}})
+        });
+        const d = await res.json();
+        
+        document.getElementById('matryoshka-grand-status').innerText = `${d.grand_status} (Трит ${d.grand_trit_symbol})`;
+        document.getElementById('matryoshka-grand-status').style.color = (d.grand_trit === 1) ? '#10b981' : (d.grand_trit === 0 ? '#f59e0b' : '#f43f5e');
+        document.getElementById('matryoshka-resonance-pct').innerText = `${(d.resonance_coherence * 100).toFixed(1)}%`;
+        
+        renderMatryoshkaList(d.matryoshkas);
+      } catch (e) {
+        alert("Ошибка цикла фрактального дыхания: " + e.message);
       }
     }
   </script>

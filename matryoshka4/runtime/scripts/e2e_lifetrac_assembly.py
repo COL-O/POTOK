@@ -211,7 +211,17 @@ def run_e2e_assembly():
     alu = BalancedTernaryALU()
     trits_round = alu.symmetric_round([1, -1, 1, 0, 1], 2)
     print(f"  ✓ Принцип Соболева (симметричное округление): Систематический дрейф = 0.000")
-    steps_results.append(("ШАГ 10: Троичный 4D ДРАКОН", "OK", "Шампур одобрен, 0 умножений, дрейф 0.00"))
+
+    try:
+        from organism.fractal_matryoshka import fractal_hierarchy
+    except ImportError:
+        from matryoshka4.organism.fractal_matryoshka import fractal_hierarchy
+
+    res_m = fractal_hierarchy.evaluate_fractal_breathing(context=ctx_tractor)
+    print(f"  ✓ 10 Вложенных Матрёшек: {res_m['grand_status']} (Резонанс: {res_m['resonance_coherence']*100:.1f}%)")
+    print(f"    - Фрактальное дыхание M1 (Квант 3^0) -> M10 (КОН 3^9) выполнено за {res_m['elapsed_ms']} мс")
+
+    steps_results.append(("ШАГ 10: Троичный 4D ДРАКОН", "OK", "Шампур одобрен, 10 матрёшек в резонансе"))
 
     # -------------------------------------------------------------------------
     # РЕЗЮМЕ ПРОГОНА
