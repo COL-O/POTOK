@@ -1287,6 +1287,48 @@ def get_cozo_shvedova_badge(word_ru):
     return Response(svg, mimetype="image/svg+xml")
 
 
+@drakon4d_bp.route("/api/cozo/shvedova/export/obsidian-zip", methods=["GET"])
+def get_cozo_shvedova_obsidian_zip():
+    """Скачивание базы-книги в формате Obsidian Vault (.zip) для словаря Шведовой и УПК"""
+    from flask import send_file
+    from organism.obsidian_vault_exporter import obsidian_vault_exporter
+    if not os.path.exists(obsidian_vault_exporter.zip_output_path):
+        obsidian_vault_exporter.build_vault()
+        obsidian_vault_exporter.make_zip_archive()
+    return send_file(
+        str(obsidian_vault_exporter.zip_output_path),
+        mimetype="application/zip",
+        as_attachment=True,
+        download_name="obsidian_shvedova_upk_vault.zip"
+    )
+
+
+@drakon4d_bp.route("/api/cozo/shvedova/export/stats", methods=["GET"])
+def get_cozo_shvedova_obsidian_stats():
+    """Статистика и статус автономной базы Obsidian Vault"""
+    from organism.obsidian_vault_exporter import obsidian_vault_exporter
+    zip_size = os.path.getsize(obsidian_vault_exporter.zip_output_path) if os.path.exists(obsidian_vault_exporter.zip_output_path) else 0
+    return jsonify({
+        "status": "OK",
+        "vault_dir": str(obsidian_vault_exporter.vault_dir),
+        "zip_path": str(obsidian_vault_exporter.zip_output_path),
+        "zip_size_bytes": zip_size,
+        "zip_size_kb": round(zip_size / 1024, 2),
+        "download_url": "/api/cozo/shvedova/export/obsidian-zip"
+    })
+
+
+@drakon4d_bp.route("/api/cozo/shvedova/export/rebuild", methods=["POST"])
+def post_cozo_shvedova_obsidian_rebuild():
+    """Пересборка всех файлов Obsidian Vault и архива zip"""
+    from organism.obsidian_vault_exporter import obsidian_vault_exporter
+    res = obsidian_vault_exporter.build_vault()
+    zip_path = obsidian_vault_exporter.make_zip_archive()
+    res["zip_path"] = zip_path
+    return jsonify(res)
+
+
+
 
 
 
