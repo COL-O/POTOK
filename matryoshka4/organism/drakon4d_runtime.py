@@ -22,6 +22,7 @@ try:
     from organism.fractal_surfaces import WeierstrassMandelbrotSurface
     from organism.fractal_matryoshka import fractal_hierarchy, FractalMatryoshkaHierarchy
     from organism.universal_organism import universal_organism, UniversalLivingOrganism
+    from organism.swarm_colony import swarm_colony, SuperorganismSwarmColony
 except ImportError:
     from ternary_engine import (
         katun_cpu, katun_alu, int_to_balanced_ternary, balanced_ternary_to_int,
@@ -32,6 +33,7 @@ except ImportError:
     from fractal_surfaces import WeierstrassMandelbrotSurface
     from fractal_matryoshka import fractal_hierarchy, FractalMatryoshkaHierarchy
     from universal_organism import universal_organism, UniversalLivingOrganism
+    from swarm_colony import swarm_colony, SuperorganismSwarmColony
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 SCHEMES_DIR = WORKSPACE_ROOT / "matryoshka4" / "core" / "drakon4d" / "schemes"
@@ -484,5 +486,62 @@ def get_commons_projects():
         "projects": universal_organism.commons.projects,
         "mutual_aid_log": universal_organism.commons.mutual_aid_log
     })
+
+
+# =========================================================================
+# РОЕВОЙ ИНТЕЛЛЕКТ ПЧЁЛ, ТАНЕЦ, СОТЫ И АКЦЕПТОР ДЕЙСТВИЯ АНОХИНА
+# =========================================================================
+
+@drakon4d_bp.route("/api/swarm/status", methods=["GET"])
+def get_swarm_status():
+    """Статус суперорганизма роя: Swarm IQ, температура клуба, число ячеек сот"""
+    return jsonify({
+        "status": "OK",
+        "overview": swarm_colony.get_status_overview()
+    })
+
+
+@drakon4d_bp.route("/api/swarm/waggle-dance", methods=["POST"])
+def run_swarm_waggle_dance():
+    """Кворумный консенсус через виляющий танец и взаимное торможение (Science 2012)"""
+    req_data = request.get_json(silent=True) or {}
+    proposals = req_data.get("proposals", [
+        {"name": "Вариант А: Закупка импортных деталей", "quality": 0.35, "angle": 30.0},
+        {"name": "Вариант Б: Ремануфактуринг доноров во дворе + ezdxf раскрой", "quality": 0.95, "angle": 120.0},
+        {"name": "Вариант В: Ожидание внешних субсидий", "quality": 0.20, "angle": 210.0}
+    ])
+    deliberation = swarm_colony.deliberate_and_reach_consensus(proposals)
+    return jsonify({
+        "status": "OK",
+        "deliberation": deliberation,
+        "swarm_iq": swarm_colony.get_swarm_iq()
+    })
+
+
+@drakon4d_bp.route("/api/swarm/combs", methods=["GET"])
+def get_swarm_combs():
+    """Стигмергические соты: ячейки нектара знаний, перги опыта и расплода артелей"""
+    cells = [c.to_dict() for c in swarm_colony.comb.cells.values()]
+    return jsonify({
+        "status": "OK",
+        "total_cells": len(cells),
+        "cells": cells
+    })
+
+
+@drakon4d_bp.route("/api/swarm/anokhin-learn", methods=["POST"])
+def run_anokhin_learning():
+    """Контур самоулучшения Анохина (акцептор действия vs реальная телеметрия)"""
+    req_data = request.get_json(silent=True) or {}
+    goal = req_data.get("goal", "Опрессовка гидроконтура 180 бар")
+    pred = float(req_data.get("predicted", 180.0))
+    actual = float(req_data.get("actual", 180.4))
+    res = swarm_colony.anokhin.execute_learning_cycle(goal, pred, actual)
+    return jsonify({
+        "status": "OK",
+        "learning_result": res,
+        "updated_swarm_iq": swarm_colony.get_swarm_iq()
+    })
+
 
 
