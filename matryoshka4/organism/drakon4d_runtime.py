@@ -25,6 +25,7 @@ try:
     from organism.swarm_colony import swarm_colony, SuperorganismSwarmColony
     from organism.autonomous_lifelong_pulse import autonomous_pulse
     from organism.qualitative_leap_engine import qualitative_leap_engine
+    from organism.holistic_organism_core import holobiont
 except ImportError:
     from ternary_engine import (
         katun_cpu, katun_alu, int_to_balanced_ternary, balanced_ternary_to_int,
@@ -38,6 +39,7 @@ except ImportError:
     from swarm_colony import swarm_colony, SuperorganismSwarmColony
     from autonomous_lifelong_pulse import autonomous_pulse
     from qualitative_leap_engine import qualitative_leap_engine
+    from holistic_organism_core import holobiont
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 SCHEMES_DIR = WORKSPACE_ROOT / "matryoshka4" / "core" / "drakon4d" / "schemes"
@@ -619,6 +621,74 @@ def run_phase_benchmark_endpoint():
             "kolmogorov_collapse": "8.85x"
         }
     })
+
+
+# =========================================================================
+# ВСЕОБЩИЙ ОРГАНИЗМ: ЕДИНОЕ САМОСОЗНАНИЕ, БИОЭЛЕКТРИЧЕСТВО И ТЕЛЕОЛОГИЯ
+# =========================================================================
+
+@drakon4d_bp.route("/api/organism/holistic-state", methods=["GET"])
+def get_holobiont_holistic_state():
+    """Полный срез самосознания Всего Организма: биоэлектрическое поле, Phi_max, световой конус, цели"""
+    return jsonify({
+        "status": "OK",
+        "holobiont": holobiont.get_holistic_state()
+    })
+
+
+@drakon4d_bp.route("/api/organism/self-evolve", methods=["POST"])
+def trigger_holobiont_self_evolution():
+    """Эндогенный импульс саморазвития: продвижение по Макро-Цели и рост цефализации"""
+    coherence = holobiont.bioelectric.get_field_coherence()
+    res = holobiont.evolution.evolve_step(whole_organism_coherence=coherence)
+    thought = holobiont.workspace.generate_stream_thought(
+        somatic_state="Импульс эндогенного саморазвития",
+        current_macro_goal=res["current_goal"]["name"],
+        bioelectric_coherence=coherence
+    )
+    return jsonify({
+        "status": "OK",
+        "evolution_result": res,
+        "thought": thought["thought"],
+        "cephalization_index": res["cephalization_index"]
+    })
+
+
+@drakon4d_bp.route("/api/organism/consciousness-stream", methods=["GET"])
+def get_consciousness_stream():
+    """Единый Поток Осознанности (Stream of Consciousness) Всего Организма"""
+    return jsonify({
+        "status": "OK",
+        "stream": holobiont.workspace.stream_of_consciousness,
+        "current_goal": holobiont.evolution.get_current_macro_goal(),
+        "phi_max": holobiont.workspace.global_phi_max
+    })
+
+
+@drakon4d_bp.route("/api/organism/run-holobiont-benchmark", methods=["POST"])
+def run_holobiont_benchmark_endpoint():
+    """Запуск эмпирического стресс-теста регенерации и саморазвития Всего Организма"""
+    try:
+        from organism.benchmark_whole_organism import run_whole_organism_experiment
+    except ImportError:
+        try:
+            from matryoshka4.organism.benchmark_whole_organism import run_whole_organism_experiment
+        except ImportError:
+            from benchmark_whole_organism import run_whole_organism_experiment
+
+    res = run_whole_organism_experiment()
+    return jsonify({
+        "status": "OK",
+        "experiment": {
+            "holistic_phi_max": res["holistic_phi_max"],
+            "field_coherence": res["field_coherence"],
+            "cognitive_light_cone_days": res["cognitive_light_cone_days"],
+            "spatial_reach_meters": res["spatial_reach_meters"],
+            "cephalization_index": res["cephalization_index"],
+            "goal_transition": res["goal_transition"]
+        }
+    })
+
 
 
 

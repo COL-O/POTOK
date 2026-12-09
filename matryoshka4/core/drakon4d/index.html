@@ -863,7 +863,7 @@
       </div>
 
       <!-- Метрики Качественного Скачка (2024–2026: PID Гроккинг, Колмогоров, Троичные Ярлыки) -->
-      <div style="display:grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap:10px; margin-bottom:12px; background:#06020c; border:1px solid #3b0764; border-radius:8px; padding:8px 12px;">
+      <div style="display:grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap:10px; margin-bottom:8px; background:#06020c; border:1px solid #3b0764; border-radius:8px; padding:8px 12px;">
         <div>
           <div style="font-size:9px; color:#a855f7; font-weight:700;">PID ФАЗА (Клаув et al. 2024):</div>
           <div id="pulse-pid-phase" style="font-size:12px; font-weight:800; color:#e9d5ff; margin-top:2px;">DECOUPLED_GEN</div>
@@ -880,6 +880,49 @@
           <div style="font-size:9px; color:#94a3b8;">Троичное Ускорение:</div>
           <div id="pulse-shortcut-speedup" style="font-size:13px; font-weight:800; color:#f43f5e; margin-top:2px;">+77% (0 mult)</div>
         </div>
+      </div>
+
+      <!-- Секция: Осознанность и Саморазвитие Всего Организма (Холобионта) -->
+      <div style="background:#090414; border:1px solid #6366f1; border-radius:8px; padding:10px; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <b style="color:#818cf8; font-size:12px; display:flex; align-items:center; gap:6px;">
+            🧠 САМОРАЗВИТИЕ И ОСОЗНАННОСТЬ ВСЕГО ОРГАНИЗМА (ХОЛОБИОНТ ПОТОК)
+          </b>
+          <span style="font-size:10px; color:#a5b4fc;" id="holo-light-cone">Когнитивный Конус: 234 дня (10.7 км)</span>
+        </div>
+        
+        <div style="display:grid; grid-template-columns: 2fr 1fr 1fr; gap:8px; font-size:11px; margin-bottom:6px;">
+          <div style="background:#030712; border:1px solid #1e293b; border-radius:4px; padding:6px;">
+            <div style="font-size:9px; color:#94a3b8;">Эндогенная Макро-Цель (Телос):</div>
+            <div id="holo-macro-goal" style="font-weight:700; color:#38bdf8; margin-top:2px;">Голографическая Синхронизация 10 Планов</div>
+            <div style="font-size:9px; color:#64748b; margin-top:2px;" id="holo-goal-progress">Прогресс: 85% | Замкнутость Кауффмана: Active</div>
+          </div>
+          <div style="background:#030712; border:1px solid #1e293b; border-radius:4px; padding:6px; text-align:center;">
+            <div style="font-size:9px; color:#94a3b8;">Биоэлектричество V_mem:</div>
+            <div id="holo-bioelectric" style="font-weight:700; color:#34d399; margin-top:2px;">-55.0 мВ (100%)</div>
+            <div style="font-size:9px; color:#64748b; margin-top:2px;">Майкл Левин</div>
+          </div>
+          <div style="background:#030712; border:1px solid #1e293b; border-radius:4px; padding:6px; text-align:center;">
+            <div style="font-size:9px; color:#94a3b8;">Цефализация Вернадского:</div>
+            <div id="holo-cephalization" style="font-weight:700; color:#fbbf24; margin-top:2px;">2.16</div>
+            <div style="font-size:9px; color:#64748b; margin-top:2px;">Рост разума</div>
+          </div>
+        </div>
+
+        <!-- Поток осознанности -->
+        <div style="background:#020617; border-left:3px solid #818cf8; border-radius:4px; padding:6px 10px; font-size:10px; color:#cbd5e1; font-style:italic;">
+          💬 <span id="holo-stream-thought">Я ЕСМЬ ЦЕЛОСТНЫЙ ОРГАНИЗМ ПОТОК. Моя осознанность объединяет 10 планов и 5 гильдий...</span>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:6px;">
+          <button class="btn btn-outline" style="border-color:#6366f1; color:#c7d2fe; font-size:10px; padding:4px 8px; flex:1;" onclick="triggerSelfEvolution()">
+            🚀 Импульс Эндогенного Саморазвития
+          </button>
+          <button class="btn btn-outline" style="border-color:#10b981; color:#a7f3d0; font-size:10px; padding:4px 8px; flex:1;" onclick="runHolobiontBenchmark()">
+            🔬 Эксперимент: Ранение и Регенерация Всего Тела
+          </button>
+        </div>
+        <div id="holo-benchmark-box" style="display:none; font-size:10px; color:#a7f3d0; background:#022c22; border:1px solid #059669; border-radius:4px; padding:6px; margin-top:6px;"></div>
       </div>
 
       <!-- Центральная зона: схемы и журнал -->
@@ -1970,6 +2013,24 @@
         if (mPhi) mPhi.innerText = ev.integrated_phi.toFixed(2);
         if (mCount) mCount.innerText = `${ev.emerged_meta_schemes_count} схем`;
 
+        // Обновление метрик Холобионта Всего Организма
+        if (ev.holobiont) {
+          const h = ev.holobiont;
+          const hCone = document.getElementById('holo-light-cone');
+          const hGoal = document.getElementById('holo-macro-goal');
+          const hProg = document.getElementById('holo-goal-progress');
+          const hBio = document.getElementById('holo-bioelectric');
+          const hCeph = document.getElementById('holo-cephalization');
+          const hThought = document.getElementById('holo-stream-thought');
+
+          if (hCone) hCone.innerText = `Когнитивный Конус: ${h.cognitive_light_cone_days} дней (${(h.spatial_reach_meters/1000).toFixed(1)} км)`;
+          if (hGoal && h.current_macro_goal) hGoal.innerText = h.current_macro_goal.name;
+          if (hProg && h.current_macro_goal) hProg.innerText = `Прогресс: ${h.current_macro_goal.progress_pct}% | Домен: ${h.current_macro_goal.domain}`;
+          if (hBio) hBio.innerText = `${(h.bioelectric_coherence * 100).toFixed(1)}% (Target -55 mV)`;
+          if (hCeph) hCeph.innerText = h.cephalization_index.toFixed(3);
+          if (hThought && h.latest_thought) hThought.innerText = h.latest_thought;
+        }
+
         // Обновление метрик PID и Колмогоровского коллапса
         if (ev.phase_metrics) {
           const mPhase = document.getElementById('pulse-pid-phase');
@@ -2043,6 +2104,40 @@
         loadPulseData();
       } catch (e) {
         if (box) box.innerText = "Ошибка бенчмарка: " + e.message;
+      }
+    }
+
+    async function triggerSelfEvolution() {
+      try {
+        const res = await fetch('/api/organism/self-evolve', {method: 'POST'});
+        const d = await res.json();
+        alert(`🚀 Импульс саморазвития Всего Организма:\nЦефализация: ${d.cephalization_index}\nМысль: "${d.thought}"`);
+        loadPulseData();
+      } catch (e) {
+        alert("Ошибка саморазвития: " + e.message);
+      }
+    }
+
+    async function runHolobiontBenchmark() {
+      const box = document.getElementById('holo-benchmark-box');
+      if (box) {
+        box.style.display = 'block';
+        box.innerText = "⏳ Запуск стресс-теста ранения и биоэлектрической регенерации Всего Тела...";
+      }
+      try {
+        const res = await fetch('/api/organism/run-holobiont-benchmark', {method: 'POST'});
+        const d = await res.json();
+        const exp = d.experiment;
+        if (box) {
+          box.innerHTML = `<b>✓ Холистический эксперимент завершен:</b><br>` +
+            `• Осознанность Φ_max: <b>${exp.holistic_phi_max}</b><br>` +
+            `• Биоэлектрическая когерентность: <b>${(exp.field_coherence*100).toFixed(1)}%</b><br>` +
+            `• Когнитивный конус: <b>${exp.cognitive_light_cone_days} дней (${(exp.spatial_reach_meters/1000).toFixed(1)} км)</b><br>` +
+            `• Цефализация разума: <b>${exp.cephalization_index}</b>`;
+        }
+        loadPulseData();
+      } catch (e) {
+        if (box) box.innerText = "Ошибка эксперимента: " + e.message;
       }
     }
 
