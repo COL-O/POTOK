@@ -1,10 +1,11 @@
 <?xml version="1.0"?>
-<addon scheme="2.0">
+<addon scheme="4.0">
     <id>tractor_symbiosis</id>
     <version>4.0.0</version>
-    <priority>1000</priority>
+    <priority>4200</priority>
     <status>active</status>
     <default_language>ru</default_language>
+    <edition_type>MULTIVENDOR</edition_type>
     <authors>
         <author>
             <name>POTOK // Матрёшка-4.0</name>
@@ -12,17 +13,60 @@
         </author>
     </authors>
     <supplier>POTOK Open Remanufacturing</supplier>
+
     <settings>
         <sections>
             <section id="general">
                 <items>
                     <item id="tb_core_url">
-                        <name>URL сервиса tb-core</name>
+                        <name>URL сервиса tb-core (паспорта, OFacT, кооперация)</name>
                         <type>input</type>
                         <default_value>http://127.0.0.1:3300</default_value>
+                    </item>
+                    <item id="iota_api_token">
+                        <name>Внутренний токен кластера</name>
+                        <type>input</type>
+                        <default_value>local_appimage_secret_token</default_value>
+                    </item>
+                    <item id="odk_webform_url">
+                        <name>Адрес анкет ODK (приём узлов с телефона)</name>
+                        <type>input</type>
+                        <default_value>http://localhost:8080/odk</default_value>
+                    </item>
+                    <item id="hide_prices">
+                        <name>Скрывать рубли (безденежный учёт)</name>
+                        <type>checkbox</type>
+                        <default_value>Y</default_value>
                     </item>
                 </items>
             </section>
         </sections>
     </settings>
+
+    <queries>
+        <item for="install">
+            <query>
+                ALTER TABLE ?:companies
+                    ADD symbiosis_node_code VARCHAR(64) NULL,
+                    ADD geo_lat DOUBLE NULL,
+                    ADD geo_lon DOUBLE NULL,
+                    ADD workshop_capabilities TEXT NULL;
+            </query>
+            <query>
+                ALTER TABLE ?:products
+                    ADD catena_twin_serial VARCHAR(100) NULL,
+                    ADD reman_condition VARCHAR(32) NOT NULL DEFAULT 'READY',
+                    ADD transfer_terms VARCHAR(32) NOT NULL DEFAULT 'FREE';
+            </query>
+            <query>
+                INSERT INTO ?:static_data (param, param_2, descr, section, status, position)
+                VALUES ('commons_pool.view', '', 'Общественный парк (Commons)', 'A', 'A', 10);
+            </query>
+        </item>
+        <item for="uninstall">
+            <query>ALTER TABLE ?:companies DROP COLUMN symbiosis_node_code, DROP COLUMN geo_lat, DROP COLUMN geo_lon, DROP COLUMN workshop_capabilities;</query>
+            <query>ALTER TABLE ?:products DROP COLUMN catena_twin_serial, DROP COLUMN reman_condition, DROP COLUMN transfer_terms;</query>
+            <query>DELETE FROM ?:static_data WHERE param = 'commons_pool.view';</query>
+        </item>
+    </queries>
 </addon>

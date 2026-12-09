@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# start-all.sh — Запуск всей Матрёшки 4.0: базы, службы, модули, шлюз, ядро.
+# Порядок важен: сначала базы, затем службы приложений, затем расширенные модули,
+# в конце — хаб и шлюз (точка входа).
+#
+# Переменные:
+#   M4_SKIP_HEAVY=1  — не поднимать тяжёлые модули (InvenTree, ERPNext)
+#   M4_ONLY="hub,tb" — поднять только перечисленные компоненты
+set -uo pipefail
+
+M4_ROOT="${M4_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+# shellcheck disable=SC1091
+source "$M4_ROOT/runtime/env.sh"
+export M4_ROOT
+
+log() { printf '\n== %s ==\n' "$1"; }
+
+want() { # want <имя> — фильтр по M4_ONLY
+  [ -z "${M4_ONLY:-}" ] && return 0
+  case ",$M4_ONLY," in *",$1,"*) return 0 ;; esac
+  return 1
+}
+
+start() { # start <имя> <скрипт|команда…>
+  local name="$1"; shift
+  want "$name" || { echo "  – $name (пропущено)"; return 0; }
+  if "$@" >"$M4_LOGS/start-$name.out" 2>&1; then
+    echo "  ✔ $name"
+  else
+    echo "  ✖ $name — смотрите $M4_LOGS/start-$name.out"
+  fi
+}
+
+# Фоновый запуск бинарника с pid-файлом
+start_bin() { # start_bin <имя> <pid-файл> <команда…>
+  local name="$1"; local pidf="$2"; shift 2
+  want "$name" || { echo "  – $name (пропущено)"; return 0; }
+  if [ -f "$pidf" ] && kill -0 "$(cat "$pidf" 2>/dev/null)" 2>/dev/null; then
+    echo "  ↺ $name уже работает (pid $(cat "$pidf"))"; return 0
+  fi
+  nohup "$@" >"$M4_LOGS/$name.log" 2>&1 &
+  echo $! > "$pidf"
+  echo "  ✔ $name (pid $!)"
+}
+
+log "Базы данных"
+start "postgres" "$M4_ROOT/runtime/pg-start.sh"
+start "mariadb"  "$M4_ROOT/runtime/mariadb-start.sh"
+start "redis"    "$M4_ROOT/runtime/redis-start.sh"
+
+log "Службы приложений"
+start "php-fpm"  "$M4_ROOT/runtime/phpfpm-start.sh"
+start "iota"     "$M4_ROOT/runtime/iota-start.sh"
+start "odk"      "$M4_ROOT/runtime/odk-start.sh"
+
+if [ -x "$M4_ROOT/runtime/erp-start.sh" ] && [ -d "$M4_ROOT/erp/frappe-bench" ] && [ "${M4_SKIP_HEAVY:-0}" != "1" ]; then
+  start "erpnext" "$M4_ROOT/runtime/erp-start.sh"
+fi
+
+log "Расширенные модули"
+# tb-core — Catena-X паспорта, OFacT-планировщик, реестр кооперации, техкарты GitBuilding
+if [ -x "$M4_ROOT/erp/tb-core/tb-core" ]; then
+  start_bin "tb-core" "$M4_DATA/tb-core.pid" env PORT="$M4_PORT_TB" DATA_DIR="$M4_DATA/tb-core" "$M4_ROOT/erp/tb-core/tb-core"
+fi
+
+# OpenObserve — наблюдаемость всего комплекса
+[ -x "$M4_ROOT/runtime/scripts/start_openobserve.sh" ] && \
+  start_bin "openobserve" "$M4_DATA/openobserve.pid" "$M4_ROOT/runtime/scripts/start_openobserve.sh"
+
+# Робо-завод на CozoDB (Datalog, цифровые двойники станков)
+[ -x "$M4_ROOT/runtime/scripts/start_robofactory.sh" ] && \
+  start_bin "robofactory" "$M4_DATA/robofactory.pid" "$M4_ROOT/runtime/scripts/start_robofactory.sh"
+
+# Нервная система (Поле Вернадского, рой малых моделей, симбиоз)
+[ -x "$M4_ROOT/runtime/scripts/start_organism.sh" ] && \
+  start_bin "organism" "$M4_DATA/organism.pid" "$M4_ROOT/runtime/scripts/start_organism.sh"
+
+# InvenTree — тяжёлый Django, по умолчанию поднимаем, если не отключён
+if [ "${M4_SKIP_HEAVY:-0}" != "1" ] && [ -x "$M4_ROOT/runtime/scripts/start_inventree.sh" ]; then
+  start_bin "inventree" "$M4_DATA/inventree.pid" "$M4_ROOT/runtime/scripts/start_inventree.sh"
+fi
+
+log "Ядро и шлюз"
+start_bin "hub"   "$M4_DATA/hub.pid"   "$M4_ROOT/runtime/hub-start.sh"
+start     "caddy" "$M4_ROOT/runtime/caddy-start.sh"
+
+log "Проверка портов"
+for p in "${M4_PORT_PG}:postgres" "${M4_PORT_MARIADB}:mariadb" \
+         "${M4_PORT_REDIS}:redis" "${M4_PORT_PHPFPM}:php-fpm" \
+         "${M4_PORT_IOTA}:iota" "${M4_PORT_ODK}:odk" \
+         "${M4_PORT_TB}:tb-core" "${M4_PORT_OBSERVE}:openobserve" \
+         "${M4_PORT_ROBO}:robofactory" "${M4_PORT_ORGANISM}:organism" \
+         "${M4_PORT_INVENTREE}:inventree" \
+         "${M4_PORT_HUB}:hub" "${M4_PORT_CADDY}:caddy"; do
+  port="${p%%:*}"; name="${p##*:}"
+  if ss -ltn 2>/dev/null | grep -qE "[:.]${port} "; then
+    echo "  ✔ $name :$port"
+  else
+    echo "  – $name :$port — не слушает"
+  fi
+done
+
+echo
+echo "Точка входа: http://localhost:${M4_PORT_CADDY}/"
+echo "Хаб (единое окно): http://localhost:${M4_PORT_HUB}/"
+echo "Диагностика: $M4_ROOT/runtime/health.sh"

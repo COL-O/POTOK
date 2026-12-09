@@ -7,4 +7,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 export OPENOBSERVE_PORT=5080
 echo "Запуск сервера OpenObserve на :$OPENOBSERVE_PORT..."
 
-exec python3 "$M4_ROOT/observe/server.py"
+PY="${M4_PY:-$M4_ROOT/.venv-m4/bin/python}"
+[ -x "$PY" ] || PY=python3
+exec "$PY" "$M4_ROOT/observe/server.py"

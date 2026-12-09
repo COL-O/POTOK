@@ -1,0 +1,147 @@
+# Матрёшка 4.0
+
+Тиражируемая автономная сборка: витрина запчастей, паспорта узлов, кооперация,
+анкеты, ERP, робо-фабрика, нервная система и ядро с 4D-миром — всё в одном
+каталоге, без интернета.
+
+```
+matryoshka4/
+├── core/          ядро-хаб 4.0 (Go) + 10 отделов + модели + ДРАКОН-4D
+├── erp/           IOTA-SDK (паспорта, OFacT), tb-core, InvenTree, ERPNext, миграции
+├── shop/          CS-Cart Multi-Vendor: файлы витрины и дамп базы
+├── odk/           XLSForm-анкеты и скомпилированные XForm
+├── organism/      нервная система: Поле Вернадского, рой малых моделей (GoKAN/LNN/NG-RC)
+├── robotics/      робо-завод на CozoDB (Datalog, цифровые двойники станков)
+├── observe/       OpenObserve: логи, трассировки сборки, алерты
+├── build_guide/   интерактивные техкарты сборки (GitBuilding)
+├── models/        малые модели (silero_clean, tolmach_go)
+├── data/          живые данные: PostgreSQL, MariaDB, Redis, анкеты, ключи узла
+├── runtime/       скрипты запуска, юниты systemd, установщик, сборка AppImage
+└── docs/          реестр артефактов «СБОРКИ 4.0» и журнал
+```
+
+## Порты
+
+| Порт | Что | Скрипт |
+|---|---|---|
+| 8080 | Единый шлюз Caddy (точка входа) | `runtime/caddy-start.sh` |
+| 8081 | IOTA-SDK: паспорта, OFacT, кооперация | `runtime/iota-start.sh` |
+| 8001 | InvenTree: BOM, склад, партии | `runtime/scripts/start_inventree.sh` |
+| 8002 | Робо-завод на CozoDB (Datalog) | `runtime/scripts/start_robofactory.sh` |
+| 8003 | Нервная система (Neural Mesh) | `runtime/scripts/start_organism.sh` |
+| 8383 | ODK Lite: анкеты и данные | `runtime/odk-start.sh` |
+| 3300 | tb-core: Catena-X, OFacT, кооперация, техкарты | `runtime/tbcore-start.sh` |
+| 9001 | PHP-FPM для витрины (9000 занят ClickHouse) | `runtime/phpfpm-start.sh` |
+| 8200 | Хаб: стартовая страница, мир 4D | `runtime/hub-start.sh` |
+| 8201–8210 | Отделы хаба | внутри хаба |
+| 5080 | OpenObserve: логи, метрики, трассы | `runtime/scripts/start_openobserve.sh` |
+| 54329 | PostgreSQL 4.0 | `runtime/pg-start.sh` |
+| 33069 | MariaDB 4.0 (витрина, ERP) | `runtime/mariadb-start.sh` |
+| 63799 | Redis 4.0 | `runtime/redis-start.sh` |
+
+## Быстрый старт
+
+```bash
+cd /home/colo/opt/matryoshka4
+runtime/start-all.sh          # поднять всё
+runtime/health.sh             # диагностика всех контуров (код возврата 0/1)
+runtime/stop-all.sh           # погасить всё
+```
+
+Частичный запуск:
+
+```bash
+M4_ONLY="hub,tb-core,caddy" runtime/start-all.sh   # только перечисленные
+M4_SKIP_HEAVY=1 runtime/start-all.sh               # без InvenTree и ERPNext
+```
+
+Или через systemd (автозапуск при входе):
+
+```bash
+runtime/systemd/install-units.sh --enable
+systemctl --user start matryoshka4.target
+systemctl --user status matryoshka4-tbcore.service
+```
+
+Точка входа: <http://localhost:8080/>
+
+- витрина — `/`
+- паспорта и кооперация (tb-core) — `/core/`
+- IOTA-SDK — `/iota/`
+- ERPNext — `/erp/`
+- анкеты ODK — `/odk/`
+- хаб (единое окно, мир 4D) — <http://localhost:8200/>
+- техкарты GitBuilding — <http://localhost:3300/guide>
+- робо-завод — <http://localhost:8002/>
+- нервная система — <http://localhost:8003/>
+- наблюдаемость — <http://localhost:5080/>
+
+## Установка на другой ноутбук
+
+```bash
+# на новом ноутбуке, из копии каталога
+runtime/install.sh --prefix /opt/matryoshka4 --node-name tractor-02 --start
+```
+
+Установщик проверит пакеты, создаст паспорт узла (Ed25519), инициализирует
+свои базы, применит миграции, импортирует витрину и поставит юниты systemd.
+
+Зависимости (Ubuntu 24.04):
+
+```bash
+sudo apt install git python3 python3-venv nodejs php-cli php-fpm \
+  postgresql-16 mariadb-server redis-server curl iproute2 rsync
+```
+
+Caddy кладётся в `runtime/bin/caddy` (один статический бинарник), Node для
+сборки Frappe — 22.x, Python — 3.12.
+
+## Python-окружение
+
+Все Python-модули (робо-завод на CozoDB, нервная система, OpenObserve) работают
+из единого `.venv-m4` (создаётся один раз):
+
+```bash
+uv venv --system-site-packages .venv-m4
+uv pip install --python .venv-m4/bin/python flask numpy scikit-learn pycozo cozo_embedded
+```
+
+## AppImage
+
+```bash
+runtime/build_appimage.sh            # полный образ (код, витрина, модели)
+runtime/build_appimage.sh --runtime  # только код и бинарники
+```
+
+Готовый файл — `dist/Matryoshka4-x86_64.AppImage`. Данные создаются рядом:
+`./matryoshka4_data/` (базы, фото, логи). Образ read-only, ничего не пишет в `/etc`.
+
+## Данные и перенос
+
+Живые данные отделены от кода: всё в `data/`. Резервная копия:
+
+```bash
+runtime/backup.sh /путь/для/архива.tar.gz
+```
+
+Перенос на другой носитель = каталог кода + каталог `data/`.
+
+## Сеть узлов
+
+Каждый узел имеет паспорт `data/node.json` с ключом Ed25519. Обмен
+офлайн-первый: журнал операций + разрешение конфликтов (LWW, суммы, множества),
+обнаружение через mDNS `_matryoshka._tcp` и UDP-broadcast, синхронизация через
+USB тем же протоколом. Проверка:
+
+```bash
+runtime/node-info.sh
+```
+
+## Что где менять
+
+- порты и пути — `runtime/env.sh`;
+- шлюз и маршруты — `config/Caddyfile`;
+- анкеты — `odk/forms/*.xlsx` и `odk/forms/build_forms.py`;
+- схема БД — `erp/migrations/*.sql`;
+- модуль паспортов — `erp/iota/modules/tractorbuilder/`;
+- реестр артефактов документа — `docs/ИЗ-ДОКУМЕНТА.md`.

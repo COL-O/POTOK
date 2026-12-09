@@ -1,0 +1,98 @@
+# Матрёшка 4.0 — единый веб-шлюз (документ «СБОРКА 4.0»)
+# :8080 — точка входа в весь комплекс. Один адрес вместо десятка портов.
+#
+#   /            — витрина CS-Cart Multi-Vendor (PHP-FPM :9001)
+#   /core/       — tb-core: паспорта Catena-X, OFacT, кооперация, техкарты
+#   /iota/       — IOTA-SDK (ERP, миграции, 68 таблиц)
+#   /inventory/  — InvenTree: BOM, склад, партии
+#   /robo/       — робо-завод на CozoDB (Datalog, цифровые двойники)
+#   /organism/   — нервная система (Поле Вернадского, рой моделей)
+#   /observe/    — OpenObserve (логи, трассы, метрики)
+#   /erp/        — ERPNext / Frappe (если развёрнут)
+#   /odk/        — ODK Lite (анкеты и фото)
+#   /hub/        — хаб v4 «единое окно» (мир 4D)
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	encode gzip zstd
+
+	# --- tb-core: паспорта Catena-X, OFacT, кооперация, синхронизация ---
+	handle /core/* {
+		uri strip_prefix /core
+		reverse_proxy 127.0.0.1:3300
+	}
+
+	# --- IOTA-SDK (ERP) ---
+	handle /iota/* {
+		uri strip_prefix /iota
+		reverse_proxy 127.0.0.1:8081
+	}
+
+	# --- InvenTree: BOM, склад, партии ---
+	handle /inventory/* {
+		uri strip_prefix /inventory
+		reverse_proxy 127.0.0.1:8001
+	}
+
+	# --- Робо-завод CozoDB ---
+	handle /robo/* {
+		uri strip_prefix /robo
+		reverse_proxy 127.0.0.1:8002
+	}
+
+	# --- Нервная система организма ---
+	handle /organism/* {
+		uri strip_prefix /organism
+		reverse_proxy 127.0.0.1:8003
+	}
+
+	# --- OpenObserve (наблюдаемость) ---
+	handle /observe/* {
+		uri strip_prefix /observe
+		reverse_proxy 127.0.0.1:5080
+	}
+
+	# --- ERPNext / Frappe (при наличии) ---
+	handle /erp/* {
+		uri strip_prefix /erp
+		reverse_proxy 127.0.0.1:8001
+	}
+
+	# --- ODK Lite (анкеты и фото) ---
+	handle /odk/* {
+		uri strip_prefix /odk
+		reverse_proxy 127.0.0.1:8383
+	}
+
+	# --- Хаб v4: единое окно оператора, мир 4D ---
+	handle /hub/* {
+		uri strip_prefix /hub
+		reverse_proxy 127.0.0.1:8200
+	}
+
+	# --- Витрина CS-Cart Multi-Vendor ---
+	handle {
+		root * /home/colo/opt/matryoshka4/shop/cscart
+
+		route {
+			# Реальные файлы (картинки, js, css) отдаём напрямую
+			@static {
+				file
+				not path */
+			}
+			file_server @static
+
+			# Всё остальное — единая точка входа CS-Cart
+			rewrite * /index.php?{query}
+			php_fastcgi 127.0.0.1:9001
+		}
+	}
+
+	log {
+		output file /home/colo/opt/matryoshka4/runtime/cache/caddy.log
+		level ERROR
+	}
+}
