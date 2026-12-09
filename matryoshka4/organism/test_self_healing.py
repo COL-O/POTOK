@@ -71,5 +71,23 @@ class TestSelfHealing(unittest.TestCase):
         is_open = self.engine.check_port(9067)
         self.assertTrue(is_open, "Порт 9067 узла COL-A должен слушать")
 
+    def test_autonomous_immediate_heal(self):
+        # Организм не ожидает пользователя: регистрирует ошибку и сразу исцеляет!
+        inc = self.engine.register_error(
+            module="core_storage",
+            error_message="database locked contention on sqlite",
+            immediate_heal=True
+        )
+        self.assertEqual(inc.status, "AUTONOMOUSLY_HEALED")
+        self.assertTrue(inc.recovery_verified)
+        self.assertGreaterEqual(self.engine.autonomous_healed_count, 1)
+
+    def test_watchdog_proactive_cycle(self):
+        # Проактивный цикл иммунного дозора по топологии DAG
+        report = self.engine.watchdog_cycle()
+        self.assertEqual(report["status"], "OK")
+        self.assertIn("anomalies_count", report)
+        self.assertIn("healed_count", report)
+
 if __name__ == "__main__":
     unittest.main()

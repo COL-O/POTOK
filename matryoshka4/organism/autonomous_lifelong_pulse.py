@@ -290,6 +290,15 @@ class AutonomousOrganismPulse:
             except Exception:
                 pass
 
+        # 10. Автономный Иммунный Дозор и Самоисцеление (24/7 Auto-Healing без ожидания человека)
+        immune_report = None
+        if self.heartbeat_counter % 5 == 0:
+            try:
+                from organism.self_healing import self_healing_engine
+                immune_report = self_healing_engine.watchdog_cycle()
+            except Exception:
+                pass
+
         # Динамика готовности к переходу (диалектический переход количества в качество)
         self.transition_readiness_pct = min(100.0, self.transition_readiness_pct + 4.5)
 

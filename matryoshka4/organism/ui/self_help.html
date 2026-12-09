@@ -185,16 +185,31 @@
       <div class="brand-icon">🚑</div>
       <div class="brand-text">
         <h1>ШТАБ САМОПОМОЩИ И ИММУННОГО ИСЦЕЛЕНИЯ // МАТРЁШКА-4.0</h1>
-        <p>Автоматический перехват ошибок, рецепты починки, GitHub-ассистент и самовосстановление</p>
+        <p>Непрерывный 24/7 автопоэзис, мгновенное самовосстановление без ожидания человека и параллельная разведка</p>
       </div>
     </div>
     <div class="header-actions">
+      <span class="badge-pill" style="background:rgba(16,185,129,0.15); border:1px solid #10b981; color:#34d399; font-weight:700; padding:4px 10px; border-radius:9999px; font-size:11px;">
+        🟢 24/7 АВТОНОМНЫЙ РЕЖИМ (NO-USER-WAIT)
+      </span>
       <a href="http://127.0.0.1:8200/" class="btn btn-secondary btn-sm" target="_blank">🏠 Цеховой Хаб</a>
       <a href="http://127.0.0.1:9067/" class="btn btn-secondary btn-sm" target="_blank">🏛️ COL-A СОЛА</a>
       <a href="http://127.0.0.1:8081/" class="btn btn-secondary btn-sm" target="_blank">📦 IOTA-SDK</a>
-      <button class="btn btn-rose btn-sm" onclick="runAutoHeal('run_full_health_audit')">⚡ Запустить Аудит Здоровья</button>
+      <button class="btn btn-emerald btn-sm" onclick="triggerImmuneScan()">⚡ Иммунный Дозор</button>
     </div>
   </header>
+
+  <!-- СТРОКА СТАТУСА АВТОПОЭЗИСА И САМОВОССТАНОВЛЕНИЯ -->
+  <div style="background:#090e1a; border-bottom:1px solid var(--card-border); padding:8px 24px; display:flex; justify-content:space-between; align-items:center; font-size:11px;">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <span style="color:#cbd5e1;">🛡️ Топология Организма: <b>CozoDB / ClickHouse ➔ COL-A (:9067) ➔ tb-core (:3300) ➔ IOTA (:8081) ➔ Хаб (:8200)</b></span>
+      <span style="color:var(--text-muted);">|</span>
+      <span style="color:#a5f3fc;">Пульс: <b>20 bpm (каждые 3 сек)</b></span>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span style="color:#34d399; font-weight:700;">⚡ Автономно ликвидировано сбоев: <b id="stat-auto-healed" style="font-size:13px; color:#fff;">0</b></span>
+    </div>
+  </div>
 
   <!-- БАННЕР АКТИВНОГО ИНЦИДЕНТА (ПОЯВЛЯЕТСЯ ПРИ СБОЕ) -->
   <div id="incident-banner">
@@ -499,6 +514,9 @@
       try {
         const res = await fetch('/api/self-help/status');
         const data = await res.json();
+        if (data.autonomous_healed_count !== undefined) {
+          document.getElementById('stat-auto-healed').innerText = data.autonomous_healed_count;
+        }
         if (data.ports_health) {
           const grid = document.getElementById('ports-grid');
           grid.innerHTML = Object.entries(data.ports_health).map(([port, isOk]) => `
@@ -511,29 +529,58 @@
       } catch (e) { console.warn('refreshStatus err:', e); }
     }
 
+    // Ручной запуск такта иммунного дозора
+    async function triggerImmuneScan() {
+      const term = document.getElementById('heal-terminal');
+      term.innerText = '[Автономный Дозор] Запуск сканирования топологии организма...\nПроверка зависимостей...';
+      try {
+        const res = await fetch('/api/self-help/trigger-immune-scan', { method: 'POST' });
+        const data = await res.json();
+        term.innerText = `[Дозор Завершен]\nАномалий: ${data.anomalies_count}\nАвтономно ликвидировано: ${data.healed_count}\nВсего авто-исцелений за цикл: ${data.total_autonomous_heals}`;
+        refreshStatus();
+        refreshIncidents();
+      } catch (e) {
+        term.innerText += `\n[Ошибка дозора]: ${e}`;
+      }
+    }
+
     // Инциденты
     async function refreshIncidents() {
       try {
         const res = await fetch('/api/self-help/incidents');
         const data = await res.json();
+        if (data.autonomous_healed_count !== undefined) {
+          document.getElementById('stat-auto-healed').innerText = data.autonomous_healed_count;
+        }
         if (data.incidents) {
           const tbody = document.getElementById('incidents-tbody');
           if (data.incidents.length === 0) {
             tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Активных сбоев не зафиксировано. Все модули организма синхронизированы.</td></tr>';
             return;
           }
-          tbody.innerHTML = data.incidents.map(i => `
+          tbody.innerHTML = data.incidents.map(i => {
+            const isHealed = i.status === 'AUTONOMOUSLY_HEALED';
+            const badgeBg = isHealed ? 'rgba(16,185,129,0.15)' : 'rgba(244,63,94,0.15)';
+            const badgeColor = isHealed ? 'var(--emerald)' : 'var(--rose)';
+            const statusLabel = isHealed ? `✓ АВТО-ИСЦЕЛЁН (${i.autonomous_heal_duration_sec}с)` : i.status;
+            const ghCount = (i.parallel_github_search && i.parallel_github_search.length > 0) ? ` · 🐙 ${i.parallel_github_search.length} issues` : '';
+
+            return `
             <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
-              <td style="padding:6px 8px; font-family:monospace; color:var(--rose);"><b>${i.incident_id}</b></td>
+              <td style="padding:6px 8px; font-family:monospace; color:${badgeColor};"><b>${i.incident_id}</b></td>
               <td style="padding:6px 8px; color:var(--text-dim);">${i.time_str}</td>
               <td style="padding:6px 8px;"><b>${i.module}</b></td>
-              <td style="padding:6px 8px; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${i.error_message}</td>
-              <td style="padding:6px 8px;"><span style="padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700; background:rgba(244,63,94,0.15); color:var(--rose);">${i.status}</span></td>
+              <td style="padding:6px 8px; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                ${i.error_message}
+                <div style="font-size:10px; color:var(--text-muted);">${i.diagnosis}${ghCount}</div>
+              </td>
+              <td style="padding:6px 8px;"><span style="padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700; background:${badgeBg}; color:${badgeColor};">${statusLabel}</span></td>
               <td style="padding:6px 8px;">
-                <button class="btn btn-secondary btn-sm" onclick="viewIncident('${i.incident_id}')">Диагноз</button>
+                <button class="btn btn-secondary btn-sm" onclick="showIncidentBanner(${JSON.stringify(i).replace(/"/g, '&quot;')})">Инспектор</button>
               </td>
             </tr>
-          `).join('');
+            `;
+          }).join('');
         }
       } catch (e) { console.warn('refreshIncidents err:', e); }
     }
