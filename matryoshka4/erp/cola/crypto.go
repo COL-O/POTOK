@@ -1,4 +1,4 @@
-// Package main — crypto.go: Криптографические примитивы Erachain на Go.
+// Package main — crypto.go: Криптографические примитивы COL-A (СОЛА на Go).
 // Реализует подписи Ed25519, адресацию ERA..., хэширование SHA-256 и дерево Меркла.
 package main
 
@@ -19,7 +19,7 @@ type KeyPair struct {
 	Address    string
 }
 
-// GenerateKeyPair генерирует новую ключевую пару Ed25519 и Erachain-адрес
+// GenerateKeyPair генерирует новую ключевую пару Ed25519 и адрес реестра COL-A
 func GenerateKeyPair() (*KeyPair, error) {
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
@@ -45,7 +45,7 @@ func KeyPairFromSeed(seed []byte) *KeyPair {
 	}
 }
 
-// AddressFromPubKey формирует канонический Erachain-адрес из публичного ключа
+// AddressFromPubKey формирует канонический адрес реестра COL-A из публичного ключа
 func AddressFromPubKey(pubKey []byte) string {
 	h := sha256.Sum256(pubKey)
 	// Префикс ERA + 24 символа hex от хэша публичного ключа

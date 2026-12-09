@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"organism/modules/erachain"
+	"organism/modules/cola"
 )
 
 func NewAppState() *AppState {
@@ -265,9 +265,10 @@ func main() {
 	mux.HandleFunc("/api/v1/adapters/cad", app.HandleAdapterCAD)
 	mux.HandleFunc("/api/v1/constraints/validate", app.HandleConstraintValidation)
 
-	// 13. Erachain-Go: Нотариальное заверение паспортов Catena-X и учет трудового вклада
-	mux.HandleFunc("/api/v1/erachain/certify-passport/", func(w http.ResponseWriter, r *http.Request) {
-		id := strings.TrimPrefix(r.URL.Path, "/api/v1/erachain/certify-passport/")
+	// 13. COL-A (СОЛА): Нотариальное заверение паспортов Catena-X и учет трудового вклада
+	certifyHandler := func(w http.ResponseWriter, r *http.Request) {
+		id := strings.TrimPrefix(r.URL.Path, "/api/v1/cola/certify-passport/")
+		id = strings.TrimPrefix(id, "/api/v1/erachain/certify-passport/")
 		app.mu.RLock()
 		p, ok := app.Passports[id]
 		app.mu.RUnlock()
@@ -275,11 +276,14 @@ func main() {
 			http.Error(w, "Паспорт не найден", http.StatusNotFound)
 			return
 		}
-		eraURL := os.Getenv("ERACHAIN_URL")
-		if eraURL == "" {
-			eraURL = "http://127.0.0.1:9067"
+		colaURL := os.Getenv("COLA_URL")
+		if colaURL == "" {
+			colaURL = os.Getenv("ERACHAIN_URL")
 		}
-		client := erachain.NewClient(eraURL)
+		if colaURL == "" {
+			colaURL = "http://127.0.0.1:9067"
+		}
+		client := cola.NewClient(colaURL)
 		txHash, err := client.NotarizeDocument(
 			fmt.Sprintf("CX-HASH-%s-%d", p.CatenaID, p.UpdatedAt.Unix()),
 			fmt.Sprintf("Catena-X Паспорт узла: %s (%s)", p.Name, p.CatenaID),
@@ -297,9 +301,11 @@ func main() {
 			"status":   "OK",
 			"passport": p.CatenaID,
 			"tx_hash":  txHash,
-			"message":  "Паспорт узла нотариально заверен в Erachain-Go",
+			"message":  "Паспорт узла нотариально заверен в COL-A (СОЛА)",
 		})
-	})
+	}
+	mux.HandleFunc("/api/v1/cola/certify-passport/", certifyHandler)
+	mux.HandleFunc("/api/v1/erachain/certify-passport/", certifyHandler)
 
 	server := &http.Server{
 		Addr:         "0.0.0.0:" + port,

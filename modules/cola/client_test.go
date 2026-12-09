@@ -1,4 +1,4 @@
-package erachain
+package cola
 
 import (
 	"encoding/json"
@@ -7,11 +7,11 @@ import (
 	"testing"
 )
 
-func TestErachainClientStatusAndNotary(t *testing.T) {
+func TestColaClientStatusAndNotary(t *testing.T) {
 	// Mock HTTP server
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/api/v1/erachain/status":
+		case "/api/v1/cola/status", "/api/v1/erachain/status":
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{
 				"status": "OK",
@@ -26,7 +26,7 @@ func TestErachainClientStatusAndNotary(t *testing.T) {
 				},
 			})
 
-		case "/api/v1/erachain/notary/certify":
+		case "/api/v1/cola/notary/certify", "/api/v1/erachain/notary/certify":
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{
 				"status":  "OK",
@@ -34,7 +34,7 @@ func TestErachainClientStatusAndNotary(t *testing.T) {
 				"message": "Certified",
 			})
 
-		case "/api/v1/erachain/notary/dummy_hash":
+		case "/api/v1/cola/notary/dummy_hash", "/api/v1/erachain/notary/dummy_hash":
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{
 				"status": "VERIFIED",

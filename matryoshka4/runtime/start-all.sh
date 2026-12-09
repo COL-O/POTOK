@@ -75,9 +75,9 @@ fi
 [ -x "$M4_ROOT/runtime/scripts/start_clickhouse.sh" ] && \
   start_bin "clickhouse" "$M4_DATA/clickhouse.pid" "$M4_ROOT/runtime/scripts/start_clickhouse.sh"
 
-# Независимый доверенный реестр Erachain-Go (учет вклада, нотариат, DEX)
-[ -x "$M4_ROOT/runtime/scripts/start_erachain.sh" ] && \
-  start_bin "erachain" "$M4_DATA/erachain.pid" "$M4_ROOT/runtime/scripts/start_erachain.sh"
+# Независимый доверенный реестр COL-A (СОЛА) (учет вклада, нотариат, DEX)
+[ -x "$M4_ROOT/runtime/scripts/start_cola.sh" ] && \
+  start_bin "cola" "$M4_DATA/cola.pid" "$M4_ROOT/runtime/scripts/start_cola.sh"
 
 # Нервная система (Поле Вернадского, рой малых моделей, симбиоз)
 [ -x "$M4_ROOT/runtime/scripts/start_organism.sh" ] && \
@@ -98,7 +98,7 @@ for p in "${M4_PORT_PG}:postgres" "${M4_PORT_MARIADB}:mariadb" \
          "${M4_PORT_IOTA}:iota" "${M4_PORT_ODK}:odk" \
          "${M4_PORT_TB}:tb-core" "${M4_PORT_OBSERVE}:openobserve" \
          "${M4_PORT_CLICKHOUSE}:clickhouse" \
-         "${M4_PORT_ERACHAIN_REST}:erachain" \
+         "${M4_PORT_COLA_REST:-${M4_PORT_ERACHAIN_REST}}:cola" \
          "${M4_PORT_ROBO}:robofactory" "${M4_PORT_ORGANISM}:organism" \
          "${M4_PORT_INVENTREE}:inventree" \
          "${M4_PORT_HUB}:hub" "${M4_PORT_CADDY}:caddy"; do

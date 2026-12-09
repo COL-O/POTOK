@@ -1,4 +1,4 @@
-// Package main — api.go: HTTP REST API и веб-панель Erachain (:9067).
+// Package main — api.go: HTTP REST API и веб-панель COL-A (СОЛА) (:9067).
 // Обеспечивает интеграцию со связкой Odoo, Dolibarr, InvenTree, tb-core и 4D ДРАКОН.
 package main
 
@@ -13,73 +13,79 @@ import (
 	"time"
 )
 
-// ErachainAPI — HTTP шлюз независимого доверенного реестра
-type ErachainAPI struct {
-	node *ErachainNode
+// ColaAPI — HTTP шлюз независимого доверенного реестра
+type ColaAPI struct {
+	node *ColaNode
 }
 
-// NewErachainAPI инициализирует маршруты
-func NewErachainAPI(node *ErachainNode) *ErachainAPI {
-	return &ErachainAPI{node: node}
+// NewColaAPI инициализирует маршруты
+func NewColaAPI(node *ColaNode) *ColaAPI {
+	return &ColaAPI{node: node}
 }
 
 // RegisterRoutes монтирует эндпоинты на http.ServeMux
-func (api *ErachainAPI) RegisterRoutes(mux *http.ServeMux) {
+func (api *ColaAPI) RegisterRoutes(mux *http.ServeMux) {
+	// Вспомогательная функция регистрации для обоих префиксов (/api/v1/cola/ и /api/v1/erachain/)
+	reg := func(subpath string, handler http.HandlerFunc) {
+		mux.HandleFunc("/api/v1/cola/"+subpath, handler)
+		mux.HandleFunc("/api/v1/erachain/"+subpath, handler)
+	}
+
 	// 1. Статус и инфо узла
-	mux.HandleFunc("/api/v1/erachain/status", api.handleStatus)
+	reg("status", api.handleStatus)
 
 	// 2. Блоки и транзакции
-	mux.HandleFunc("/api/v1/erachain/blocks", api.handleBlocks)
-	mux.HandleFunc("/api/v1/erachain/blocks/latest", api.handleLatestBlock)
+	reg("blocks", api.handleBlocks)
+	reg("blocks/latest", api.handleLatestBlock)
 
 	// 3. Персоны и репутация (Web-of-Trust)
-	mux.HandleFunc("/api/v1/erachain/persons", api.handlePersons)
-	mux.HandleFunc("/api/v1/erachain/persons/register", api.handleRegisterPerson)
-	mux.HandleFunc("/api/v1/erachain/persons/vouch", api.handleVouchPerson)
+	reg("persons", api.handlePersons)
+	reg("persons/register", api.handleRegisterPerson)
+	reg("persons/vouch", api.handleVouchPerson)
 
 	// 4. Активы, паи и балансы
-	mux.HandleFunc("/api/v1/erachain/assets", api.handleAssets)
-	mux.HandleFunc("/api/v1/erachain/balances/", api.handleBalances)
-	mux.HandleFunc("/api/v1/erachain/assets/issue", api.handleIssueAsset)
-	mux.HandleFunc("/api/v1/erachain/assets/transfer", api.handleTransferAsset)
+	reg("assets", api.handleAssets)
+	reg("balances/", api.handleBalances)
+	reg("assets/issue", api.handleIssueAsset)
+	reg("assets/transfer", api.handleTransferAsset)
 
 	// 5. Цифровой нотариат чертежей и CAD-файлов
-	mux.HandleFunc("/api/v1/erachain/notary/list", api.handleNotaryList)
-	mux.HandleFunc("/api/v1/erachain/notary/certify", api.handleNotaryCertify)
-	mux.HandleFunc("/api/v1/erachain/notary/", api.handleNotaryCheck)
+	reg("notary/list", api.handleNotaryList)
+	reg("notary/certify", api.handleNotaryCertify)
+	reg("notary/", api.handleNotaryCheck)
 
 	// 6. Встроенная децентрализованная биржа (DEX)
-	mux.HandleFunc("/api/v1/erachain/dex/orders", api.handleDexOrders)
-	mux.HandleFunc("/api/v1/erachain/dex/order", api.handleCreateDexOrder)
-	mux.HandleFunc("/api/v1/erachain/dex/trades", api.handleDexTrades)
+	reg("dex/orders", api.handleDexOrders)
+	reg("dex/order", api.handleCreateDexOrder)
+	reg("dex/trades", api.handleDexTrades)
 
 	// 7. P2P Gossip
-	mux.HandleFunc("/api/v1/erachain/peers/connect", api.handlePeerConnect)
-	mux.HandleFunc("/api/v1/erachain/p2p/tx", api.handleP2PTx)
-	mux.HandleFunc("/api/v1/erachain/p2p/block", api.handleP2PBlock)
+	reg("peers/connect", api.handlePeerConnect)
+	reg("p2p/tx", api.handleP2PTx)
+	reg("p2p/block", api.handleP2PBlock)
 
 	// 8. Голосовое управление и озвучка (Vosk STT, Silero TTS)
-	mux.HandleFunc("/api/v1/erachain/voice/command", api.handleVoiceCommand)
-	mux.HandleFunc("/api/v1/erachain/voice/tts", api.handleVoiceTTS)
-	mux.HandleFunc("/api/v1/erachain/voice/stt", api.handleVoiceSTT)
+	reg("voice/command", api.handleVoiceCommand)
+	reg("voice/tts", api.handleVoiceTTS)
+	reg("voice/stt", api.handleVoiceSTT)
 
 	// 9. Мемпул, настройки ноды и экосистема МАТРЁШКА
-	mux.HandleFunc("/api/v1/erachain/mempool", api.handleMempool)
-	mux.HandleFunc("/api/v1/erachain/settings", api.handleSettings)
-	mux.HandleFunc("/api/v1/erachain/ecosystem/status", api.handleEcosystemStatus)
+	reg("mempool", api.handleMempool)
+	reg("settings", api.handleSettings)
+	reg("ecosystem/status", api.handleEcosystemStatus)
 
 	// 10. Веб-интерфейс реестра в стиле светлой темы OpenObserve
 	mux.HandleFunc("/", api.handleWebDashboard)
 }
 
-func (api *ErachainAPI) sendJSON(w http.ResponseWriter, status int, data interface{}) {
+func (api *ColaAPI) sendJSON(w http.ResponseWriter, status int, data interface{}) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(data)
 }
 
-func (api *ErachainAPI) handleStatus(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleStatus(w http.ResponseWriter, r *http.Request) {
 	info := api.node.GetInfo()
 	api.sendJSON(w, http.StatusOK, map[string]interface{}{
 		"status": "OK",
@@ -87,7 +93,7 @@ func (api *ErachainAPI) handleStatus(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (api *ErachainAPI) handleBlocks(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleBlocks(w http.ResponseWriter, r *http.Request) {
 	api.node.Ledger.mu.RLock()
 	defer api.node.Ledger.mu.RUnlock()
 
@@ -112,7 +118,7 @@ func (api *ErachainAPI) handleBlocks(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (api *ErachainAPI) handleLatestBlock(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleLatestBlock(w http.ResponseWriter, r *http.Request) {
 	api.node.Ledger.mu.RLock()
 	defer api.node.Ledger.mu.RUnlock()
 	last := api.node.Ledger.blocks[len(api.node.Ledger.blocks)-1]
@@ -122,7 +128,7 @@ func (api *ErachainAPI) handleLatestBlock(w http.ResponseWriter, r *http.Request
 	})
 }
 
-func (api *ErachainAPI) handlePersons(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handlePersons(w http.ResponseWriter, r *http.Request) {
 	api.node.Ledger.mu.RLock()
 	defer api.node.Ledger.mu.RUnlock()
 	persons := make([]*Person, 0, len(api.node.Ledger.persons))
@@ -136,7 +142,7 @@ func (api *ErachainAPI) handlePersons(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (api *ErachainAPI) handleRegisterPerson(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleRegisterPerson(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -189,7 +195,7 @@ func (api *ErachainAPI) handleRegisterPerson(w http.ResponseWriter, r *http.Requ
 	})
 }
 
-func (api *ErachainAPI) handleVouchPerson(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleVouchPerson(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -230,7 +236,7 @@ func (api *ErachainAPI) handleVouchPerson(w http.ResponseWriter, r *http.Request
 	})
 }
 
-func (api *ErachainAPI) handleAssets(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleAssets(w http.ResponseWriter, r *http.Request) {
 	api.node.Ledger.mu.RLock()
 	defer api.node.Ledger.mu.RUnlock()
 	assets := make([]*Asset, 0, len(api.node.Ledger.assets))
@@ -244,7 +250,7 @@ func (api *ErachainAPI) handleAssets(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (api *ErachainAPI) handleBalances(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleBalances(w http.ResponseWriter, r *http.Request) {
 	addr := strings.TrimPrefix(r.URL.Path, "/api/v1/erachain/balances/")
 	api.node.Ledger.mu.RLock()
 	defer api.node.Ledger.mu.RUnlock()
@@ -260,7 +266,7 @@ func (api *ErachainAPI) handleBalances(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (api *ErachainAPI) handleIssueAsset(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleIssueAsset(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -299,7 +305,7 @@ func (api *ErachainAPI) handleIssueAsset(w http.ResponseWriter, r *http.Request)
 	})
 }
 
-func (api *ErachainAPI) handleTransferAsset(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleTransferAsset(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -342,7 +348,7 @@ func (api *ErachainAPI) handleTransferAsset(w http.ResponseWriter, r *http.Reque
 	})
 }
 
-func (api *ErachainAPI) handleNotaryList(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleNotaryList(w http.ResponseWriter, r *http.Request) {
 	api.node.Ledger.mu.RLock()
 	defer api.node.Ledger.mu.RUnlock()
 	docs := make([]*NotarizedDocument, 0, len(api.node.Ledger.notarizedDocs))
@@ -356,7 +362,7 @@ func (api *ErachainAPI) handleNotaryList(w http.ResponseWriter, r *http.Request)
 	})
 }
 
-func (api *ErachainAPI) handleNotaryCheck(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleNotaryCheck(w http.ResponseWriter, r *http.Request) {
 	hash := strings.TrimPrefix(r.URL.Path, "/api/v1/erachain/notary/")
 	api.node.Ledger.mu.RLock()
 	defer api.node.Ledger.mu.RUnlock()
@@ -372,7 +378,7 @@ func (api *ErachainAPI) handleNotaryCheck(w http.ResponseWriter, r *http.Request
 	})
 }
 
-func (api *ErachainAPI) handleNotaryCertify(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleNotaryCertify(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -411,7 +417,7 @@ func (api *ErachainAPI) handleNotaryCertify(w http.ResponseWriter, r *http.Reque
 	})
 }
 
-func (api *ErachainAPI) handleDexOrders(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleDexOrders(w http.ResponseWriter, r *http.Request) {
 	api.node.Ledger.mu.RLock()
 	defer api.node.Ledger.mu.RUnlock()
 
@@ -428,7 +434,7 @@ func (api *ErachainAPI) handleDexOrders(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
-func (api *ErachainAPI) handleCreateDexOrder(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleCreateDexOrder(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -466,7 +472,7 @@ func (api *ErachainAPI) handleCreateDexOrder(w http.ResponseWriter, r *http.Requ
 	})
 }
 
-func (api *ErachainAPI) handleDexTrades(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleDexTrades(w http.ResponseWriter, r *http.Request) {
 	api.node.Ledger.mu.RLock()
 	defer api.node.Ledger.mu.RUnlock()
 	api.sendJSON(w, http.StatusOK, map[string]interface{}{
@@ -476,7 +482,7 @@ func (api *ErachainAPI) handleDexTrades(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
-func (api *ErachainAPI) handlePeerConnect(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handlePeerConnect(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -496,7 +502,7 @@ func (api *ErachainAPI) handlePeerConnect(w http.ResponseWriter, r *http.Request
 	})
 }
 
-func (api *ErachainAPI) handleP2PTx(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleP2PTx(w http.ResponseWriter, r *http.Request) {
 	var tx Transaction
 	if err := json.NewDecoder(r.Body).Decode(&tx); err != nil {
 		http.Error(w, "Invalid tx", http.StatusBadRequest)
@@ -506,7 +512,7 @@ func (api *ErachainAPI) handleP2PTx(w http.ResponseWriter, r *http.Request) {
 	api.sendJSON(w, http.StatusOK, map[string]string{"status": "ACCEPTED"})
 }
 
-func (api *ErachainAPI) handleP2PBlock(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleP2PBlock(w http.ResponseWriter, r *http.Request) {
 	var b Block
 	if err := json.NewDecoder(r.Body).Decode(&b); err != nil {
 		http.Error(w, "Invalid block", http.StatusBadRequest)
@@ -516,7 +522,7 @@ func (api *ErachainAPI) handleP2PBlock(w http.ResponseWriter, r *http.Request) {
 	api.sendJSON(w, http.StatusOK, map[string]string{"status": "ACCEPTED"})
 }
 
-func (api *ErachainAPI) handleVoiceCommand(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleVoiceCommand(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -597,7 +603,7 @@ func (api *ErachainAPI) handleVoiceCommand(w http.ResponseWriter, r *http.Reques
 	})
 }
 
-func (api *ErachainAPI) handleVoiceTTS(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleVoiceTTS(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -634,7 +640,7 @@ func (api *ErachainAPI) handleVoiceTTS(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (api *ErachainAPI) handleVoiceSTT(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleVoiceSTT(w http.ResponseWriter, r *http.Request) {
 	voskActive := false
 	if conn, err := net.DialTimeout("tcp", "127.0.0.1:8702", 100*time.Millisecond); err == nil {
 		conn.Close()
@@ -649,7 +655,7 @@ func (api *ErachainAPI) handleVoiceSTT(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (api *ErachainAPI) handleMempool(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleMempool(w http.ResponseWriter, r *http.Request) {
 	mp := api.node.GetMempool()
 	api.sendJSON(w, http.StatusOK, map[string]interface{}{
 		"status":       "OK",
@@ -658,13 +664,18 @@ func (api *ErachainAPI) handleMempool(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (api *ErachainAPI) handleSettings(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleSettings(w http.ResponseWriter, r *http.Request) {
 	info := api.node.GetInfo()
 	api.node.mu.RLock()
 	defer api.node.mu.RUnlock()
 
 	settings := map[string]interface{}{
 		"status": "OK",
+		"program": map[string]interface{}{
+			"official_name": "COL-A",
+			"short_name":    "СОЛА",
+			"full_title":    "COL-A (СОЛА) // Доверенный Реестр Вклада и Авторства",
+		},
 		"node": map[string]interface{}{
 			"node_number":        info.NodeNumber,
 			"is_genesis_node":    info.IsGenesisNode,
@@ -673,7 +684,7 @@ func (api *ErachainAPI) handleSettings(w http.ResponseWriter, r *http.Request) {
 			"public_key":         fmt.Sprintf("%x", api.node.KeyPair.PublicKey),
 			"rest_port":          9067,
 			"p2p_port":           9066,
-			"data_dir":           "matryoshka4/data/erachain",
+			"data_dir":           "matryoshka4/data/cola",
 			"fee_policy":         "0.00 ERA (Zero-Fee Policy)",
 			"consensus":          "Proof of Contribution & Web-of-Trust",
 			"block_interval":     "4s (on-demand)",
@@ -689,7 +700,7 @@ func (api *ErachainAPI) handleSettings(w http.ResponseWriter, r *http.Request) {
 	api.sendJSON(w, http.StatusOK, settings)
 }
 
-func (api *ErachainAPI) handleEcosystemStatus(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleEcosystemStatus(w http.ResponseWriter, r *http.Request) {
 	checkPort := func(port int) bool {
 		conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 150*time.Millisecond)
 		if err != nil {
@@ -700,8 +711,8 @@ func (api *ErachainAPI) handleEcosystemStatus(w http.ResponseWriter, r *http.Req
 	}
 
 	services := []map[string]interface{}{
-		{"name": "Erachain-Go Node #0", "port": 9067, "url": "http://127.0.0.1:9067", "category": "DLT / Нотариат", "active": true},
-		{"name": "Erachain P2P Gossip", "port": 9066, "category": "P2P Сеть", "active": true},
+		{"name": "COL-A (СОЛА) Node #0", "port": 9067, "url": "http://127.0.0.1:9067", "category": "DLT / Нотариат", "active": true},
+		{"name": "COL-A (СОЛА) P2P Gossip", "port": 9066, "category": "P2P Сеть", "active": true},
 		{"name": "Нервная Система & 4D ДРАКОН", "port": 8003, "url": "http://127.0.0.1:8003", "category": "Нейро-Симбиоз", "active": checkPort(8003)},
 		{"name": "tb-core Catena-X & OFacT", "port": 3300, "url": "http://127.0.0.1:3300", "category": "Цифровые Паспорта", "active": checkPort(3300)},
 		{"name": "InvenTree BOM & WMS", "port": 8001, "url": "http://127.0.0.1:8001", "category": "Склад и Детали", "active": checkPort(8001)},
@@ -718,15 +729,17 @@ func (api *ErachainAPI) handleEcosystemStatus(w http.ResponseWriter, r *http.Req
 	})
 }
 
-func (api *ErachainAPI) handleWebDashboard(w http.ResponseWriter, r *http.Request) {
+func (api *ColaAPI) handleWebDashboard(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" && r.URL.Path != "/index.html" {
 		http.NotFound(w, r)
 		return
 	}
 
 	possiblePaths := []string{
+		"matryoshka4/erp/cola/web/index.html",
 		"matryoshka4/erp/erachain/web/index.html",
 		"web/index.html",
+		"/home/user/POTOK/matryoshka4/erp/cola/web/index.html",
 		"/home/user/POTOK/matryoshka4/erp/erachain/web/index.html",
 	}
 	for _, p := range possiblePaths {
@@ -740,8 +753,8 @@ func (api *ErachainAPI) handleWebDashboard(w http.ResponseWriter, r *http.Reques
 
 	info := api.node.GetInfo()
 	html := fmt.Sprintf(`<!DOCTYPE html>
-<html lang="ru"><head><meta charset="UTF-8"><title>Erachain Node #%d</title></head>
-<body><h2>Erachain Node #%d (%s)</h2><p>Height: %d</p></body></html>`,
+<html lang="ru"><head><meta charset="UTF-8"><title>COL-A (СОЛА) Node #%d</title></head>
+<body><h2>COL-A (СОЛА) Node #%d (%s)</h2><p>Height: %d</p></body></html>`,
 		info.NodeNumber, info.NodeNumber, info.Address, info.BlockHeight)
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

@@ -810,39 +810,52 @@ def post_clickhouse_vector_search():
 
 
 # =========================================================================
-# ERACHAIN-GO: ДОВЕРЕННЫЙ РЕЕСТР ВКЛАДА, РЕПУТАЦИИ И АВТОРСТВА (:9067)
+# COL-A (СОЛА): ДОВЕРЕННЫЙ РЕЕСТР ВКЛАДА, РЕПУТАЦИИ И АВТОРСТВА (:9067)
 # =========================================================================
 
-ERACHAIN_BASE_URL = os.environ.get("ERACHAIN_URL", "http://127.0.0.1:9067")
+COLA_BASE_URL = os.environ.get("COLA_URL", os.environ.get("ERACHAIN_URL", "http://127.0.0.1:9067"))
 
 
+@drakon4d_bp.route("/api/cola/status", methods=["GET"])
 @drakon4d_bp.route("/api/erachain/status", methods=["GET"])
-def get_erachain_status():
-    """Сводка состояния блокчейн-узла Erachain"""
+def get_cola_status():
+    """Сводка состояния блокчейн-узла COL-A (СОЛА)"""
     import urllib.request
     try:
-        with urllib.request.urlopen(f"{ERACHAIN_BASE_URL}/api/v1/erachain/status", timeout=3) as resp:
+        with urllib.request.urlopen(f"{COLA_BASE_URL}/api/v1/cola/status", timeout=3) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             return jsonify(data)
-    except Exception as e:
-        return jsonify({"status": "ERROR", "message": f"Erachain node offline: {e}"}), 503
+    except Exception:
+        try:
+            with urllib.request.urlopen(f"{COLA_BASE_URL}/api/v1/erachain/status", timeout=3) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                return jsonify(data)
+        except Exception as e:
+            return jsonify({"status": "ERROR", "message": f"COL-A (СОЛА) node offline: {e}"}), 503
 
 
+@drakon4d_bp.route("/api/cola/notary", methods=["GET"])
 @drakon4d_bp.route("/api/erachain/notary", methods=["GET"])
-def get_erachain_notary():
-    """Список нотариально заверенных чертежей и документов в Erachain"""
+def get_cola_notary():
+    """Список нотариально заверенных чертежей и документов в COL-A (СОЛА)"""
     import urllib.request
     try:
-        with urllib.request.urlopen(f"{ERACHAIN_BASE_URL}/api/v1/erachain/notary/list", timeout=3) as resp:
+        with urllib.request.urlopen(f"{COLA_BASE_URL}/api/v1/cola/notary/list", timeout=3) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             return jsonify(data)
-    except Exception as e:
-        return jsonify({"status": "ERROR", "message": f"Erachain notary unreachable: {e}"}), 503
+    except Exception:
+        try:
+            with urllib.request.urlopen(f"{COLA_BASE_URL}/api/v1/erachain/notary/list", timeout=3) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                return jsonify(data)
+        except Exception as e:
+            return jsonify({"status": "ERROR", "message": f"COL-A (СОЛА) notary unreachable: {e}"}), 503
 
 
+@drakon4d_bp.route("/api/cola/notarize-scheme", methods=["POST"])
 @drakon4d_bp.route("/api/erachain/notarize-scheme", methods=["POST"])
-def post_erachain_notarize_scheme():
-    """Нотариальное заверение текущей 4D ДРАКОН-схемы в блокчейне Erachain"""
+def post_cola_notarize_scheme():
+    """Нотариальное заверение текущей 4D ДРАКОН-схемы в блокчейне COL-A (СОЛА)"""
     import urllib.request
     import hashlib
     data = request.get_json(silent=True) or {}
@@ -862,18 +875,34 @@ def post_erachain_notarize_scheme():
 
     try:
         req = urllib.request.Request(
-            f"{ERACHAIN_BASE_URL}/api/v1/erachain/notary/certify",
+            f"{COLA_BASE_URL}/api/v1/cola/notary/certify",
             data=payload,
             headers={"Content-Type": "application/json"}
         )
-        with urllib.request.urlopen(req, timeout=4) as resp:
-            result = json.loads(resp.read().decode("utf-8"))
-            return jsonify({
-                "status": "OK",
-                "doc_hash": doc_hash,
-                "tx_hash": result.get("tx_hash"),
-                "message": "Схема успешно отправлена в блокчейн Erachain"
-            })
+        try:
+            with urllib.request.urlopen(req, timeout=4) as resp:
+                result = json.loads(resp.read().decode("utf-8"))
+                return jsonify({
+                    "status": "OK",
+                    "doc_hash": doc_hash,
+                    "tx_hash": result.get("tx_hash"),
+                    "message": "Схема успешно защищена в блокчейне COL-A (СОЛА)"
+                })
+        except Exception:
+            # Fallback к legacy
+            req2 = urllib.request.Request(
+                f"{COLA_BASE_URL}/api/v1/erachain/notary/certify",
+                data=payload,
+                headers={"Content-Type": "application/json"}
+            )
+            with urllib.request.urlopen(req2, timeout=4) as resp:
+                result = json.loads(resp.read().decode("utf-8"))
+                return jsonify({
+                    "status": "OK",
+                    "doc_hash": doc_hash,
+                    "tx_hash": result.get("tx_hash"),
+                    "message": "Схема успешно защищена в блокчейне COL-A (СОЛА)"
+                })
     except Exception as e:
         return jsonify({"status": "ERROR", "message": f"Certification failed: {e}"}), 500
 

@@ -1,4 +1,4 @@
-// Package main — erachain_test.go: Модульные тесты ядра Erachain на Go.
+// Package main — cola_test.go: Модульные тесты ядра COL-A на Go.
 package main
 
 import (
@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func TestErachainCryptoAndAddressing(t *testing.T) {
+func TestColaCryptoAndAddressing(t *testing.T) {
 	kp, err := GenerateKeyPair()
 	if err != nil {
 		t.Fatalf("GenerateKeyPair failed: %v", err)
@@ -30,15 +30,15 @@ func TestErachainCryptoAndAddressing(t *testing.T) {
 	}
 }
 
-func TestErachainGenesisAndLedger(t *testing.T) {
-	testDir := "/tmp/test_erachain_ledger"
+func TestColaGenesisAndLedger(t *testing.T) {
+	testDir := "/tmp/test_cola_ledger"
 	_ = os.RemoveAll(testDir)
 	defer os.RemoveAll(testDir)
 
 	masterKp := KeyPairFromSeed([]byte("TEST-SEED-MASTER-0"))
-	ledger, err := NewErachainLedger(testDir, masterKp)
+	ledger, err := NewColaLedger(testDir, masterKp)
 	if err != nil {
-		t.Fatalf("NewErachainLedger failed: %v", err)
+		t.Fatalf("NewColaLedger failed: %v", err)
 	}
 
 	// Проверка генезис-блока #0
@@ -63,14 +63,14 @@ func TestErachainGenesisAndLedger(t *testing.T) {
 	}
 }
 
-func TestErachainPersonsAndVouching(t *testing.T) {
-	testDir := "/tmp/test_erachain_persons"
+func TestColaPersonsAndVouching(t *testing.T) {
+	testDir := "/tmp/test_cola_persons"
 	_ = os.RemoveAll(testDir)
 	defer os.RemoveAll(testDir)
 
 	masterKp := KeyPairFromSeed([]byte("TEST-SEED-MASTER-0"))
-	ledger, _ := NewErachainLedger(testDir, masterKp)
-	node := NewErachainNode(0, masterKp, ledger)
+	ledger, _ := NewColaLedger(testDir, masterKp)
+	node := NewColaNode(0, masterKp, ledger)
 
 	// 1. Регистрация нового соратника
 	workerKp, _ := GenerateKeyPair()
@@ -145,14 +145,14 @@ func TestErachainPersonsAndVouching(t *testing.T) {
 	}
 }
 
-func TestErachainNotaryAndCADAttribution(t *testing.T) {
-	testDir := "/tmp/test_erachain_notary"
+func TestColaNotaryAndCADAttribution(t *testing.T) {
+	testDir := "/tmp/test_cola_notary"
 	_ = os.RemoveAll(testDir)
 	defer os.RemoveAll(testDir)
 
 	masterKp := KeyPairFromSeed([]byte("TEST-SEED-MASTER-0"))
-	ledger, _ := NewErachainLedger(testDir, masterKp)
-	node := NewErachainNode(0, masterKp, ledger)
+	ledger, _ := NewColaLedger(testDir, masterKp)
+	node := NewColaNode(0, masterKp, ledger)
 
 	// Нотариальное заверение чертежа адаптера насоса НШ-32
 	cadHash := HashBytes([]byte("CAD-DXF-PUMP-ADAPTER-DRAWING-VERSION-1.0"))
@@ -198,15 +198,15 @@ func TestErachainNotaryAndCADAttribution(t *testing.T) {
 	}
 }
 
-func TestErachainDexDirectBarter(t *testing.T) {
-	testDir := "/tmp/test_erachain_dex"
+func TestColaDexDirectBarter(t *testing.T) {
+	testDir := "/tmp/test_cola_dex"
 	_ = os.RemoveAll(testDir)
 	defer os.RemoveAll(testDir)
 
 	masterKp := KeyPairFromSeed([]byte("TEST-SEED-MASTER-0"))
 	workerKp := KeyPairFromSeed([]byte("TEST-SEED-WORKER-1"))
-	ledger, _ := NewErachainLedger(testDir, masterKp)
-	node := NewErachainNode(0, masterKp, ledger)
+	ledger, _ := NewColaLedger(testDir, masterKp)
+	node := NewColaNode(0, masterKp, ledger)
 
 	// Начислим работнику паи LIFETRAC_SHARE
 	ledger.setBalance(workerKp.Address, "LIFETRAC_SHARE", 5.0)

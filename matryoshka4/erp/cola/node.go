@@ -1,4 +1,4 @@
-// Package main — node.go: Движок сетевого узла и P2P-синхронизации Erachain на Go.
+// Package main — node.go: Движок сетевого узла и P2P-синхронизации COL-A (СОЛА на Go).
 // Реализует поддержку Ноды #0 (Стартовая основа) и подключение ведомых узлов мастерских.
 package main
 
@@ -12,22 +12,22 @@ import (
 	"time"
 )
 
-// ErachainNode — узел независимой сети созидателей
-type ErachainNode struct {
+// ColaNode — узел независимой сети созидателей
+type ColaNode struct {
 	mu           sync.RWMutex
 	NodeNumber   int               // 0 — Стартовая Мастер-нода
 	NodeID       string            // Уникальный ID экземпляра
 	KeyPair      *KeyPair          // Ключи узла
-	Ledger       *ErachainLedger   // Распределенный реестр
+	Ledger       *ColaLedger   // Распределенный реестр
 	Mempool      []Transaction     // Неподтвержденные транзакции
 	Peers        map[string]string // PeerAddress -> URL (e.g. http://192.168.1.50:9067)
 	StartTime    time.Time
 	stopChan     chan struct{}
 }
 
-// NewErachainNode инициализирует узел
-func NewErachainNode(nodeNum int, keyPair *KeyPair, ledger *ErachainLedger) *ErachainNode {
-	return &ErachainNode{
+// NewColaNode инициализирует узел
+func NewColaNode(nodeNum int, keyPair *KeyPair, ledger *ColaLedger) *ColaNode {
+	return &ColaNode{
 		NodeNumber: nodeNum,
 		NodeID:     fmt.Sprintf("NODE-%d-%s", nodeNum, keyPair.Address[3:9]),
 		KeyPair:    keyPair,
@@ -40,8 +40,8 @@ func NewErachainNode(nodeNum int, keyPair *KeyPair, ledger *ErachainLedger) *Era
 }
 
 // Start запускает фоновый форжинг блоков и сведение биржи DEX
-func (n *ErachainNode) Start() {
-	log.Printf("[Erachain Node #%d] Узел запущен. Адрес: %s | Генезис: %v", n.NodeNumber, n.KeyPair.Address, n.NodeNumber == 0)
+func (n *ColaNode) Start() {
+	log.Printf("[COL-A Node #%d] Узел запущен. Адрес: %s | Генезис: %v", n.NodeNumber, n.KeyPair.Address, n.NodeNumber == 0)
 
 	// Цикл форжинга блоков каждые 4 секунды (при наличии транзакций в мемпуле)
 	go func() {
@@ -62,12 +62,12 @@ func (n *ErachainNode) Start() {
 }
 
 // Stop останавливает фоновые процессы узла
-func (n *ErachainNode) Stop() {
+func (n *ColaNode) Stop() {
 	close(n.stopChan)
 }
 
 // SubmitTransaction добавляет новую транзакцию в мемпул после первичной валидации
-func (n *ErachainNode) SubmitTransaction(tx Transaction) error {
+func (n *ColaNode) SubmitTransaction(tx Transaction) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
@@ -91,7 +91,7 @@ func (n *ErachainNode) SubmitTransaction(tx Transaction) error {
 	}
 
 	n.Mempool = append(n.Mempool, tx)
-	log.Printf("[Erachain Mempool] Принята транзакция %s (Тип: %s, От: %s)", tx.TxHash[:8], tx.Type, tx.Sender)
+	log.Printf("[COL-A Mempool] Принята транзакция %s (Тип: %s, От: %s)", tx.TxHash[:8], tx.Type, tx.Sender)
 
 	// Рассылка соседям по P2P Gossip
 	go n.broadcastTx(tx)
@@ -99,7 +99,7 @@ func (n *ErachainNode) SubmitTransaction(tx Transaction) error {
 }
 
 // forgeBlockIfPending собирает транзакции из мемпула в новый блок
-func (n *ErachainNode) forgeBlockIfPending() {
+func (n *ColaNode) forgeBlockIfPending() {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
@@ -142,20 +142,20 @@ func (n *ErachainNode) forgeBlockIfPending() {
 	newBlock.BlockHash = n.Ledger.computeBlockHash(newBlock)
 
 	if err := n.Ledger.AddBlock(newBlock); err != nil {
-		log.Printf("[Erachain Forge Error] Ошибка добавления блока #%d: %v", newIndex, err)
+		log.Printf("[COL-A Forge Error] Ошибка добавления блока #%d: %v", newIndex, err)
 		return
 	}
 
 	// Удаление включенных транзакций из мемпула
 	n.Mempool = n.Mempool[limit:]
-	log.Printf("[Erachain Block #%d] Сформирован блок! Транзакций: %d | Хэш: %s", newIndex, len(batch), newBlock.BlockHash[:12])
+	log.Printf("[COL-A Block #%d] Сформирован блок! Транзакций: %d | Хэш: %s", newIndex, len(batch), newBlock.BlockHash[:12])
 
 	// Рассылка нового блока в сеть
 	go n.broadcastBlock(*newBlock)
 }
 
 // broadcastTx рассылает транзакцию всем известным соседям
-func (n *ErachainNode) broadcastTx(tx Transaction) {
+func (n *ColaNode) broadcastTx(tx Transaction) {
 	n.mu.RLock()
 	peers := make([]string, 0, len(n.Peers))
 	for _, u := range n.Peers {
@@ -166,7 +166,7 @@ func (n *ErachainNode) broadcastTx(tx Transaction) {
 	body, _ := json.Marshal(tx)
 	client := &http.Client{Timeout: 2 * time.Second}
 	for _, p := range peers {
-		url := fmt.Sprintf("%s/api/v1/erachain/p2p/tx", p)
+		url := fmt.Sprintf("%s/api/v1/cola/p2p/tx", p)
 		go func(u string) {
 			_, _ = client.Post(u, "application/json", bytes.NewBuffer(body))
 		}(url)
@@ -174,7 +174,7 @@ func (n *ErachainNode) broadcastTx(tx Transaction) {
 }
 
 // broadcastBlock рассылает блок соседям
-func (n *ErachainNode) broadcastBlock(b Block) {
+func (n *ColaNode) broadcastBlock(b Block) {
 	n.mu.RLock()
 	peers := make([]string, 0, len(n.Peers))
 	for _, u := range n.Peers {
@@ -185,7 +185,7 @@ func (n *ErachainNode) broadcastBlock(b Block) {
 	body, _ := json.Marshal(b)
 	client := &http.Client{Timeout: 3 * time.Second}
 	for _, p := range peers {
-		url := fmt.Sprintf("%s/api/v1/erachain/p2p/block", p)
+		url := fmt.Sprintf("%s/api/v1/cola/p2p/block", p)
 		go func(u string) {
 			_, _ = client.Post(u, "application/json", bytes.NewBuffer(body))
 		}(url)
@@ -193,7 +193,7 @@ func (n *ErachainNode) broadcastBlock(b Block) {
 }
 
 // AddPeer регистрирует адрес соседнего узла и запрашивает синхронизацию
-func (n *ErachainNode) AddPeer(peerURL string) error {
+func (n *ColaNode) AddPeer(peerURL string) error {
 	n.mu.Lock()
 	n.Peers[peerURL] = peerURL
 	n.mu.Unlock()
@@ -204,11 +204,15 @@ func (n *ErachainNode) AddPeer(peerURL string) error {
 }
 
 // syncWithPeer скачивает недостающие блоки с соседа
-func (n *ErachainNode) syncWithPeer(peerURL string) {
+func (n *ColaNode) syncWithPeer(peerURL string) {
 	client := &http.Client{Timeout: 5 * time.Second}
-	resp, err := client.Get(fmt.Sprintf("%s/api/v1/erachain/status", peerURL))
+	resp, err := client.Get(fmt.Sprintf("%s/api/v1/cola/status", peerURL))
 	if err != nil {
-		return
+		// Fallback для совместимости
+		resp, err = client.Get(fmt.Sprintf("%s/api/v1/erachain/status", peerURL))
+		if err != nil {
+			return
+		}
 	}
 	defer resp.Body.Close()
 
@@ -222,11 +226,14 @@ func (n *ErachainNode) syncWithPeer(peerURL string) {
 	n.Ledger.mu.RUnlock()
 
 	if remoteInfo.BlockHeight > myHeight {
-		log.Printf("[Erachain Sync] Сосед %s имеет высоту %d (наша: %d). Синхронизация...", peerURL, remoteInfo.BlockHeight, myHeight)
+		log.Printf("[COL-A Sync] Сосед %s имеет высоту %d (наша: %d). Синхронизация...", peerURL, remoteInfo.BlockHeight, myHeight)
 		// Скачивание блоков
-		blocksResp, err := client.Get(fmt.Sprintf("%s/api/v1/erachain/blocks?from=%d", peerURL, myHeight+1))
+		blocksResp, err := client.Get(fmt.Sprintf("%s/api/v1/cola/blocks?from=%d", peerURL, myHeight+1))
 		if err != nil {
-			return
+			blocksResp, err = client.Get(fmt.Sprintf("%s/api/v1/erachain/blocks?from=%d", peerURL, myHeight+1))
+			if err != nil {
+				return
+			}
 		}
 		defer blocksResp.Body.Close()
 
@@ -240,7 +247,7 @@ func (n *ErachainNode) syncWithPeer(peerURL string) {
 }
 
 // GetInfo возвращает сводную статистику узла
-func (n *ErachainNode) GetInfo() NodeInfo {
+func (n *ColaNode) GetInfo() NodeInfo {
 	n.mu.RLock()
 	defer n.mu.RUnlock()
 
@@ -276,7 +283,7 @@ func (n *ErachainNode) GetInfo() NodeInfo {
 }
 
 // GetMempool возвращает список транзакций в текущем мемпуле
-func (n *ErachainNode) GetMempool() []Transaction {
+func (n *ColaNode) GetMempool() []Transaction {
 	n.mu.RLock()
 	defer n.mu.RUnlock()
 	res := make([]Transaction, len(n.Mempool))

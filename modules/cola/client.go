@@ -1,6 +1,6 @@
-// Package erachain — client.go: Go-клиент и библиотека взаимодействия с доверенным блокчейн-реестром Erachain.
+// Package cola — client.go: Go-клиент и библиотека взаимодействия с доверенным блокчейн-реестром COL-A (СОЛА).
 // Предоставляет высокоуровневые методы для заверения чертежей, учета трудочасов и проверки статусов персон.
-package erachain
+package cola
 
 import (
 	"bytes"
@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// Client — легковесный HTTP-клиент к узлу Erachain
+// Client — легковесный HTTP-клиент к узлу COL-A (СОЛА)
 type Client struct {
 	BaseURL    string
 	HTTPClient *http.Client
@@ -33,7 +33,7 @@ func NewClient(baseURL string) *Client {
 	}
 }
 
-// NodeStatus — статус узла Erachain
+// NodeStatus — статус узла COL-A (СОЛА)
 type NodeStatus struct {
 	Status string `json:"status"`
 	Node   struct {
@@ -49,9 +49,13 @@ type NodeStatus struct {
 
 // GetStatus запрашивает сводную информацию о блокчейне
 func (c *Client) GetStatus() (*NodeStatus, error) {
-	resp, err := c.HTTPClient.Get(c.BaseURL + "/api/v1/erachain/status")
+	resp, err := c.HTTPClient.Get(c.BaseURL + "/api/v1/cola/status")
 	if err != nil {
-		return nil, err
+		// Fallback к legacy erachain
+		resp, err = c.HTTPClient.Get(c.BaseURL + "/api/v1/erachain/status")
+		if err != nil {
+			return nil, err
+		}
 	}
 	defer resp.Body.Close()
 
@@ -62,7 +66,7 @@ func (c *Client) GetStatus() (*NodeStatus, error) {
 	return &st, nil
 }
 
-// NotarizeDocument регистрирует цифровой отпечаток чертежа или техкарты в неизменяемом реестре
+// NotarizeDocument регистрирует цифровой отпечаток чертежа или техкарты в неизменяемом реестре COL-A (СОЛА)
 func (c *Client) NotarizeDocument(docHash, title, docType, authorName, license, payloadURI string) (string, error) {
 	reqBody, _ := json.Marshal(map[string]string{
 		"doc_hash":    docHash,
@@ -73,9 +77,12 @@ func (c *Client) NotarizeDocument(docHash, title, docType, authorName, license, 
 		"payload_uri": payloadURI,
 	})
 
-	resp, err := c.HTTPClient.Post(c.BaseURL+"/api/v1/erachain/notary/certify", "application/json", bytes.NewBuffer(reqBody))
+	resp, err := c.HTTPClient.Post(c.BaseURL+"/api/v1/cola/notary/certify", "application/json", bytes.NewBuffer(reqBody))
 	if err != nil {
-		return "", err
+		resp, err = c.HTTPClient.Post(c.BaseURL+"/api/v1/erachain/notary/certify", "application/json", bytes.NewBuffer(reqBody))
+		if err != nil {
+			return "", err
+		}
 	}
 	defer resp.Body.Close()
 

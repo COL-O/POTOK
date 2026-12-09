@@ -341,7 +341,7 @@
       <button class="btn btn-outline" style="border-color:#ec4899; color:#f472b6;" id="btn-pulse-indicator" onclick="togglePulseModal()">💓 <span id="hdr-heartbeat-text">20 bpm</span> • <span id="hdr-aeon-text">ЭОН I</span></button>
       <button class="btn btn-outline" style="border-color:#38bdf8; color:#38bdf8;" onclick="toggleCozoModal()">🗄️ CozoDB Сознание</button>
       <button class="btn btn-outline" style="border-color:#eab308; color:#fde047;" onclick="toggleClickhouseModal()">⚡ ClickHouse Гиперкуб</button>
-      <button class="btn btn-outline" style="border-color:#10b981; color:#34d399;" onclick="toggleErachainModal()">🏛️ Erachain Нотариат</button>
+      <button class="btn btn-outline" style="border-color:#10b981; color:#34d399;" onclick="toggleColaModal()">🏛️ COL-A (СОЛА) Нотариат</button>
       <button class="btn btn-outline" style="border-color:#f59e0b; color:#fbbf24;" onclick="toggleSwarmModal()">🐝 Рой и Соты (Кворум)</button>
       <button class="btn btn-outline" style="border-color:#10b981; color:#34d399;" onclick="toggleOrganismModal()">🌱 Живой Организм & Commons</button>
       <button class="btn btn-outline" style="border-color:#a855f7; color:#c084fc;" onclick="toggleMatryoshkaDrawer()">🪆 10 Матрёшек</button>
@@ -1134,24 +1134,24 @@
     </div>
   </div>
 
-  <!-- МОДАЛЬНОЕ ОКНО: ERACHAIN-GO ДОВЕРЕННЫЙ РЕЕСТР И НОТАРИАТ -->
-  <div id="erachain-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:245; justify-content:center; align-items:center;">
+  <!-- МОДАЛЬНОЕ ОКНО: COL-A (СОЛА) ДОВЕРЕННЫЙ РЕЕСТР И НОТАРИАТ -->
+  <div id="cola-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:245; justify-content:center; align-items:center;">
     <div style="background:#041410; border:2px solid #10b981; border-radius:12px; width:950px; max-width:96%; max-height:92vh; display:flex; flex-direction:column; padding:20px; box-shadow:0 0 40px rgba(16,185,129,0.35);">
       
       <!-- Заголовок -->
       <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; border-bottom:1px solid #1e293b; padding-bottom:10px;">
         <div>
           <h3 style="color:#10b981; font-size:16px; display:flex; align-items:center; gap:8px; margin:0;">
-            🏛️ ERACHAIN-GO // ДОВЕРЕННЫЙ РЕЕСТР ВКЛАДА, РЕПУТАЦИИ И АВТОРСТВА (:9067)
+            🏛️ COL-A (СОЛА) // ДОВЕРЕННЫЙ РЕЕСТР ВКЛАДА, РЕПУТАЦИИ И АВТОРСТВА (:9067)
           </h3>
           <div style="font-size:11px; color:#94a3b8; margin-top:3px; font-style:italic;">
-            «Независимый блокчейн без комиссий: учет трудочасов, паев, защита авторства чертежей и DEX-обмен».
+            «COL-A (СОЛА) — независимый блокчейн без комиссий: учет трудочасов, паев, защита авторства чертежей и DEX-обмен».
           </div>
         </div>
-        <button class="btn btn-outline" onclick="toggleErachainModal()" style="padding:2px 8px;">✕</button>
+        <button class="btn btn-outline" onclick="toggleColaModal()" style="padding:2px 8px;">✕</button>
       </div>
 
-      <!-- Метрики Erachain узла -->
+      <!-- Метрики COL-A (СОЛА) узла -->
       <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:12px;">
         <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
           <div style="font-size:10px; color:#94a3b8;">Роль Узла:</div>
@@ -1188,11 +1188,11 @@
         <!-- Правая колонка: Учет вклада и DEX -->
         <div style="display:flex; flex-direction:column; gap:10px;">
           <div style="background:#020b08; border:1px solid #1e293b; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px;">
-            <b style="color:#38bdf8; font-size:12px;">👥 Тройка: Odoo + Dolibarr + Erachain:</b>
+            <b style="color:#38bdf8; font-size:12px;">👥 Тройка: Odoo + Dolibarr + COL-A (СОЛА):</b>
             <div style="font-size:10px; color:#94a3b8; line-height:1.4;">
               • <b>Odoo</b>: база знаний и витрина заказов.<br>
               • <b>Dolibarr</b>: склад материалов и BOM-комплектации.<br>
-              • <b>Erachain-Go</b>: неизменяемый нотариат вклада, репутации и чертежей.
+              • <b>COL-A (СОЛА)</b>: неизменяемый нотариат вклада, репутации и чертежей.
             </div>
             <div style="background:#030712; border:1px solid #1e293b; border-radius:6px; padding:8px; font-size:10px;">
               <div style="color:#facc15; font-weight:700;">Базовые учетные единицы артели:</div>
@@ -1202,7 +1202,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
               <span style="font-size:10px; color:#10b981;">Web-интерфейс реестра:</span>
-              <a href="http://localhost:9067/" target="_blank" class="btn btn-outline" style="font-size:10px; padding:3px 8px; text-decoration:none;">Открыть Erachain :9067 ↗</a>
+              <a href="http://localhost:9067/" target="_blank" class="btn btn-outline" style="font-size:10px; padding:3px 8px; text-decoration:none;">Открыть COL-A :9067 ↗</a>
             </div>
             <div id="era-notary-status-box" style="display:none; font-size:10px; color:#34d399; background:#022c22; border:1px solid #059669; border-radius:4px; padding:6px; margin-top:4px;"></div>
           </div>
@@ -1213,7 +1213,7 @@
       <!-- Подвал -->
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:10px; border-top:1px solid #1e293b;">
         <span style="font-size:11px; color:#64748b;">Сеть: P2P Gossip на :9066 • REST API на :9067 • Ed25519 подписи</span>
-        <button class="btn btn-outline" onclick="toggleErachainModal()">Закрыть</button>
+        <button class="btn btn-outline" onclick="toggleColaModal()">Закрыть</button>
       </div>
 
     </div>
@@ -2552,20 +2552,21 @@
     }
 
     // ------------------------------------------------------------------------
-    // ERACHAIN-GO: ДОВЕРЕННЫЙ РЕЕСТР ВКЛАДА И АВТОРСТВА (:9067)
+    // COL-A (СОЛА): ДОВЕРЕННЫЙ РЕЕСТР ВКЛАДА И АВТОРСТВА (:9067)
     // ------------------------------------------------------------------------
-    function toggleErachainModal() {
-      const m = document.getElementById('erachain-modal');
+    function toggleColaModal() {
+      const m = document.getElementById('cola-modal') || document.getElementById('erachain-modal');
       const isVisible = m.style.display === 'flex';
       m.style.display = isVisible ? 'none' : 'flex';
       if (!isVisible) {
-        loadErachainData();
+        loadColaData();
       }
     }
+    const toggleErachainModal = toggleColaModal;
 
-    async function loadErachainData() {
+    async function loadColaData() {
       try {
-        const resSt = await fetch('/api/erachain/status');
+        const resSt = await fetch('/api/cola/status');
         const dSt = await resSt.json();
         if (dSt.status === 'OK' && dSt.node) {
           const n = dSt.node;
@@ -2579,11 +2580,11 @@
           if (docsEl) docsEl.innerText = n.total_notarized;
         }
       } catch (e) {
-        console.warn('Erachain status fetch error:', e);
+        console.warn('COL-A status fetch error:', e);
       }
 
       try {
-        const resN = await fetch('/api/erachain/notary');
+        const resN = await fetch('/api/cola/notary');
         const dN = await resN.json();
         const listEl = document.getElementById('era-notary-list');
         if (dN.status === 'OK' && dN.documents && listEl) {
@@ -2608,18 +2609,19 @@
           }
         }
       } catch (e) {
-        console.warn('Erachain notary list err:', e);
+        console.warn('COL-A notary list err:', e);
       }
     }
+    const loadErachainData = loadColaData;
 
     async function notarizeCurrentDrakonScheme() {
       const box = document.getElementById('era-notary-status-box');
       if (box) {
         box.style.display = 'block';
-        box.innerText = 'Вычисление SHA-256 хэша и отправка в Erachain-Go...';
+        box.innerText = 'Вычисление SHA-256 хэша и отправка в COL-A (СОЛА)...';
       }
       try {
-        const res = await fetch('/api/erachain/notarize-scheme', {
+        const res = await fetch('/api/cola/notarize-scheme', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({
@@ -2632,16 +2634,18 @@
         const d = await res.json();
         if (d.status === 'OK') {
           if (box) {
-            box.innerHTML = `<b>✓ Авторство схемы защищено в блокчейне Erachain:</b><br>` +
+            box.innerHTML = `<b>✓ Авторство схемы защищено в блокчейне COL-A (СОЛА):</b><br>` +
               `• SHA-256: <code>${d.doc_hash.substring(0, 24)}...</code><br>` +
               `• Транзакция: <code>${d.tx_hash.substring(0, 24)}...</code>`;
           }
-          setTimeout(loadErachainData, 4500);
+          setTimeout(loadColaData, 4500);
         } else {
           if (box) box.innerText = 'Ошибка нотариата: ' + d.message;
         }
       } catch (e) {
         if (box) box.innerText = 'Ошибка сети: ' + e.message;
+      }
+    }
       }
     }
 

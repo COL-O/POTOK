@@ -9,7 +9,7 @@ import (
 )
 
 // MatchOrders сканирует открытые заявки и совершает атомарный обмен при совпадении условий
-func (l *ErachainLedger) MatchOrders() []DexTrade {
+func (l *ColaLedger) MatchOrders() []DexTrade {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 

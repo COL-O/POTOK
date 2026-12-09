@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>🏛️ ERACHAIN // Доверенный Реестр Комплекса МАТРЁШКА-4.0</title>
+  <title>🏛️ COL-A (СОЛА) // Доверенный Реестр Комплекса МАТРЁШКА-4.0</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
     /* =====================================================================
@@ -624,7 +624,7 @@
     <div class="brand-header">
       <div class="brand-icon">🏛️</div>
       <div>
-        <div class="brand-title">Era<span>chain</span> DLT</div>
+        <div class="brand-title">COL-A<span> (СОЛА)</span> DLT</div>
         <div style="font-size: 10px; color: var(--text-muted);">МАТРЁШКА-4.0 // Нода #0</div>
       </div>
       <span class="brand-version">v4.0</span>
@@ -695,7 +695,7 @@
     </div>
 
     <div class="sidebar-footer">
-      <div>Сеть: <b>potok-erachain-v4</b></div>
+      <div>Сеть: <b>potok-cola-v4</b></div>
       <div class="node-pill">
         <div style="display:flex; align-items:center; gap:6px;">
           <div class="node-dot"></div>
@@ -711,7 +711,7 @@
     <header>
       <div class="header-left">
         <div>
-          <div class="header-title" id="page-header-title">🏛️ ERACHAIN // Главный Пульт Мастер-Ноды #0</div>
+          <div class="header-title" id="page-header-title">🏛️ COL-A (СОЛА) // Главный Пульт Мастер-Ноды #0</div>
           <div class="header-subtitle">Независимый народный реестр вклада, цифровой нотариат чертежей и DEX-бартер</div>
         </div>
       </div>
@@ -935,14 +935,14 @@
                 <button class="btn btn-secondary btn-sm" onclick="quickNotarizePreset('drakon_scheme')">Шаблон: 4D ДРАКОН Схема</button>
                 <button class="btn btn-secondary btn-sm" onclick="quickNotarizePreset('catena_passport')">Шаблон: Catena-X Паспорт</button>
               </div>
-              <button class="btn btn-emerald" onclick="submitNotaryCertification()">🏛️ Заверить в Блокчейне Erachain</button>
+              <button class="btn btn-emerald" onclick="submitNotaryCertification()">🏛️ Заверить в Блокчейне COL-A (СОЛА)</button>
             </div>
           </div>
 
           <!-- API РЕЖИМ (JSON & CURL) -->
           <div id="notary-api-container" style="display:none;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span class="badge-pill badge-primary">POST /api/v1/erachain/notary/certify</span>
+              <span class="badge-pill badge-primary">POST /api/v1/cola/notary/certify</span>
               <button class="btn btn-secondary btn-sm" onclick="copyNotaryCurl()">📋 Скопировать cURL команду</button>
             </div>
             <textarea id="notary-api-json" class="mono" style="width:100%; height:140px; background:#0f172a; color:#a5f3fc; border-radius:6px; padding:10px;"></textarea>
@@ -1064,7 +1064,7 @@
           <!-- API РЕЖИМ ПЕРСОН -->
           <div id="person-api-container" style="display:none;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span class="badge-pill badge-primary">POST /api/v1/erachain/persons/register</span>
+              <span class="badge-pill badge-primary">POST /api/v1/cola/persons/register</span>
               <button class="btn btn-secondary btn-sm" onclick="copyPersonCurl()">📋 Скопировать cURL</button>
             </div>
             <textarea id="person-api-json" class="mono" style="width:100%; height:110px; background:#0f172a; color:#a5f3fc; border-radius:6px; padding:10px;"></textarea>
@@ -1172,7 +1172,7 @@
           <!-- API РЕЖИМ АКТИВОВ -->
           <div id="asset-api-container" style="display:none;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span class="badge-pill badge-primary">POST /api/v1/erachain/assets/transfer</span>
+              <span class="badge-pill badge-primary">POST /api/v1/cola/assets/transfer</span>
               <button class="btn btn-secondary btn-sm" onclick="copyAssetCurl()">📋 Скопировать cURL</button>
             </div>
             <textarea id="asset-api-json" class="mono" style="width:100%; height:110px; background:#0f172a; color:#a5f3fc; border-radius:6px; padding:10px;"></textarea>
@@ -1415,7 +1415,7 @@
           <div class="card-header">
             <div>
               <div class="card-title">⚡ Интерактивная API Консоль (REST / cURL Playground)</div>
-              <div class="card-subtitle">Прямое тестирование всех эндпоинтов Erachain-Go, генерация cURL и исполнение запросов в реальном времени</div>
+              <div class="card-subtitle">Прямое тестирование всех эндпоинтов COL-A (СОЛА), генерация cURL и исполнение запросов в реальном времени</div>
             </div>
           </div>
 
@@ -1424,18 +1424,18 @@
             <div style="border:1px solid var(--border); border-radius:6px; padding:8px; background:#fafbfc;">
               <div style="font-weight:700; font-size:11px; text-transform:uppercase; color:var(--text-secondary); margin-bottom:6px;">Каталог эндпоинтов</div>
               <div style="display:flex; flex-direction:column; gap:4px; max-height:400px; overflow-y:auto;">
-                <div class="nav-item active" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/erachain/status', '')">🟢 GET /status</div>
-                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/erachain/blocks', '')">🟢 GET /blocks</div>
-                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/erachain/persons', '')">🟢 GET /persons</div>
-                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('POST', '/api/v1/erachain/persons/register', '{\"name\":\"Петр Иванов\",\"bio\":\"Инженер-гидравлик\"}')">🔵 POST /persons/register</div>
-                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/erachain/assets', '')">🟢 GET /assets</div>
-                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('POST', '/api/v1/erachain/assets/transfer', '{\"recipient\":\"ERA7d1dad4649d723b2555688c8\",\"asset_key\":\"LABOR_HOUR\",\"amount\":5.0,\"comment\":\"Тестовый перевод\"}')">🔵 POST /assets/transfer</div>
-                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/erachain/notary/list', '')">🟢 GET /notary/list</div>
-                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('POST', '/api/v1/erachain/notary/certify', '{\"doc_hash\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"title\":\"Фланец гидромотора\",\"doc_type\":\"CAD_DXF\",\"license\":\"CERN-OHL-S-v2\"}')">🔵 POST /notary/certify</div>
-                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/erachain/dex/orders', '')">🟢 GET /dex/orders</div>
-                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/erachain/mempool', '')">🟢 GET /mempool</div>
-                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/erachain/settings', '')">🟢 GET /settings</div>
-                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/erachain/ecosystem/status', '')">🟢 GET /ecosystem/status</div>
+                <div class="nav-item active" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/status', '')">🟢 GET /status</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/blocks', '')">🟢 GET /blocks</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/persons', '')">🟢 GET /persons</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('POST', '/api/v1/cola/persons/register', '{\"name\":\"Петр Иванов\",\"bio\":\"Инженер-гидравлик\"}')">🔵 POST /persons/register</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/assets', '')">🟢 GET /assets</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('POST', '/api/v1/cola/assets/transfer', '{\"recipient\":\"ERA7d1dad4649d723b2555688c8\",\"asset_key\":\"LABOR_HOUR\",\"amount\":5.0,\"comment\":\"Тестовый перевод\"}')">🔵 POST /assets/transfer</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/notary/list', '')">🟢 GET /notary/list</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('POST', '/api/v1/cola/notary/certify', '{\"doc_hash\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"title\":\"Фланец гидромотора\",\"doc_type\":\"CAD_DXF\",\"license\":\"CERN-OHL-S-v2\"}')">🔵 POST /notary/certify</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/dex/orders', '')">🟢 GET /dex/orders</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/mempool', '')">🟢 GET /mempool</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/settings', '')">🟢 GET /settings</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/ecosystem/status', '')">🟢 GET /ecosystem/status</div>
               </div>
             </div>
 
@@ -1446,7 +1446,7 @@
                   <option value="GET">GET</option>
                   <option value="POST">POST</option>
                 </select>
-                <input type="text" id="api-req-url" class="mono" style="flex:1;" value="/api/v1/erachain/status">
+                <input type="text" id="api-req-url" class="mono" style="flex:1;" value="/api/v1/cola/status">
                 <button class="btn btn-primary" onclick="runCustomApiRequest()">🚀 Отправить</button>
               </div>
 
@@ -1508,7 +1508,7 @@
               </div>
               <div class="form-group" style="margin-bottom:12px;">
                 <label>Тестовая фраза для озвучки</label>
-                <input type="text" id="tts-test-phrase" value="Узел Эрачейн номер ноль активен. Чертеж шасси мини-трактора успешно заверен в блокчейне.">
+                <input type="text" id="tts-test-phrase" value="Узел СОЛА (COL-A) номер ноль активен. Чертеж шасси мини-трактора успешно заверен в блокчейне.">
               </div>
               <button class="btn btn-primary" onclick="speakText(document.getElementById('tts-test-phrase').value)">🔊 Протестировать голос</button>
             </div>
@@ -1543,7 +1543,7 @@
           <div class="card-header">
             <div>
               <div class="card-title">🧩 Мост Экосистемы МАТРЁШКА-4.0</div>
-              <div class="card-subtitle">Сквозная связка Erachain DLT со всеми контурами суверенного живого организма</div>
+              <div class="card-subtitle">Сквозная связка COL-A (СОЛА) DLT со всеми контурами суверенного живого организма</div>
             </div>
             <button class="btn btn-secondary btn-sm" onclick="refreshEcosystem()">🔄 Проверить порты</button>
           </div>
@@ -1556,7 +1556,7 @@
                   <th>Порт</th>
                   <th>Категория</th>
                   <th>Статус</th>
-                  <th>Интеграция с Erachain</th>
+                  <th>Интеграция с COL-A (СОЛА)</th>
                 </tr>
               </thead>
               <tbody id="ecosystem-tbody"></tbody>
@@ -1604,7 +1604,7 @@
             </div>
             <div class="form-group">
               <label>Каталог данных реестра</label>
-              <input type="text" value="matryoshka4/data/erachain/" disabled>
+              <input type="text" value="matryoshka4/data/cola/" disabled>
             </div>
             <div class="form-group">
               <label>Политика комиссий (Fee Policy)</label>
@@ -1693,7 +1693,7 @@
       if (!text || !text.trim()) return;
       document.getElementById('voice-transcript').innerText = '«' + text + '»';
       try {
-        const res = await fetch('/api/v1/erachain/voice/command', {
+        const res = await fetch('/api/v1/cola/voice/command', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: text })
@@ -1783,7 +1783,7 @@
         'settings': '⚙️ Настройки Ноды и Ключевая Пара'
       };
       if (titles[paneId]) {
-        document.getElementById('page-header-title').innerText = '🏛️ ERACHAIN // ' + titles[paneId];
+        document.getElementById('page-header-title').innerText = '🏛️ COL-A (СОЛА) // ' + titles[paneId];
       }
     }
 
@@ -1839,7 +1839,7 @@
       };
       const jsonStr = JSON.stringify(doc, null, 2);
       document.getElementById('notary-api-json').value = jsonStr;
-      const curl = 'curl -s -X POST http://127.0.0.1:9067/api/v1/erachain/notary/certify \\\n' +
+      const curl = 'curl -s -X POST http://127.0.0.1:9067/api/v1/cola/notary/certify \\\n' +
         '  -H "Content-Type: application/json" \\\n' +
         '  -d \'' + JSON.stringify(doc) + '\'';
       document.getElementById('notary-curl-preview').innerText = curl;
@@ -1855,7 +1855,7 @@
       const payload = JSON.parse(document.getElementById('notary-api-json').value);
       try {
         const t0 = performance.now();
-        const res = await fetch('/api/v1/erachain/notary/certify', {
+        const res = await fetch('/api/v1/cola/notary/certify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -1876,7 +1876,7 @@
       try {
         const payload = JSON.parse(document.getElementById('notary-api-json').value);
         const t0 = performance.now();
-        const res = await fetch('/api/v1/erachain/notary/certify', {
+        const res = await fetch('/api/v1/cola/notary/certify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -1931,7 +1931,7 @@
       const hash = hashVal || document.getElementById('verify-hash-input').value.trim();
       if (!hash) { alert('Введите хэш документа для проверки'); return; }
       try {
-        const res = await fetch('/api/v1/erachain/notary/' + hash);
+        const res = await fetch('/api/v1/cola/notary/' + hash);
         const box = document.getElementById('verify-result-box');
         box.style.display = 'block';
         if (res.ok) {
@@ -1947,7 +1947,7 @@
           speakText('Документ ' + d.title + ' успешно подтвержден в блоке номер ' + d.block_height);
         } else {
           box.innerHTML = '<div style="background:#fff1f2; border:1px solid #fecdd3; border-radius:6px; padding:12px; color:#e11d48; font-weight:700;">' +
-            '❌ Документ с таким хэшем не найден в реестре Erachain.' +
+            '❌ Документ с таким хэшем не найден в реестре COL-A (СОЛА).' +
           '</div>';
         }
       } catch (e) {
@@ -1971,7 +1971,7 @@
         bio: document.getElementById('person-bio').value || 'Специалист артели'
       };
       document.getElementById('person-api-json').value = JSON.stringify(p, null, 2);
-      document.getElementById('person-curl-preview').innerText = 'curl -s -X POST http://127.0.0.1:9067/api/v1/erachain/persons/register \\\n' +
+      document.getElementById('person-curl-preview').innerText = 'curl -s -X POST http://127.0.0.1:9067/api/v1/cola/persons/register \\\n' +
         '  -H "Content-Type: application/json" \\\n  -d \'' + JSON.stringify(p) + '\'';
     }
 
@@ -1980,7 +1980,7 @@
       const bio = document.getElementById('person-bio').value.trim();
       if (!name) { alert('Укажите имя соратника'); return; }
       try {
-        const res = await fetch('/api/v1/erachain/persons/register', {
+        const res = await fetch('/api/v1/cola/persons/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name: name, bio: bio })
@@ -2000,7 +2000,7 @@
       const comment = document.getElementById('vouch-comment').value.trim();
       if (!target) { alert('Укажите адрес соратника для поручительства'); return; }
       try {
-        const res = await fetch('/api/v1/erachain/persons/vouch', {
+        const res = await fetch('/api/v1/cola/persons/vouch', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ target_address: target, trust_score: score, comment: comment })
@@ -2032,7 +2032,7 @@
         comment: document.getElementById('transfer-comment').value
       };
       document.getElementById('asset-api-json').value = JSON.stringify(req, null, 2);
-      document.getElementById('asset-curl-preview').innerText = 'curl -s -X POST http://127.0.0.1:9067/api/v1/erachain/assets/transfer \\\n' +
+      document.getElementById('asset-curl-preview').innerText = 'curl -s -X POST http://127.0.0.1:9067/api/v1/cola/assets/transfer \\\n' +
         '  -H "Content-Type: application/json" \\\n  -d \'' + JSON.stringify(req) + '\'';
     }
 
@@ -2040,7 +2040,7 @@
       updateAssetApiPayload();
       const payload = JSON.parse(document.getElementById('asset-api-json').value);
       try {
-        const res = await fetch('/api/v1/erachain/assets/transfer', {
+        const res = await fetch('/api/v1/cola/assets/transfer', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -2063,7 +2063,7 @@
       const desc = document.getElementById('issue-desc').value.trim();
       if (!key || !name || supply <= 0) { alert('Заполните параметры эмиссии'); return; }
       try {
-        const res = await fetch('/api/v1/erachain/assets/issue', {
+        const res = await fetch('/api/v1/cola/assets/issue', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ key: key, name: name, description: desc, initial_supply: supply, decimals: 2 })
@@ -2085,7 +2085,7 @@
       const amount = parseFloat(document.getElementById('dex-amount').value);
       const price = parseFloat(document.getElementById('dex-price').value);
       try {
-        const res = await fetch('/api/v1/erachain/dex/order', {
+        const res = await fetch('/api/v1/cola/dex/order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ side: side, target_asset: target, quote_asset: quote, amount: amount, price: price })
@@ -2104,7 +2104,7 @@
       const addr = document.getElementById('peer-address').value.trim();
       if (!addr) { alert('Укажите URL пира'); return; }
       try {
-        const res = await fetch('/api/v1/erachain/peers/connect', {
+        const res = await fetch('/api/v1/cola/peers/connect', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ peer_address: addr })
@@ -2178,7 +2178,7 @@
     async function refreshAllData() {
       try {
         // 1. Статус ноды
-        const resS = await fetch('/api/v1/erachain/status');
+        const resS = await fetch('/api/v1/cola/status');
         const dataS = await resS.json();
         if (dataS.node) {
           nodeInfo = dataS.node;
@@ -2198,7 +2198,7 @@
         }
 
         // 2. Блоки
-        const resB = await fetch('/api/v1/erachain/blocks');
+        const resB = await fetch('/api/v1/cola/blocks');
         const dataB = await resB.json();
         if (dataB.blocks) {
           const blocks = dataB.blocks;
@@ -2229,7 +2229,7 @@
         }
 
         // 3. Нотариат
-        const resN = await fetch('/api/v1/erachain/notary/list');
+        const resN = await fetch('/api/v1/cola/notary/list');
         const dataN = await resN.json();
         if (dataN.documents) {
           const docs = dataN.documents;
@@ -2262,7 +2262,7 @@
         }
 
         // 4. Персоны
-        const resP = await fetch('/api/v1/erachain/persons');
+        const resP = await fetch('/api/v1/cola/persons');
         const dataP = await resP.json();
         if (dataP.persons) {
           document.getElementById('persons-full-tbody').innerHTML = dataP.persons.map(p => `
@@ -2281,7 +2281,7 @@
         }
 
         // 5. Активы
-        const resA = await fetch('/api/v1/erachain/assets');
+        const resA = await fetch('/api/v1/cola/assets');
         const dataA = await resA.json();
         if (dataA.assets) {
           document.getElementById('assets-full-tbody').innerHTML = dataA.assets.map(a => `
@@ -2297,7 +2297,7 @@
         }
 
         // 6. Мемпул
-        const resM = await fetch('/api/v1/erachain/mempool');
+        const resM = await fetch('/api/v1/cola/mempool');
         const dataM = await resM.json();
         if (dataM.transactions) {
           document.getElementById('badge-mempool').innerText = dataM.count;
@@ -2320,7 +2320,7 @@
         }
 
         // 7. Сделки DEX
-        const resD = await fetch('/api/v1/erachain/dex/trades');
+        const resD = await fetch('/api/v1/cola/dex/trades');
         const dataD = await resD.json();
         if (dataD.trades) {
           document.getElementById('kpi-dex').innerText = '0 / ' + dataD.trades.length;
@@ -2337,7 +2337,7 @@
         }
 
         // 8. Настройки узла
-        const resSet = await fetch('/api/v1/erachain/settings');
+        const resSet = await fetch('/api/v1/cola/settings');
         const dataSet = await resSet.json();
         if (dataSet.node) {
           document.getElementById('setting-pubkey').value = dataSet.node.public_key;
@@ -2347,13 +2347,13 @@
         refreshEcosystem();
 
       } catch (e) {
-        console.warn('Erachain refresh err:', e);
+        console.warn('COL-A refresh err:', e);
       }
     }
 
     async function refreshEcosystem() {
       try {
-        const res = await fetch('/api/v1/erachain/ecosystem/status');
+        const res = await fetch('/api/v1/cola/ecosystem/status');
         const data = await res.json();
         if (data.services) {
           document.getElementById('ecosystem-tbody').innerHTML = data.services.map(s => `

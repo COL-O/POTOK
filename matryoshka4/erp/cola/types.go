@@ -1,9 +1,9 @@
-// Package main — types.go: Типы данных и структуры ядра Erachain (Эрачейн на Go).
+// Package main — types.go: Типы данных и структуры ядра COL-A (СОЛА на Go).
 // Реализует независимый доверенный реестр для учета вклада, репутации,
 // цифрового нотариата чертежей и безкомиссионного DEX-обмена.
 package main
 
-// TransactionType — тип транзакции Erachain
+// TransactionType — тип транзакции COL-A (СОЛА)
 type TransactionType string
 
 const (
@@ -100,7 +100,7 @@ type DexTrade struct {
 	Timestamp   int64   `json:"timestamp"`
 }
 
-// Transaction — неделимое криптографическое действие в Erachain
+// Transaction — неделимое криптографическое действие в COL-A (СОЛА)
 type Transaction struct {
 	TxHash     string          `json:"tx_hash"`    // SHA-256 хэш транзакции
 	Type       TransactionType `json:"type"`       // Тип транзакции
@@ -112,7 +112,7 @@ type Transaction struct {
 	Payload    string          `json:"payload"`    // JSON-сериализованное тело операции
 }
 
-// Block — блок доверенного распределенного реестра Erachain
+// Block — блок доверенного распределенного реестра COL-A (СОЛА)
 type Block struct {
 	Index              int64         `json:"index"`                // Порядковый номер (0 = Genesis)
 	Timestamp          int64         `json:"timestamp"`            // Время форжинга
@@ -129,7 +129,7 @@ type NodeInfo struct {
 	NodeNumber       int      `json:"node_number"`        // Номер узла: 0 — Стартовая Мастер-нода
 	IsGenesisNode    bool     `json:"is_genesis_node"`    // Флаг нулевого стартового варианта
 	NodeID           string   `json:"node_id"`            // Уникальный ID экземпляра
-	Address          string   `json:"address"`            // Erachain-адрес узла
+	Address          string   `json:"address"`            // Адрес узла COL-A (ERA...)
 	BlockHeight      int64    `json:"block_height"`       // Текущая высота блокчейна
 	TotalPersons     int      `json:"total_persons"`      // Число верифицированных участников
 	TotalAssets      int      `json:"total_assets"`       // Число зарегистрированных паев

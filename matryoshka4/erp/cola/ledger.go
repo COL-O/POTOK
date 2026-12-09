@@ -12,8 +12,8 @@ import (
 	"time"
 )
 
-// ErachainLedger — главное состояние блокчейн-реестра
-type ErachainLedger struct {
+// ColaLedger — главное состояние блокчейн-реестра
+type ColaLedger struct {
 	mu            sync.RWMutex
 	dataDir       string
 	blocks        []Block
@@ -26,13 +26,13 @@ type ErachainLedger struct {
 	nonces        map[string]uint64                  // Address -> Nonce
 }
 
-// NewErachainLedger создает или загружает реестр из каталога
-func NewErachainLedger(dataDir string, masterKey *KeyPair) (*ErachainLedger, error) {
+// NewColaLedger создает или загружает реестр из каталога
+func NewColaLedger(dataDir string, masterKey *KeyPair) (*ColaLedger, error) {
 	if err := os.MkdirAll(dataDir, 0755); err != nil {
 		return nil, fmt.Errorf("failed to create dataDir: %w", err)
 	}
 
-	ledger := &ErachainLedger{
+	ledger := &ColaLedger{
 		dataDir:       dataDir,
 		blocks:        make([]Block, 0),
 		persons:       make(map[string]*Person),
@@ -61,7 +61,7 @@ func NewErachainLedger(dataDir string, masterKey *KeyPair) (*ErachainLedger, err
 }
 
 // initGenesis создает блок #0 с Конституцией, Мастером #0 и начальными паями артели
-func (l *ErachainLedger) initGenesis(masterKey *KeyPair) error {
+func (l *ColaLedger) initGenesis(masterKey *KeyPair) error {
 	tNow := time.Now().Unix()
 
 	// 1. Регистрация Мастера Артели #0 (Основатель ноды)
@@ -154,7 +154,7 @@ func (l *ErachainLedger) initGenesis(masterKey *KeyPair) error {
 }
 
 // ApplyTransaction валидирует и применяет транзакцию к состоянию
-func (l *ErachainLedger) ApplyTransaction(tx *Transaction, blockHeight int64) error {
+func (l *ColaLedger) ApplyTransaction(tx *Transaction, blockHeight int64) error {
 	// 1. Проверка подписи отправителя (кроме генезиса)
 	if tx.Type != TxGenesis {
 		txData := fmt.Sprintf("%s:%s:%d:%d:%s", tx.Type, tx.Sender, tx.Timestamp, tx.Nonce, tx.Payload)
@@ -320,7 +320,7 @@ func (l *ErachainLedger) ApplyTransaction(tx *Transaction, blockHeight int64) er
 }
 
 // AddBlock добавляет новый блок к цепочке и применяет все транзакции
-func (l *ErachainLedger) AddBlock(b *Block) error {
+func (l *ColaLedger) AddBlock(b *Block) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -348,19 +348,19 @@ func (l *ErachainLedger) AddBlock(b *Block) error {
 }
 
 // computeBlockHash вычисляет итоговый хэш блока
-func (l *ErachainLedger) computeBlockHash(b *Block) string {
+func (l *ColaLedger) computeBlockHash(b *Block) string {
 	data := fmt.Sprintf("%d:%d:%s:%s:%s", b.Index, b.Timestamp, b.PrevHash, b.MerkleRoot, b.GeneratorAddress)
 	return HashBytes([]byte(data))
 }
 
-func (l *ErachainLedger) getBalance(addr, asset string) float64 {
+func (l *ColaLedger) getBalance(addr, asset string) float64 {
 	if m, ok := l.balances[addr]; ok {
 		return m[asset]
 	}
 	return 0.0
 }
 
-func (l *ErachainLedger) setBalance(addr, asset string, val float64) {
+func (l *ColaLedger) setBalance(addr, asset string, val float64) {
 	if _, ok := l.balances[addr]; !ok {
 		l.balances[addr] = make(map[string]float64)
 	}
@@ -368,7 +368,7 @@ func (l *ErachainLedger) setBalance(addr, asset string, val float64) {
 }
 
 // saveState сохраняет снимок блокчейна на диск
-func (l *ErachainLedger) saveState() error {
+func (l *ColaLedger) saveState() error {
 	stateFile := filepath.Join(l.dataDir, "state.json")
 	data, err := json.MarshalIndent(map[string]interface{}{
 		"blocks_count": len(l.blocks),
@@ -387,7 +387,7 @@ func (l *ErachainLedger) saveState() error {
 }
 
 // loadState восстанавливает состояние с диска
-func (l *ErachainLedger) loadState(path string) error {
+func (l *ColaLedger) loadState(path string) error {
 	bytes, err := os.ReadFile(path)
 	if err != nil {
 		return err
