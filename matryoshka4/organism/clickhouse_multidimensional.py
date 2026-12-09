@@ -191,6 +191,24 @@ class MultiDimensionalClickHouseEngine:
             ORDER BY (anomaly_type, timestamp)
             """)
 
+            # 3. База знаний открытого машиностроения, спецификаций и кооперативов
+            self.session.query("""
+            CREATE TABLE IF NOT EXISTS potok.knowledge_base (
+                doc_id String,
+                category LowCardinality(String),
+                title String,
+                author String,
+                source String,
+                content String,
+                summary String,
+                tags Array(String),
+                created_at DateTime64(3),
+                embedding Array(Float32)
+            ) ENGINE = MergeTree()
+            ORDER BY (category, doc_id)
+            SETTINGS index_granularity = 8192
+            """)
+
     def execute_sql(self, sql_query: str, format_str: str = "JSON") -> str:
         """Прямое выполнение SQL запроса (chdb in-process, DuckDB fallback или HTTP)."""
         if self.mode == "inprocess" and self.session is not None:
@@ -368,6 +386,77 @@ class MultiDimensionalClickHouseEngine:
         except Exception:
             return {"error": "Failed to parse vector search", "raw": raw_json}
 
+    def ingest_knowledge_document(
+        self,
+        doc_id: str,
+        category: str,
+        title: str,
+        author: str,
+        source: str,
+        content: str,
+        summary: str,
+        tags: List[str],
+        embedding: Optional[List[float]] = None
+    ) -> bool:
+        """Вставка документа в базу знаний ClickHouse / DuckDB."""
+        if embedding is None:
+            embedding = [0.0] * 8
+        emb_str = "[" + ",".join(f"{x:.4f}" for x in embedding) + "]"
+        tags_str = "[" + ",".join(f"'{t.replace(chr(39), '')}'" for t in tags) + "]"
+        clean_content = content.replace("'", "''").replace("\\", "\\\\")
+        clean_summary = summary.replace("'", "''").replace("\\", "\\\\")
+        clean_title = title.replace("'", "''")
+        clean_author = author.replace("'", "''")
+        clean_source = source.replace("'", "''")
+
+        sql = f"""
+        INSERT INTO potok.knowledge_base VALUES (
+            '{doc_id}', '{category}', '{clean_title}', '{clean_author}', '{clean_source}',
+            '{clean_content}', '{clean_summary}', {tags_str}, now64(3), {emb_str}
+        )
+        """
+        self.execute_sql(sql)
+        return True
+
+    def search_knowledge_base(self, query_text: str = "", category: Optional[str] = None, limit: int = 20) -> Dict[str, Any]:
+        """Полнотекстовый и категориальный поиск по базе знаний (с поддержкой UTF-8 кириллицы)."""
+        where_parts = []
+        if category:
+            where_parts.append(f"category = '{category}'")
+        if query_text:
+            clean_q = query_text.replace("'", "''")
+            where_parts.append(f"(positionCaseInsensitiveUTF8(title, '{clean_q}') > 0 OR positionCaseInsensitiveUTF8(content, '{clean_q}') > 0 OR positionCaseInsensitiveUTF8(summary, '{clean_q}') > 0)")
+        
+        where_sql = ("WHERE " + " AND ".join(where_parts)) if where_parts else ""
+        sql = f"""
+        SELECT doc_id, category, title, author, source, summary, tags, created_at
+        FROM potok.knowledge_base
+        {where_sql}
+        LIMIT {limit}
+        """
+        raw = self.execute_sql(sql, "JSON")
+        try:
+            return json.loads(raw)
+        except Exception:
+            return {"raw": raw}
+
+    def vector_search_knowledge(self, target_vector: List[float], top_k: int = 5) -> Dict[str, Any]:
+        """Векторный семантический поиск по документам базы знаний."""
+        vec_str = "[" + ",".join(f"{x:.4f}" for x in target_vector) + "]"
+        sql = f"""
+        SELECT 
+            doc_id, category, title, author, source, summary, tags,
+            round(cosineDistance(embedding, {vec_str}), 4) as cosine_distance
+        FROM potok.knowledge_base
+        ORDER BY cosine_distance ASC
+        LIMIT {top_k}
+        """
+        raw = self.execute_sql(sql, "JSON")
+        try:
+            return json.loads(raw)
+        except Exception:
+            return {"raw": raw}
+
     def close(self):
         with self._lock:
             if self.session is not None:
@@ -415,6 +504,21 @@ class ClickHouseHTTPHandler(BaseHTTPRequestHandler):
             self._send_json(slice_data)
             return
 
+        if path == "/api/knowledge/search":
+            q = params.get("q", [""])[0]
+            cat = params.get("category", [None])[0]
+            limit = int(params.get("limit", [20])[0])
+            res = clickhouse_engine.search_knowledge_base(q, cat, limit)
+            self._send_json(res)
+            return
+
+        if path == "/api/knowledge/list":
+            cat = params.get("category", [None])[0]
+            limit = int(params.get("limit", [50])[0])
+            res = clickhouse_engine.search_knowledge_base("", cat, limit)
+            self._send_json(res)
+            return
+
         self.send_response(404)
         self.end_headers()
 
@@ -430,6 +534,48 @@ class ClickHouseHTTPHandler(BaseHTTPRequestHandler):
             query = body.strip() if body.strip() else params.get("query", ["SELECT 1"])[0]
             fmt = params.get("default_format", ["JSON"])[0]
             self._handle_sql_query(query, fmt)
+            return
+
+        if path == "/api/knowledge/search":
+            try:
+                data = json.loads(body) if body else {}
+                q = data.get("q", "")
+                cat = data.get("category")
+                limit = int(data.get("limit", 20))
+                res = clickhouse_engine.search_knowledge_base(q, cat, limit)
+                self._send_json(res)
+            except Exception as e:
+                self._send_json({"error": str(e)}, status=400)
+            return
+
+        if path == "/api/knowledge/vector-search":
+            try:
+                data = json.loads(body)
+                target_vec = data.get("vector", [0.0]*8)
+                top_k = int(data.get("top_k", 5))
+                res = clickhouse_engine.vector_search_knowledge(target_vec, top_k)
+                self._send_json(res)
+            except Exception as e:
+                self._send_json({"error": str(e)}, status=400)
+            return
+
+        if path == "/api/knowledge/ingest":
+            try:
+                data = json.loads(body)
+                clickhouse_engine.ingest_knowledge_document(
+                    doc_id=data["doc_id"],
+                    category=data.get("category", "GENERAL"),
+                    title=data["title"],
+                    author=data.get("author", "POTOK Core"),
+                    source=data.get("source", "Internal"),
+                    content=data["content"],
+                    summary=data.get("summary", ""),
+                    tags=data.get("tags", []),
+                    embedding=data.get("embedding")
+                )
+                self._send_json({"status": "INGESTED", "doc_id": data["doc_id"]})
+            except Exception as e:
+                self._send_json({"error": str(e)}, status=400)
             return
 
         if path == "/api/clickhouse/vector-search":

@@ -8,6 +8,9 @@
 |---|---|---|
 | Смысл и законы | `MANIFESTO.md`, `docs/00-manifest.md`, `docs/concept/` | КОНы, философия, сохранение личности |
 | Устройство организма | `docs/01–13`, `docs/layers/`, `contracts/` | Архитектура и канон Factory |
+| Спецификации производителей | `docs/library/СПЕЦИФИКАЦИИ-ПРОИЗВОДИТЕЛЕЙ-И-ОТКРЫТЫХ-ПЛАТФОРМ.md` | Инженерные спецификации ODK, IOTA, BaSyx AAS, InvenTree, GVCS, Cozo, ClickHouse, VictoriaMetrics, Silero/Vosk, 4D ДРАКОН |
+| Кооперация и безденежная экономика | `docs/library/КООПЕРАЦИЯ-И-БЕЗДЕНЕЖНАЯ-ЭКОНОМИКА-АРТЕЛЕЙ.md` | LETS, банк времени, Sardex/WIR взаимный кредит, Valueflows, 8 правил Остром, Тектология Богданова, Ноосфера Вернадского |
+| Потоки данных и ответственность | `docs/library/ПОТОКИ-ДАННЫХ-И-МАТРИЦА-ОТВЕТСТВЕННОСТИ.md` | Сквозная матрица ролей («кто за что отвечает»), маршруты данных («кто, кому, что шлёт»), JSON-контракты и контуры знаний |
 | Состояние и план | `docs/PROJECT-STATUS.md`, `docs/PROJECT-PLAN.md` | Честный факт и очередь задач |
 | Пространство и стол | `docs/PROJECT-SPACE.md`, `docs/ROUND-TABLE.md`, `docs/PROJECT-BOARD-SETUP.md` | Организация, протокол, доска |
 | Внешние образцы | `docs/CHATDEV-MAP.md`, `docs/COPILOT-SPACES-MAP.md`, `docs/DEVELOPER-PLATFORM-MAP.md` | Как устроено у соседей и на платформе |
