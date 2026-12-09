@@ -307,6 +307,31 @@ func main() {
 	mux.HandleFunc("/api/v1/cola/certify-passport/", certifyHandler)
 	mux.HandleFunc("/api/v1/erachain/certify-passport/", certifyHandler)
 
+	// Состыковка с IOTA-SDK ERP (:8081)
+	mux.HandleFunc("/api/v1/tb/iota-sync", func(w http.ResponseWriter, r *http.Request) {
+		iotaURL := os.Getenv("M4_IOTA_URL")
+		if iotaURL == "" {
+			iotaURL = "http://127.0.0.1:8081"
+		}
+		resp, err := http.Get(iotaURL + "/api/v1/status")
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		if err != nil {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"status":  "OFFLINE",
+				"message": fmt.Sprintf("IOTA-SDK недоступен: %v", err),
+			})
+			return
+		}
+		defer resp.Body.Close()
+		var iotaStatus map[string]interface{}
+		_ = json.NewDecoder(resp.Body).Decode(&iotaStatus)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"status":      "OK",
+			"message":     "Симбиоз tb-core и IOTA-SDK активен",
+			"iota_status": iotaStatus,
+		})
+	})
+
 	server := &http.Server{
 		Addr:         "0.0.0.0:" + port,
 		Handler:      mux,

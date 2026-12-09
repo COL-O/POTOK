@@ -342,6 +342,7 @@
       <button class="btn btn-outline" style="border-color:#38bdf8; color:#38bdf8;" onclick="toggleCozoModal()">🗄️ CozoDB Сознание</button>
       <button class="btn btn-outline" style="border-color:#eab308; color:#fde047;" onclick="toggleClickhouseModal()">⚡ ClickHouse Гиперкуб</button>
       <button class="btn btn-outline" style="border-color:#10b981; color:#34d399;" onclick="toggleColaModal()">🏛️ COL-A (СОЛА) Нотариат</button>
+      <button class="btn btn-outline" style="border-color:#3b82f6; color:#60a5fa;" onclick="toggleIotaModal()">📦 IOTA-SDK & Отпочковывание</button>
       <button class="btn btn-outline" style="border-color:#f59e0b; color:#fbbf24;" onclick="toggleSwarmModal()">🐝 Рой и Соты (Кворум)</button>
       <button class="btn btn-outline" style="border-color:#10b981; color:#34d399;" onclick="toggleOrganismModal()">🌱 Живой Организм & Commons</button>
       <button class="btn btn-outline" style="border-color:#a855f7; color:#c084fc;" onclick="toggleMatryoshkaDrawer()">🪆 10 Матрёшек</button>
@@ -1214,6 +1215,88 @@
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:10px; border-top:1px solid #1e293b;">
         <span style="font-size:11px; color:#64748b;">Сеть: P2P Gossip на :9066 • REST API на :9067 • Ed25519 подписи</span>
         <button class="btn btn-outline" onclick="toggleColaModal()">Закрыть</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: IOTA-SDK ERP, СИМБИОЗ С COL-A И ОТПОЧКОВЫВАНИЕ -->
+  <div id="iota-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:246; justify-content:center; align-items:center;">
+    <div style="background:#0b132b; border:2px solid #3b82f6; border-radius:12px; width:950px; max-width:96%; max-height:92vh; display:flex; flex-direction:column; padding:20px; box-shadow:0 0 40px rgba(59,130,246,0.35);">
+      
+      <!-- Заголовок -->
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; border-bottom:1px solid #1e293b; padding-bottom:10px;">
+        <div>
+          <h3 style="color:#60a5fa; font-size:16px; display:flex; align-items:center; gap:8px; margin:0;">
+            📦 IOTA-SDK ERP // СИМБИОЗ С COL-A И АРХИТЕКТУРА ОТПОЧКОВЫВАНИЯ (:8081)
+          </h3>
+          <div style="font-size:11px; color:#94a3b8; margin-top:3px; font-style:italic;">
+            «Цельный проект — это единый организм, но автономная связка может быть установлена на любое устройство и действовать независимо, оставаясь частью целого».
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="toggleIotaModal()" style="padding:2px 8px;">✕</button>
+      </div>
+
+      <!-- Метрики IOTA узла -->
+      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:12px;">
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Режим Узла:</div>
+          <div id="iota-node-mode" style="font-size:13px; font-weight:800; color:#3b82f6; margin-top:2px;">MASTER_HUB</div>
+        </div>
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Склад GVCS BOM:</div>
+          <div id="iota-products-count" style="font-size:18px; font-weight:800; color:#34d399; margin-top:2px;">4 изд.</div>
+        </div>
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Наряды OFacT:</div>
+          <div id="iota-orders-count" style="font-size:18px; font-weight:800; color:#facc15; margin-top:2px;">2 наряда</div>
+        </div>
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Симбиоз с COL-A:</div>
+          <div id="iota-cola-symbiosis-text" style="font-size:13px; font-weight:800; color:#10b981; margin-top:2px;">Блок #6 (100%)</div>
+        </div>
+      </div>
+
+      <!-- Центральная панель: Отпочковывание и Состыковка -->
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; flex:1; overflow-y:auto;">
+        
+        <!-- Левая колонка: Отпочковывание на устройство -->
+        <div style="background:#030712; border:1px solid #1e293b; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+          <b style="color:#60a5fa; font-size:12px;">🌱 Отпочковать узел на новое устройство:</b>
+          <div style="font-size:11px; color:#94a3b8; line-height:1.4;">
+            Создаёт автономный пакет для переноса на станок ЧПУ, цеховой планшет или контроллер трактора. Устройство сможет работать без интернета и локально заверять операции в COL-A.
+          </div>
+          <div style="display:flex; gap:8px; margin-top:4px;">
+            <input type="text" id="iota-editor-dev-name" class="form-input" style="flex:1;" value="cnc-plasma-cutter-01" placeholder="Имя устройства">
+            <select id="iota-editor-dev-type" class="scheme-selector" style="width:160px;">
+              <option value="CNC_MACHINE">Станок ЧПУ</option>
+              <option value="ASSEMBLY_TERMINAL">Терминал цеха</option>
+              <option value="FIELD_TRACTOR">Борт трактора</option>
+            </select>
+          </div>
+          <button class="btn btn-emerald" onclick="createBuddingFromEditor()">⚡ Создать автономный пакет</button>
+          <div id="iota-editor-pkg-status" style="display:none; font-size:10px; color:#34d399; background:#041a14; border:1px solid #10b981; border-radius:4px; padding:8px;"></div>
+        </div>
+
+        <!-- Правая колонка: P2P Симбиоз и Слияние дельт -->
+        <div style="background:#030712; border:1px solid #1e293b; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+          <b style="color:#34d399; font-size:12px;">🔄 Симбиотическая состыковка и P2P-слияние:</b>
+          <div style="font-size:11px; color:#94a3b8; line-height:1.4;">
+            Связывает локальные складские операции IOTA-SDK с распределенным реестром COL-A (СОЛА). При подключении сети дельты отпочкованного узла сливаются с материнским комплексом.
+          </div>
+          <div style="display:flex; gap:8px; margin-top:4px;">
+            <button class="btn btn-cyan" onclick="syncBuddingFromEditor()">🔄 Выполнить слияние дельт</button>
+            <a href="http://localhost:8081/" target="_blank" class="btn btn-outline" style="text-decoration:none; padding:4px 8px; font-size:11px;">Открыть IOTA :8081 ↗</a>
+          </div>
+          <div id="iota-editor-sync-status" style="display:none; font-size:10px; color:#38bdf8; background:#081026; border:1px solid #1e293b; border-radius:4px; padding:8px; font-family:monospace;"></div>
+        </div>
+
+      </div>
+
+      <!-- Подвал -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:10px; border-top:1px solid #1e293b;">
+        <span style="font-size:11px; color:#64748b;">IOTA-SDK ERP на :8081 • Шлюз Caddy /iota/ • Симбиоз с COL-A на :9067</span>
+        <button class="btn btn-outline" onclick="toggleIotaModal()">Закрыть</button>
       </div>
 
     </div>
@@ -2644,6 +2727,87 @@
         }
       } catch (e) {
         if (box) box.innerText = 'Ошибка сети: ' + e.message;
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // IOTA-SDK: СИМБИОЗ С COL-A И АРХИТЕКТУРА ОТПОЧКОВЫВАНИЯ (:8081)
+    // ------------------------------------------------------------------------
+    function toggleIotaModal() {
+      const m = document.getElementById('iota-modal');
+      const isVisible = m.style.display === 'flex';
+      m.style.display = isVisible ? 'none' : 'flex';
+      if (!isVisible) {
+        loadIotaData();
+      }
+    }
+
+    async function loadIotaData() {
+      try {
+        const res = await fetch('/api/iota/status');
+        const d = await res.json();
+        if (d.status === 'OK') {
+          if (d.node) {
+            const modeEl = document.getElementById('iota-node-mode');
+            if (modeEl) modeEl.innerText = d.node.mode;
+          }
+          const prodsEl = document.getElementById('iota-products-count');
+          if (prodsEl) prodsEl.innerText = d.total_products + ' изд.';
+          const ordersEl = document.getElementById('iota-orders-count');
+          if (ordersEl) ordersEl.innerText = d.total_orders + ' наряда';
+          const symbEl = document.getElementById('iota-cola-symbiosis-text');
+          if (symbEl && d.cola_symbiosis) {
+            symbEl.innerText = d.cola_symbiosis.connected ? `Блок #${d.cola_symbiosis.block_height} (100%)` : 'Автономно';
+          }
+        }
+      } catch (e) {
+        console.warn('IOTA data fetch err:', e);
+      }
+    }
+
+    async function createBuddingFromEditor() {
+      const name = document.getElementById('iota-editor-dev-name').value;
+      const type = document.getElementById('iota-editor-dev-type').value;
+      const statusEl = document.getElementById('iota-editor-pkg-status');
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.innerText = 'Формирование пакета отпочковывания...';
+      }
+      try {
+        const res = await fetch('/api/iota/budding/package', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({device_name: name, device_type: type})
+        });
+        const d = await res.json();
+        if (d.status === 'OK' && statusEl) {
+          statusEl.innerHTML = `✓ Пакет <b>${d.package.package_id}</b> сформирован для <code>${d.package.target_device_name}</code>!<br>` +
+            `• Позиций BOM: ${d.package.initial_products.length} • Нарядов: ${d.package.assigned_orders.length} • Мастеров: ${d.package.assigned_workers.length}`;
+        }
+      } catch (e) {
+        if (statusEl) statusEl.innerText = 'Ошибка: ' + e.message;
+      }
+    }
+
+    async function syncBuddingFromEditor() {
+      const syncEl = document.getElementById('iota-editor-sync-status');
+      if (syncEl) {
+        syncEl.style.display = 'block';
+        syncEl.innerText = 'Выполняется P2P слияние дельт...';
+      }
+      try {
+        const res = await fetch('/api/iota/budding/sync', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({hub_url: 'http://127.0.0.1:8081'})
+        });
+        const d = await res.json();
+        if (syncEl) {
+          syncEl.innerText = JSON.stringify(d, null, 2);
+        }
+        loadIotaData();
+      } catch (e) {
+        if (syncEl) syncEl.innerText = 'Ошибка синхронизации: ' + e.message;
       }
     }
       }

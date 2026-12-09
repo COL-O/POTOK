@@ -907,6 +907,64 @@ def post_cola_notarize_scheme():
         return jsonify({"status": "ERROR", "message": f"Certification failed: {e}"}), 500
 
 
+# =========================================================================
+# IOTA-SDK: МОДУЛЬНАЯ ERP, СИМБИОЗ С COL-A И ОТПОЧКОВЫВАНИЕ (:8081)
+# =========================================================================
+
+IOTA_BASE_URL = os.environ.get("IOTA_URL", "http://127.0.0.1:8081")
+
+
+@drakon4d_bp.route("/api/iota/status", methods=["GET"])
+def get_iota_status():
+    """Сводка состояния ERP IOTA-SDK и состыковки с COL-A"""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"{IOTA_BASE_URL}/api/v1/status", timeout=3) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return jsonify(data)
+    except Exception as e:
+        return jsonify({"status": "ERROR", "message": f"IOTA-SDK offline: {e}"}), 503
+
+
+@drakon4d_bp.route("/api/iota/budding/package", methods=["POST"])
+def post_iota_budding_package():
+    """Создание пакета отпочковывания для автономного устройства"""
+    import urllib.request
+    data = request.get_json(silent=True) or {}
+    payload = json.dumps(data).encode("utf-8")
+    try:
+        req = urllib.request.Request(
+            f"{IOTA_BASE_URL}/api/v1/budding/package",
+            data=payload,
+            headers={"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            res = json.loads(resp.read().decode("utf-8"))
+            return jsonify(res)
+    except Exception as e:
+        return jsonify({"status": "ERROR", "message": f"Budding package failed: {e}"}), 500
+
+
+@drakon4d_bp.route("/api/iota/budding/sync", methods=["POST"])
+def post_iota_budding_sync():
+    """Симбиотическая P2P синхронизация отпочкованного узла"""
+    import urllib.request
+    data = request.get_json(silent=True) or {}
+    payload = json.dumps(data).encode("utf-8")
+    try:
+        req = urllib.request.Request(
+            f"{IOTA_BASE_URL}/api/v1/budding/sync",
+            data=payload,
+            headers={"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            res = json.loads(resp.read().decode("utf-8"))
+            return jsonify(res)
+    except Exception as e:
+        return jsonify({"status": "ERROR", "message": f"Budding sync failed: {e}"}), 500
+
+
+
 
 
 

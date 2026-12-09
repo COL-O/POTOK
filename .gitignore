@@ -5,6 +5,9 @@ matryoshka4/erp/cola/cola-node
 cola-node
 matryoshka4/erp/erachain/erachain-node
 erachain-node
+matryoshka4/erp/iota/bin/
+matryoshka4/erp/iota/iota-server
+iota-server
 *.exe
 matryoshka4/data/
 matryoshka4/erp/inventree/
