@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>🚑 ШТАБ САМОПОМОЩИ И ИСЦЕЛЕНИЯ // МАТРЁШКА-4.0 (:8003)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131d35;
+      --surface-subtle: #0f172a;
+      --card-border: #1e293b;
+      --border-focus: #38bdf8;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --purple: #a855f7;
+      --text: #f8fafc;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column; }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--card-border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 8px;
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; box-shadow: 0 0 12px rgba(244, 63, 94, 0.4);
+    }
+    .brand-text h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; color: #fff; }
+    .brand-text p { font-size: 11px; color: var(--text-dim); }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+
+    /* БАННЕР АКТИВНОГО ИНЦИДЕНТА */
+    #incident-banner {
+      display: none;
+      background: linear-gradient(90deg, rgba(244,63,94,0.15) 0%, rgba(15,23,42,0.8) 100%);
+      border: 1px solid var(--rose);
+      margin: 16px 24px 0 24px;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .banner-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .banner-title { font-size: 14px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+    .banner-body { font-size: 12px; color: #cbd5e1; margin-bottom: 10px; }
+    .banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* ОСНОВНОЙ КОНТЕЙНЕР */
+    .container { padding: 20px 24px; flex: 1; display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
+    @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+
+    /* НАВИГАЦИЯ ПО ОТДЕЛЕНИЯМ */
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+    .dept-card-list { display: flex; flex-direction: column; gap: 8px; }
+    .dept-item {
+      background: var(--surface);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .dept-item:hover { border-color: var(--cyan); background: #1a2744; }
+    .dept-item.active { border-color: var(--rose); background: rgba(244,63,94,0.1); box-shadow: 0 0 10px rgba(244,63,94,0.15); }
+    .dept-icon { font-size: 20px; width: 28px; text-align: center; }
+    .dept-info { flex: 1; overflow: hidden; }
+    .dept-name { font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+    .dept-lead { font-size: 10px; color: var(--text-dim); }
+
+    /* КАРТОЧКА ЗДОРОВЬЯ ПОРТОВ */
+    .ports-summary {
+      background: var(--surface-subtle);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .ports-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
+    .port-badge {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #090e1a; padding: 4px 8px; border-radius: 4px; font-family: monospace; font-size: 11px;
+      border: 1px solid var(--card-border);
+    }
+    .port-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .dot-ok { background: var(--emerald); box-shadow: 0 0 6px var(--emerald); }
+    .dot-fail { background: var(--rose); box-shadow: 0 0 6px var(--rose); }
+
+    /* ГЛАВНАЯ ПАНЕЛЬ */
+    .main-view { display: flex; flex-direction: column; gap: 16px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .card-title { font-size: 15px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+    .card-sub { font-size: 11px; color: var(--text-dim); }
+
+    /* КНОПКИ */
+    .btn {
+      background: #2563eb; color: #fff; border: none; padding: 6px 12px; border-radius: 6px;
+      font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 12px; display: inline-flex;
+      align-items: center; gap: 6px; text-decoration: none;
+    }
+    .btn:hover { background: #1d4ed8; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+    .btn-emerald { background: var(--emerald); color: #022c22; }
+    .btn-emerald:hover { background: #059669; }
+    .btn-rose { background: var(--rose); color: #fff; }
+    .btn-rose:hover { background: #e11d48; }
+    .btn-secondary { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
+    .btn-secondary:hover { background: #334155; color: #fff; }
+    .btn-github { background: #24292e; color: #fff; border: 1px solid #444d56; }
+    .btn-github:hover { background: #2f363d; }
+
+    /* ТЕРМИНАЛ И ЛОГИ */
+    .terminal-box {
+      background: #050811;
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #38bdf8;
+      max-height: 200px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    /* ЧАТ АССИСТЕНТА */
+    .chat-container { display: flex; flex-direction: column; height: 320px; }
+    .chat-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 10px; background: #090e1a; border-radius: 6px; margin-bottom: 10px; border: 1px solid var(--card-border); }
+    .chat-msg { max-width: 85%; padding: 8px 12px; border-radius: 6px; font-size: 12px; }
+    .msg-user { align-self: flex-end; background: #1e3a8a; color: #fff; }
+    .msg-ai { align-self: flex-start; background: #1e293b; color: #e2e8f0; border-left: 3px solid var(--rose); }
+    .chat-input-bar { display: flex; gap: 8px; }
+    .chat-input { flex: 1; background: #090e1a; border: 1px solid var(--card-border); color: #fff; padding: 8px 12px; border-radius: 6px; font-size: 12px; }
+    .chat-input:focus { outline: none; border-color: var(--cyan); }
+
+    /* МОДАЛЬНОЕ ОКНО ДЛЯ GITHUB ISSUE */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-box {
+      background: var(--surface); border: 1px solid var(--card-border); border-radius: var(--radius);
+      width: 100%; max-width: 650px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group label { font-size: 11px; color: var(--text-dim); font-weight: 600; text-transform: uppercase; }
+    .form-control { background: #090e1a; border: 1px solid var(--card-border); color: #fff; padding: 8px; border-radius: 4px; font-size: 12px; }
+    .form-control:focus { outline: none; border-color: var(--cyan); }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🚑</div>
+      <div class="brand-text">
+        <h1>ШТАБ САМОПОМОЩИ И ИММУННОГО ИСЦЕЛЕНИЯ // МАТРЁШКА-4.0</h1>
+        <p>Автоматический перехват ошибок, рецепты починки, GitHub-ассистент и самовосстановление</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a href="http://127.0.0.1:8200/" class="btn btn-secondary btn-sm" target="_blank">🏠 Цеховой Хаб</a>
+      <a href="http://127.0.0.1:9067/" class="btn btn-secondary btn-sm" target="_blank">🏛️ COL-A СОЛА</a>
+      <a href="http://127.0.0.1:8081/" class="btn btn-secondary btn-sm" target="_blank">📦 IOTA-SDK</a>
+      <button class="btn btn-rose btn-sm" onclick="runAutoHeal('run_full_health_audit')">⚡ Запустить Аудит Здоровья</button>
+    </div>
+  </header>
+
+  <!-- БАННЕР АКТИВНОГО ИНЦИДЕНТА (ПОЯВЛЯЕТСЯ ПРИ СБОЕ) -->
+  <div id="incident-banner">
+    <div class="banner-top">
+      <div class="banner-title">
+        <span>🚨 ОБНАРУЖЕН СБОЙ В МОДУЛЕ:</span>
+        <span id="banner-module" style="color:var(--rose); font-family:monospace; text-transform:uppercase;">UNKNOWN</span>
+        <span id="banner-inc-id" style="color:var(--text-muted); font-size:11px;">#INC-0000</span>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="dismissBanner()">✕ Закрыть</button>
+    </div>
+    <div class="banner-body">
+      <div id="banner-error-msg" style="font-weight:700; color:#fff; margin-bottom:4px;">Текст ошибки...</div>
+      <div id="banner-diagnosis" style="color:#a5f3fc;">Диагноз ИИ: выполняется анализ...</div>
+    </div>
+    <div class="banner-actions">
+      <button class="btn btn-emerald btn-sm" id="btn-banner-autoheal" onclick="triggerBannerAutoHeal()">⚡ Исцелить автоматически</button>
+      <button class="btn btn-github btn-sm" onclick="searchGithubForActiveIncident()">🐙 Найти решение на GitHub</button>
+      <button class="btn btn-rose btn-sm" onclick="openCreateIssueModal()">📝 Оформить багрепорт в GitHub Issues</button>
+    </div>
+  </div>
+
+  <!-- ОСНОВНОЙ КОНТЕНТ -->
+  <div class="container">
+    <!-- ЛЕВАЯ КОЛОНКА: ОТДЕЛЕНИЯ И ПОРТЫ -->
+    <div class="sidebar">
+      <div style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Отделения Помощи</div>
+      <div class="dept-card-list" id="dept-list">
+        <!-- Генерируется из JS -->
+      </div>
+
+      <!-- КАРТОЧКА ПОРТОВ -->
+      <div class="ports-summary">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:700; font-size:11px; text-transform:uppercase; color:var(--text-dim);">Статус 30 Портов</span>
+          <button class="btn btn-secondary btn-sm" style="padding:2px 6px;" onclick="refreshStatus()">🔄</button>
+        </div>
+        <div class="ports-grid" id="ports-grid">
+          <!-- Генерируется из JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ПРАВАЯ КОЛОНКА: ДЕТАЛИ ОТДЕЛЕНИЯ И ИНСТРУМЕНТЫ -->
+    <div class="main-view">
+      <!-- КАРТОЧКА ТЕКУЩЕГО ОТДЕЛЕНИЯ -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="cur-dept-title">🏛️ Отделение Реестра и Нотариата COL-A (СОЛА)</div>
+            <div class="card-sub" id="cur-dept-lead">Заведующий: Архитектор Доверенного Реестра</div>
+          </div>
+          <a id="cur-dept-doc-link" href="#" target="_blank" class="btn btn-secondary btn-sm">📖 Документация отделения</a>
+        </div>
+        <p id="cur-dept-desc" style="color:#cbd5e1; margin-bottom:14px; font-size:12px;">
+          Описание отделения...
+        </p>
+
+        <!-- ПАНЕЛЬ ДЕЙСТВИЙ ИММУННОГО ИСЦЕЛЕНИЯ -->
+        <div style="margin-bottom:14px;">
+          <div style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase; margin-bottom:8px;">Иммунные действия самоисцеления</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;" id="cur-dept-actions">
+            <!-- Кнопки действий -->
+          </div>
+        </div>
+
+        <!-- ТЕРМИНАЛ ЛОГОВ САМОИСЦЕЛЕНИЯ -->
+        <div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+            <span style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Журнал иммунного отклика</span>
+            <span id="heal-status-badge" style="font-size:10px; color:var(--emerald); font-weight:700;">● СИСТЕМА В НОРМЕ</span>
+          </div>
+          <div class="terminal-box" id="heal-terminal">Ожидание команд самоисцеления или перехвата инцидентов...</div>
+        </div>
+      </div>
+
+      <!-- ДВУХКОЛОНОЧНЫЙ БЛОК: GITHUB ИНЖЕНЕР + ИИ-АССИСТЕНТ -->
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+        <!-- КАРТОЧКА GITHUB ИНЖЕНЕРА -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🐙 GitHub Инженер & MCP</div>
+            <span class="btn btn-github btn-sm" style="cursor:default;" id="github-repo-pill">COL-O/POTOK</span>
+          </div>
+          <div style="display:flex; gap:6px; margin-bottom:10px;">
+            <input type="text" id="gh-search-input" class="chat-input" placeholder="Поиск по ошибкам и Issues...">
+            <button class="btn btn-secondary btn-sm" onclick="searchGithub()">Найти</button>
+          </div>
+          <div id="gh-results-list" style="max-height:180px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
+            <div style="color:var(--text-muted); font-size:11px; text-align:center; padding:12px;">Введите запрос или выберите ошибку для поиска на GitHub</div>
+          </div>
+        </div>
+
+        <!-- КАРТОЧКА ИИ-АССИСТЕНТА САМОПОМОЩИ -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">💬 ИИ-Ассистент Поддержки</div>
+            <span style="font-size:11px; color:var(--emerald);">● Офлайн База</span>
+          </div>
+          <div class="chat-container">
+            <div class="chat-log" id="chat-log">
+              <div class="chat-msg msg-ai">
+                Здравствуйте! Я дежурный ИИ-инженер самопомощи организма МАТРЁШКА-4.0. Если какой-либо модуль дал сбой или не отвечает порт — напишите мне, и я запущу процедуру восстановления.
+              </div>
+            </div>
+            <div class="chat-input-bar">
+              <input type="text" id="chat-input" class="chat-input" placeholder="Опишите симптом (например: 'не отвечает порт 9067')..." onkeypress="if(event.key==='Enter') sendChatMessage()">
+              <button class="btn btn-emerald" onclick="sendChatMessage()">Отправить</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ЖУРНАЛ НЕДАВНИХ ИНЦИДЕНТОВ -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📋 Журнал Зафиксированных Инцидентов</div>
+          <button class="btn btn-secondary btn-sm" onclick="refreshIncidents()">🔄 Обновить журнал</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:left;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--card-border); color:var(--text-dim);">
+                <th style="padding:6px 8px;">ID</th>
+                <th style="padding:6px 8px;">Время</th>
+                <th style="padding:6px 8px;">Модуль</th>
+                <th style="padding:6px 8px;">Сообщение</th>
+                <th style="padding:6px 8px;">Статус</th>
+                <th style="padding:6px 8px;">Действие</th>
+              </tr>
+            </thead>
+            <tbody id="incidents-tbody">
+              <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Активных сбоев не зафиксировано. Все модули организма синхронизированы.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО СОЗДАНИЯ GITHUB ISSUE -->
+  <div class="modal-overlay" id="issue-modal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="font-size:16px; font-weight:700; color:#fff;">📝 Создание Багрепорта в GitHub Issues (COL-O/POTOK)</div>
+        <button class="btn btn-secondary btn-sm" onclick="closeCreateIssueModal()">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Заголовок Issue</label>
+        <input type="text" id="issue-title" class="form-control">
+      </div>
+      <div class="form-group">
+        <label>Тело тикета (Markdown / Описание / Логи)</label>
+        <textarea id="issue-body" class="form-control" style="height:200px; font-family:monospace;"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Метки (Labels)</label>
+        <input type="text" id="issue-labels" class="form-control" value="bug,самопомощь">
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-secondary" onclick="closeCreateIssueModal()">Отмена</button>
+        <button class="btn btn-rose" onclick="submitGithubIssue()">🚀 Отправить в GitHub Issues</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЛОГИКА JS -->
+  <script>
+    let currentDeptId = "dept_cola";
+    let departments = {};
+    let activeIncident = null;
+
+    // 1. Инициализация
+    window.addEventListener('DOMContentLoaded', async () => {
+      await loadDepartments();
+      await refreshStatus();
+      await refreshIncidents();
+
+      // Проверка URL параметров (auto-intercept redirect)
+      const params = new URLSearchParams(window.location.search);
+      const incId = params.get('incident_id');
+      const mod = params.get('module');
+      const err = params.get('error') || params.get('error_message');
+      const dept = params.get('dept');
+
+      if (incId || (mod && err)) {
+        showIncidentBanner({
+          incident_id: incId || "LIVE-INTERCEPT",
+          module: mod || "система",
+          department: dept || "dept_network",
+          error_message: err || "Сбой сетевого сокета или таймаут",
+          diagnosis: "Обнаружен сбой при выполнении пользовательского сценария. Модуль самопомощи готов исправить проблему."
+        });
+        if (dept && departments[dept]) {
+          switchDepartment(dept);
+        }
+      }
+    });
+
+    // Загрузка отделений
+    async function loadDepartments() {
+      try {
+        const res = await fetch('/api/self-help/departments');
+        const data = await res.json();
+        if (data.departments) {
+          departments = data.departments;
+          renderDepartmentList();
+          switchDepartment(currentDeptId);
+        }
+      } catch (e) {
+        console.warn('loadDepartments err:', e);
+      }
+    }
+
+    function renderDepartmentList() {
+      const container = document.getElementById('dept-list');
+      container.innerHTML = Object.values(departments).map(d => `
+        <div class="dept-item ${d.id === currentDeptId ? 'active' : ''}" onclick="switchDepartment('${d.id}')">
+          <div class="dept-icon">${d.icon}</div>
+          <div class="dept-info">
+            <div class="dept-name">${d.name}</div>
+            <div class="dept-lead">${d.lead}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function switchDepartment(deptId) {
+      currentDeptId = deptId;
+      renderDepartmentList();
+      const d = departments[deptId];
+      if (!d) return;
+
+      document.getElementById('cur-dept-title').innerText = d.icon + ' ' + d.name;
+      document.getElementById('cur-dept-lead').innerText = 'Заведующий: ' + d.lead;
+      document.getElementById('cur-dept-desc').innerText = d.description;
+      document.getElementById('cur-dept-doc-link').href = '/' + (d.doc_file || '');
+
+      // Действия
+      const actContainer = document.getElementById('cur-dept-actions');
+      actContainer.innerHTML = d.actions.map(act => `
+        <button class="btn btn-secondary btn-sm" onclick="runAutoHeal('${act}')">
+          ⚡ ${formatActionName(act)}
+        </button>
+      `).join('');
+    }
+
+    function formatActionName(actionId) {
+      const map = {
+        'restart_cola': 'Перезапустить узел COL-A (:9067)',
+        'flush_cola_mempool': 'Сбросить мемпул транзакций',
+        'check_cola_db': 'Проверить блокчейн COL-A',
+        'test_ibc_channels': 'Тест каналов IBC-Lite',
+        'restart_iota': 'Перезапустить IOTA-SDK (:8081)',
+        'check_iota_store': 'Проверить склад IOTA',
+        'package_budding': 'Собрать пакет отпочковывания',
+        'sync_iota_delta': 'Синхронизировать дельту',
+        'restart_tb_core': 'Перезапустить tb-core (:3300)',
+        'verify_catena_passports': 'Проверить паспорта Catena-X',
+        'check_dxf_service': 'Тест раскроя DXF',
+        'reset_organism_pulse': 'Перезапустить пульс 20 bpm',
+        'clear_cozo_lock': 'Снять блокировки БД CozoDB',
+        'reindex_clickhouse': 'Срез ClickHouse OLAP',
+        'flush_cortex': 'Очистить буферы кортекса',
+        'run_full_health_audit': 'Полный аудит здоровья (30 служб)',
+        'check_all_ports': 'Пинг 30 портов',
+        'restart_hub_server': 'Перезапустить Цеховой Хаб (:8200)',
+        'search_github_issues': 'Поиск в GitHub Issues',
+        'create_github_issue': 'Создать Issue на GitHub',
+        'check_git_status': 'Проверить статус Git'
+      };
+      return map[actionId] || actionId;
+    }
+
+    // Исполнение авто-исцеления
+    async function runAutoHeal(actionId) {
+      const term = document.getElementById('heal-terminal');
+      term.innerText = `[Самоисцеление] Запуск действия '${actionId}'...\nПожалуйста, подождите...`;
+      try {
+        const res = await fetch('/api/self-help/auto-heal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action_id: actionId })
+        });
+        const data = await res.json();
+        term.innerText = data.logs || JSON.stringify(data, null, 2);
+        if (data.success) {
+          document.getElementById('heal-status-badge').innerText = '● ИСЦЕЛЕНИЕ УСПЕШНО ЗАВЕРШЕНО';
+          document.getElementById('heal-status-badge').style.color = 'var(--emerald)';
+        } else {
+          document.getElementById('heal-status-badge').innerText = '○ ТРЕБУЕТСЯ ВНИМАНИЕ';
+          document.getElementById('heal-status-badge').style.color = 'var(--amber)';
+        }
+        refreshStatus();
+      } catch (e) {
+        term.innerText += `\n[Ошибка связи]: ${e}`;
+      }
+    }
+
+    // Обновление здоровья портов
+    async function refreshStatus() {
+      try {
+        const res = await fetch('/api/self-help/status');
+        const data = await res.json();
+        if (data.ports_health) {
+          const grid = document.getElementById('ports-grid');
+          grid.innerHTML = Object.entries(data.ports_health).map(([port, isOk]) => `
+            <div class="port-badge">
+              <span>:${port}</span>
+              <div class="port-dot ${isOk ? 'dot-ok' : 'dot-fail'}" title="${isOk ? 'Активен' : 'Не отвечает'}"></div>
+            </div>
+          `).join('');
+        }
+      } catch (e) { console.warn('refreshStatus err:', e); }
+    }
+
+    // Инциденты
+    async function refreshIncidents() {
+      try {
+        const res = await fetch('/api/self-help/incidents');
+        const data = await res.json();
+        if (data.incidents) {
+          const tbody = document.getElementById('incidents-tbody');
+          if (data.incidents.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Активных сбоев не зафиксировано. Все модули организма синхронизированы.</td></tr>';
+            return;
+          }
+          tbody.innerHTML = data.incidents.map(i => `
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+              <td style="padding:6px 8px; font-family:monospace; color:var(--rose);"><b>${i.incident_id}</b></td>
+              <td style="padding:6px 8px; color:var(--text-dim);">${i.time_str}</td>
+              <td style="padding:6px 8px;"><b>${i.module}</b></td>
+              <td style="padding:6px 8px; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${i.error_message}</td>
+              <td style="padding:6px 8px;"><span style="padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700; background:rgba(244,63,94,0.15); color:var(--rose);">${i.status}</span></td>
+              <td style="padding:6px 8px;">
+                <button class="btn btn-secondary btn-sm" onclick="viewIncident('${i.incident_id}')">Диагноз</button>
+              </td>
+            </tr>
+          `).join('');
+        }
+      } catch (e) { console.warn('refreshIncidents err:', e); }
+    }
+
+    function showIncidentBanner(inc) {
+      activeIncident = inc;
+      document.getElementById('banner-module').innerText = inc.module;
+      document.getElementById('banner-inc-id').innerText = '#' + (inc.incident_id || 'INC');
+      document.getElementById('banner-error-msg').innerText = inc.error_message;
+      document.getElementById('banner-diagnosis').innerText = 'Диагноз ИИ: ' + (inc.diagnosis || 'Анализируется...');
+      document.getElementById('incident-banner').style.display = 'block';
+    }
+
+    function dismissBanner() {
+      document.getElementById('incident-banner').style.display = 'none';
+    }
+
+    function triggerBannerAutoHeal() {
+      if (activeIncident && activeIncident.auto_heal_action) {
+        runAutoHeal(activeIncident.auto_heal_action);
+      } else {
+        runAutoHeal('run_full_health_audit');
+      }
+    }
+
+    // Поиск в GitHub Issues
+    async function searchGithub() {
+      const q = document.getElementById('gh-search-input').value;
+      const resContainer = document.getElementById('gh-results-list');
+      resContainer.innerHTML = '<div style="color:var(--text-muted); font-size:11px; padding:8px;">Поиск по GitHub...</div>';
+      try {
+        const res = await fetch('/api/self-help/github/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: q })
+        });
+        const data = await res.json();
+        if (data.issues && data.issues.length > 0) {
+          resContainer.innerHTML = data.issues.map(iss => `
+            <div style="background:#090e1a; border:1px solid var(--card-border); border-radius:4px; padding:6px 8px;">
+              <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
+                <a href="${iss.url}" target="_blank" style="color:var(--cyan); font-weight:700; text-decoration:none;">#${iss.number} ${iss.title}</a>
+                <span style="font-size:10px; color:var(--text-muted);">${iss.state}</span>
+              </div>
+              <div style="font-size:10px; color:var(--text-dim);">${iss.labels || 'без меток'}</div>
+            </div>
+          `).join('');
+        } else {
+          resContainer.innerHTML = '<div style="color:var(--text-muted); font-size:11px; padding:8px;">Похожих открытых проблем не найдено. Можно оформить новый багрепорт.</div>';
+        }
+      } catch (e) {
+        resContainer.innerHTML = `<div style="color:var(--rose); font-size:11px; padding:8px;">Ошибка поиска: ${e}</div>`;
+      }
+    }
+
+    function searchGithubForActiveIncident() {
+      if (activeIncident) {
+        document.getElementById('gh-search-input').value = activeIncident.module + ' ' + (activeIncident.error_message || '').slice(0, 30);
+        searchGithub();
+      }
+    }
+
+    // Создание GitHub Issue
+    async function openCreateIssueModal() {
+      document.getElementById('issue-modal').style.display = 'flex';
+      try {
+        const res = await fetch('/api/self-help/github/draft', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(activeIncident || { module: 'general', error_message: 'Сбой' })
+        });
+        const data = await res.json();
+        if (data.draft) {
+          document.getElementById('issue-title').value = data.draft.title;
+          document.getElementById('issue-body').value = data.draft.body;
+        }
+      } catch (e) { console.warn(e); }
+    }
+
+    function closeCreateIssueModal() {
+      document.getElementById('issue-modal').style.display = 'none';
+    }
+
+    async function submitGithubIssue() {
+      const title = document.getElementById('issue-title').value;
+      const body = document.getElementById('issue-body').value;
+      const labels = document.getElementById('issue-labels').value;
+
+      try {
+        const res = await fetch('/api/self-help/github/create-issue', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, body, labels })
+        });
+        const data = await res.json();
+        if (data.status === 'OK') {
+          alert('🎉 Issue успешно создан на GitHub:\n' + data.url);
+          closeCreateIssueModal();
+          searchGithub();
+        } else {
+          alert('Ошибка создания Issue: ' + (data.error || 'неизвестно'));
+        }
+      } catch (e) {
+        alert('Сбой сети: ' + e);
+      }
+    }
+
+    // Чат ИИ-Ассистента
+    async function sendChatMessage() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+
+      const log = document.getElementById('chat-log');
+      log.innerHTML += `<div class="chat-msg msg-user">${text}</div>`;
+      log.scrollTop = log.scrollHeight;
+
+      try {
+        const res = await fetch('/api/self-help/assistant/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        const data = await res.json();
+        let aiHtml = `<div class="chat-msg msg-ai"><b>${data.answer}</b><br>`;
+        if (data.recommendations) {
+          aiHtml += '<ul style="margin-left:16px; margin-top:4px;">' + data.recommendations.map(r => `<li>${r}</li>`).join('') + '</ul>';
+        }
+        if (data.recommended_action) {
+          aiHtml += `<div style="margin-top:8px;"><button class="btn btn-emerald btn-sm" onclick="runAutoHeal('${data.recommended_action}')">⚡ Выполнить: ${formatActionName(data.recommended_action)}</button></div>`;
+        }
+        aiHtml += '</div>';
+        log.innerHTML += aiHtml;
+        log.scrollTop = log.scrollHeight;
+      } catch (e) {
+        log.innerHTML += `<div class="chat-msg msg-ai" style="color:var(--rose);">Ошибка связи с ассистентом: ${e}</div>`;
+      }
+    }
+  </script>
+</body>
+</html>

@@ -29,9 +29,11 @@ from organism.cortex import get_cortex
 from organism.nano_guilds import nano_swarm
 from organism.action_cortex import get_action_coordinator
 from organism.autonomous_lifelong_pulse import autonomous_pulse
+from organism.self_healing import self_healing_bp
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
+app.register_blueprint(self_healing_bp)
 
 # Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
 autonomous_pulse.start()

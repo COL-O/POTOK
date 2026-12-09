@@ -112,6 +112,7 @@ check_http "http://127.0.0.1:${M4_PORT_COLA_REST:-$M4_PORT_ERACHAIN_REST}/api/v1
 check_http "http://127.0.0.1:${M4_PORT_COLA_REST:-$M4_PORT_ERACHAIN_REST}/api/v1/cola/federation/status" "COL-A IBC-Lite Федерация Общин и Клиринг"
 check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/drakon4d/ternary/metrics" "Троичные метрики 4D ДРАКОН"
 check_http "http://127.0.0.1:$M4_PORT_ORGANISM/drakon4d/editor.html" "4D ДРАКОН Редактор Смыслов"
+check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/self-help/status" "Штаб Самопомощи и Иммунного Исцеления (:8003)"
 check_http "http://127.0.0.1:$M4_PORT_OBSERVE/healthz" "OpenObserve healthz"
 check_http "http://127.0.0.1:$M4_PORT_HUB/" "Хаб — единое окно"
 check_http "http://127.0.0.1:$M4_PORT_HUB/hub.html" "Хаб — мир 4D"

@@ -69,6 +69,7 @@
       <div class="status-pill"><div class="dot" id="dot-tb"></div> tb-core :3300</div>
       <div class="status-pill"><div class="dot" id="dot-hub"></div> хаб :8200</div>
       <div class="status-pill"><div class="dot warn" id="dot-lets"></div> LETS: <span id="lets-status">проверка...</span></div>
+      <a href="http://127.0.0.1:8003/self-help/" target="_blank" class="status-pill" style="text-decoration:none; color:#f43f5e; font-weight:700;"><div class="dot" style="background:#f43f5e; box-shadow:0 0 8px #f43f5e;"></div> 🚑 САМОПОМОЩЬ</a>
     </div>
   </header>
 
@@ -84,6 +85,7 @@
     <button class="tab-btn" onclick="switchTab('odk')">ПОЛЕВОЙ СБОР (ODK)</button>
     <button class="tab-btn" onclick="switchTab('sync')">ФЕДЕРАЦИЯ & USB</button>
     <button class="tab-btn" onclick="switchTab('drakon')">🐉 4D ДРАКОН-СХЕМА</button>
+    <button class="tab-btn" onclick="switchTab('selfhelp')" style="color:#f43f5e; font-weight:700;">🚑 САМОПОМОЩЬ И ИСЦЕЛЕНИЕ</button>
   </nav>
 
   <main>
@@ -337,6 +339,24 @@
         </div>
       </div>
     </div>
+
+    <!-- TAB 8: SELF-HELP & AUTO-HEALING -->
+    <div id="tab-selfhelp" class="tab-content">
+      <div class="card" style="padding:0; overflow:hidden; border-color:#f43f5e;">
+        <div style="padding:12px 16px; background:#070d1e; border-bottom:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <b style="color:#f43f5e; font-size:1.05rem;">🚑 ШТАБ САМОПОМОЩИ И ИММУННОГО ИСЦЕЛЕНИЯ ОРГАНИЗМА</b>
+            <span style="font-size:0.8rem; color:#94a3b8; margin-left:10px;">Автоматический разбор ошибок • Диагностика 30 портов • Рецепты починки • GitHub Issues</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <a class="btn" style="background:#f43f5e; color:#fff;" href="http://127.0.0.1:8003/self-help/" target="_blank">Открыть в отдельном окне &nearr;</a>
+          </div>
+        </div>
+        <div style="height: 750px;">
+          <iframe src="http://127.0.0.1:8003/self-help/" style="width: 100%; height: 100%; border: none;"></iframe>
+        </div>
+      </div>
+    </div>
   </main>
 
   <script>
@@ -545,5 +565,7 @@
     loadDeficit();
     loadCoop();
   </script>
+  <!-- ГЛОБАЛЬНЫЙ ПЕРЕХВАТЧИК ОШИБОК И САМОПОМОЩЬ (:8003) -->
+  <script src="http://127.0.0.1:8003/self_help_interceptor.js"></script>
 </body>
 </html>

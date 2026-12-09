@@ -699,6 +699,11 @@
         <span class="icon">⚙️</span>
         <span>Настройки Ноды и Ключи</span>
       </div>
+      <div class="nav-item" onclick="window.open('http://127.0.0.1:8003/self-help/?dept=dept_cola', '_blank')">
+        <span class="icon">🚑</span>
+        <span>Штаб Самопомощи</span>
+        <span class="badge badge-rose">Auto-Heal</span>
+      </div>
     </div>
 
     <div class="sidebar-footer">
@@ -745,6 +750,7 @@
         <span class="badge-pill badge-emerald">● 20 bpm Синхронизирован</span>
         <button class="btn btn-secondary btn-sm" onclick="refreshAllData()">🔄 Обновить</button>
         <button class="btn btn-emerald btn-sm" onclick="switchNav('notary')">+ Заверить чертёж</button>
+        <a href="http://127.0.0.1:8003/self-help/?dept=dept_cola" target="_blank" class="btn btn-rose btn-sm" style="text-decoration:none;">🚑 Самопомощь</a>
       </div>
     </header>
 
@@ -2799,5 +2805,7 @@
       updateIbcPayloadTemplate();
     });
   </script>
+  <!-- ГЛОБАЛЬНЫЙ ПЕРЕХВАТЧИК ОШИБОК И САМОПОМОЩЬ (:8003) -->
+  <script src="http://127.0.0.1:8003/self_help_interceptor.js"></script>
 </body>
 </html>
