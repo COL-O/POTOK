@@ -5,6 +5,7 @@
 | Файл | Размер | Описание | Прямая ссылка GitHub |
 |---|---|---|---|
 | **`obsidian_shvedova_upk_vault.zip`** | ~55 КБ | Полная база-книга для Obsidian: 4 тома словаря Шведовой (300 000 понятий), 12 классов картины мира, 4-слойный лексикон УПК Жинкина со встроенными 3D SVG значками и двухполосной транскрипцией текста | [⬇️ Прямое скачивание](https://github.com/COL-O/POTOK/raw/main/docs/downloads/obsidian_shvedova_upk_vault.zip) |
+| **`lifetrac_assembly_drakon.svg`** | ~7 КБ | Графический векторный чертёж схемы Д-РА-КОН сборки и испытаний трактора LifeTrac V1 со значками УПК и шампуром | [⬇️ Просмотр / Скачивание](https://github.com/COL-O/POTOK/raw/main/docs/downloads/lifetrac_assembly_drakon.svg) |
 
 ---
 *Подробная инструкция по импорту в Obsidian:* [`docs/library/АВТОНОМНАЯ-БАЗА-КНИГА-OBSIDIAN-СЛОВАРЬ-ШВЕДОВОЙ-И-УПК.md`](../library/АВТОНОМНАЯ-БАЗА-КНИГА-OBSIDIAN-СЛОВАРЬ-ШВЕДОВОЙ-И-УПК.md)

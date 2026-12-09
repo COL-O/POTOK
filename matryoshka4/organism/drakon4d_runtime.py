@@ -1370,6 +1370,41 @@ def post_cozo_shvedova_transcribe():
     return jsonify(res)
 
 
+# =========================================================================
+# СХЕМНЫЙ ДИАЛОГ Д-РА-КОН (МЕТОД ОБЩЕНИЯ ЧЕРЕЗ АЛГОРИТМИЧЕСКИЕ СХЕМЫ)
+# =========================================================================
+
+@drakon4d_bp.route("/api/cozo/shvedova/drakon-dialogue", methods=["POST"])
+def post_cozo_shvedova_drakon_dialogue():
+    """Схемный диалог: генерация полноценной схемы Д-РА-КОН со значками УПК"""
+    from organism.drakon_schema_dialogue import drakon_schema_dialogue
+    data = request.get_json(silent=True) or {}
+    prompt = data.get("prompt", "Сборка трактора LifeTrac")
+    speaker = data.get("speaker", "Мастер")
+    res = drakon_schema_dialogue.process_dialogue_request(prompt, speaker)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/cozo/shvedova/drakon-scheme/<path:scheme_id>.svg", methods=["GET"])
+def get_cozo_shvedova_drakon_svg(scheme_id):
+    """Генерация графического векторного SVG-чертежа схемы Д-РА-КОН"""
+    from flask import Response
+    from organism.drakon_schema_dialogue import drakon_schema_dialogue
+    svg = drakon_schema_dialogue.render_drakon_svg(scheme_id)
+    return Response(svg, mimetype="image/svg+xml")
+
+
+@drakon4d_bp.route("/api/cozo/shvedova/drakon-schemes", methods=["GET"])
+def get_cozo_shvedova_drakon_schemes_list():
+    """Реестр канонических схем Д-РА-КОН, доступных для диалога и исполнения"""
+    from organism.drakon_schema_dialogue import drakon_schema_dialogue
+    return jsonify({
+        "status": "OK",
+        "schemes": list(drakon_schema_dialogue.schemes_registry.values())
+    })
+
+
+
 
 
 
