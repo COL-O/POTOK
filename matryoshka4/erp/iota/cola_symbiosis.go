@@ -186,3 +186,71 @@ func (cs *ColaSymbiosis) TokenizeProductInCola(sku string) (*Product, error) {
 	}
 	return p, err
 }
+
+// ForwardDistributedOrderToFederation отправляет межобщинный наряд в содружественный фаблаб через COL-A IBC Gateway
+func (cs *ColaSymbiosis) ForwardDistributedOrderToFederation(channelID string, woID string) error {
+	cs.Store.mu.RLock()
+	wo, exists := cs.Store.WorkOrders[woID]
+	cs.Store.mu.RUnlock()
+
+	if !exists {
+		return fmt.Errorf("наряд %s не найден", woID)
+	}
+
+	var sku string
+	var qty float64 = 1.0
+	if len(wo.BOMItems) > 0 {
+		sku = wo.BOMItems[0].SKU
+		qty = wo.BOMItems[0].RequiredQty
+	} else {
+		sku = "SKU-" + wo.ID
+	}
+
+	payload := map[string]interface{}{
+		"channel_id":  channelID,
+		"packet_type": "DISTRIBUTED_ORDER",
+		"payload": map[string]interface{}{
+			"work_order_id":  wo.ID,
+			"component_sku":  sku,
+			"component_name": wo.Title,
+			"quantity":       qty,
+			"hours_promised": wo.RequiredHours,
+			"target_machine": wo.TargetMachine,
+			"license":        "CERN-OHL-S-v2",
+		},
+	}
+
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+
+	resp, err := cs.HTTPClient.Post(cs.ColaURL+"/api/v1/cola/federation/ibc/send", "application/json", bytes.NewBuffer(data))
+	if err != nil {
+		return fmt.Errorf("сбой связи со шлюзом COL-A IBC: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("шлюз COL-A IBC отклонил передачу: HTTP %d", resp.StatusCode)
+	}
+
+	log.Printf("[IOTA-COL-A Симбиоз] Распределённый наряд %s передан в федеративный канал %s", woID, channelID)
+	return nil
+}
+
+// GetFederationStatus опрашивает сводку межобщинной состыковки из COL-A
+func (cs *ColaSymbiosis) GetFederationStatus() (map[string]interface{}, error) {
+	resp, err := cs.HTTPClient.Get(cs.ColaURL + "/api/v1/cola/federation/status")
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	var result map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+

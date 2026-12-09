@@ -15,12 +15,19 @@ import (
 
 // ColaAPI — HTTP шлюз независимого доверенного реестра
 type ColaAPI struct {
-	node *ColaNode
+	node       *ColaNode
+	federation *FederationEngine
 }
 
 // NewColaAPI инициализирует маршруты
-func NewColaAPI(node *ColaNode) *ColaAPI {
-	return &ColaAPI{node: node}
+func NewColaAPI(node *ColaNode, federation ...*FederationEngine) *ColaAPI {
+	var fe *FederationEngine
+	if len(federation) > 0 && federation[0] != nil {
+		fe = federation[0]
+	} else {
+		fe = NewFederationEngine(FederationConfig{CommunityID: "comm-varanasi-potok"}, node.KeyPair, node.Ledger)
+	}
+	return &ColaAPI{node: node, federation: fe}
 }
 
 // RegisterRoutes монтирует эндпоинты на http.ServeMux
@@ -64,17 +71,25 @@ func (api *ColaAPI) RegisterRoutes(mux *http.ServeMux) {
 	reg("p2p/tx", api.handleP2PTx)
 	reg("p2p/block", api.handleP2PBlock)
 
-	// 8. Голосовое управление и озвучка (Vosk STT, Silero TTS)
+	// 8. Межобщинная состыковка и IBC-Lite Федерация
+	reg("federation/status", api.handleFederationStatus)
+	reg("federation/channels", api.handleFederationChannels)
+	reg("federation/communities", api.handleFederationCommunities)
+	reg("federation/ibc/send", api.handleFederationIBCSend)
+	reg("federation/ibc/receive", api.handleFederationIBCReceive)
+	reg("federation/clearing/netting", api.handleFederationNetting)
+
+	// 9. Голосовое управление и озвучка (Vosk STT, Silero TTS)
 	reg("voice/command", api.handleVoiceCommand)
 	reg("voice/tts", api.handleVoiceTTS)
 	reg("voice/stt", api.handleVoiceSTT)
 
-	// 9. Мемпул, настройки ноды и экосистема МАТРЁШКА
+	// 10. Мемпул, настройки ноды и экосистема МАТРЁШКА
 	reg("mempool", api.handleMempool)
 	reg("settings", api.handleSettings)
 	reg("ecosystem/status", api.handleEcosystemStatus)
 
-	// 10. Веб-интерфейс реестра в стиле светлой темы OpenObserve
+	// 11. Веб-интерфейс реестра в стиле светлой темы OpenObserve
 	mux.HandleFunc("/", api.handleWebDashboard)
 }
 
@@ -582,6 +597,10 @@ func (api *ColaAPI) handleVoiceCommand(w http.ResponseWriter, r *http.Request) {
 		action = "NAVIGATE"
 		target = "ecosystem"
 		spoken = "Открыт мост экосистемы МАТРЁШКА: 4D ДРАКОН, Catena-X, InvenTree, CozoDB и ClickHouse."
+	} else if strings.Contains(cmd, "федерац") || strings.Contains(cmd, "общин") || strings.Contains(cmd, "ibc") || strings.Contains(cmd, "клиринг") || strings.Contains(cmd, "сардекс") {
+		action = "NAVIGATE"
+		target = "federation"
+		spoken = "Открыт шлюз межобщинной состыковки и взаимного кредита IBC-Lite. Задействован протокол кольцевого клиринга Sardex и WIR."
 	} else if strings.Contains(cmd, "обнов") || strings.Contains(cmd, "синк") || strings.Contains(cmd, "синхрониз") {
 		action = "REFRESH"
 		target = "all"
@@ -760,4 +779,127 @@ func (api *ColaAPI) handleWebDashboard(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(html))
+}
+
+// ----------------------------------------------------------------------------
+// Межобщинная Состыковка и IBC-Lite Федерация
+// ----------------------------------------------------------------------------
+
+func (api *ColaAPI) handleFederationStatus(w http.ResponseWriter, r *http.Request) {
+	if api.federation == nil {
+		api.sendJSON(w, http.StatusOK, map[string]string{"status": "DISABLED"})
+		return
+	}
+	api.sendJSON(w, http.StatusOK, api.federation.GetFederationSummary())
+}
+
+func (api *ColaAPI) handleFederationChannels(w http.ResponseWriter, r *http.Request) {
+	if api.federation == nil {
+		api.sendJSON(w, http.StatusNotFound, map[string]string{"error": "federation not initialized"})
+		return
+	}
+	if r.Method == http.MethodPost {
+		var ch TrustCreditLine
+		if err := json.NewDecoder(r.Body).Decode(&ch); err != nil {
+			api.sendJSON(w, http.StatusBadRequest, map[string]string{"error": "неверный JSON"})
+			return
+		}
+		api.federation.mu.Lock()
+		if ch.ChannelID == "" {
+			ch.ChannelID = fmt.Sprintf("channel-%d", time.Now().Unix()%10000)
+		}
+		ch.Status = ChannelActive
+		ch.CreatedAt = time.Now().Unix()
+		api.federation.Channels[ch.ChannelID] = &ch
+		api.federation.mu.Unlock()
+		api.sendJSON(w, http.StatusCreated, ch)
+		return
+	}
+	api.federation.mu.RLock()
+	channels := make([]*TrustCreditLine, 0, len(api.federation.Channels))
+	for _, c := range api.federation.Channels {
+		channels = append(channels, c)
+	}
+	api.federation.mu.RUnlock()
+	api.sendJSON(w, http.StatusOK, map[string]interface{}{"status": "OK", "count": len(channels), "channels": channels})
+}
+
+func (api *ColaAPI) handleFederationCommunities(w http.ResponseWriter, r *http.Request) {
+	if api.federation == nil {
+		api.sendJSON(w, http.StatusNotFound, map[string]string{"error": "federation not initialized"})
+		return
+	}
+	if r.Method == http.MethodPost {
+		var comm CommunityPassport
+		if err := json.NewDecoder(r.Body).Decode(&comm); err != nil {
+			api.sendJSON(w, http.StatusBadRequest, map[string]string{"error": "неверный JSON"})
+			return
+		}
+		api.federation.mu.Lock()
+		comm.JoinedAt = time.Now().Unix()
+		api.federation.Communities[comm.CommunityID] = &comm
+		api.federation.mu.Unlock()
+		api.sendJSON(w, http.StatusCreated, comm)
+		return
+	}
+	api.federation.mu.RLock()
+	comms := make([]*CommunityPassport, 0, len(api.federation.Communities))
+	for _, c := range api.federation.Communities {
+		comms = append(comms, c)
+	}
+	api.federation.mu.RUnlock()
+	api.sendJSON(w, http.StatusOK, map[string]interface{}{"status": "OK", "count": len(comms), "communities": comms})
+}
+
+func (api *ColaAPI) handleFederationIBCSend(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		api.sendJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "POST only"})
+		return
+	}
+	var req struct {
+		ChannelID string        `json:"channel_id"`
+		Type      IBCPacketType `json:"type"`
+		Payload   interface{}   `json:"payload"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.ChannelID == "" {
+		api.sendJSON(w, http.StatusBadRequest, map[string]string{"error": "неверный запрос"})
+		return
+	}
+	packet, err := api.federation.SendPacket(req.ChannelID, req.Type, req.Payload)
+	if err != nil {
+		api.sendJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	api.sendJSON(w, http.StatusOK, map[string]interface{}{"status": "OK", "packet": packet})
+}
+
+func (api *ColaAPI) handleFederationIBCReceive(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		api.sendJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "POST only"})
+		return
+	}
+	var packet IBCPacket
+	if err := json.NewDecoder(r.Body).Decode(&packet); err != nil {
+		api.sendJSON(w, http.StatusBadRequest, map[string]string{"error": "неверный JSON пакета"})
+		return
+	}
+	ack, err := api.federation.ReceivePacket(&packet)
+	if err != nil {
+		api.sendJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	api.sendJSON(w, http.StatusOK, map[string]interface{}{"status": "OK", "ack": ack})
+}
+
+func (api *ColaAPI) handleFederationNetting(w http.ResponseWriter, r *http.Request) {
+	offset, err := api.federation.MultilateralNetting()
+	if err != nil {
+		api.sendJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	api.sendJSON(w, http.StatusOK, map[string]interface{}{
+		"status":       "OK",
+		"offset_hours": offset,
+		"message":      fmt.Sprintf("Кольцевой клиринг Sardex/WIR успешно выполнен: погашено %.2f часов обязательств без денег", offset),
+	})
 }

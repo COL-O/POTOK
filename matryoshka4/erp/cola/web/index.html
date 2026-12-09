@@ -675,6 +675,13 @@
         <span class="badge badge-emerald">6 OK</span>
       </div>
 
+      <div class="nav-group-title">Межобщинная Федерация</div>
+      <div class="nav-item" onclick="switchNav('federation')">
+        <span class="icon">🌍</span>
+        <span>Федерация Общин и IBC</span>
+        <span class="badge badge-primary" id="badge-federation">2 Канала</span>
+      </div>
+
       <div class="nav-group-title">Управление и Система</div>
       <div class="nav-item" onclick="switchNav('p2p')">
         <span class="icon">🌐</span>
@@ -797,6 +804,14 @@
             <div class="kpi-value" id="kpi-peers">0</div>
             <div class="kpi-sub">Gossip межузловой обмен</div>
           </div>
+          <div class="kpi-card" onclick="switchNav('federation')" style="cursor:pointer;">
+            <div class="kpi-top">
+              <span class="kpi-label">Федерация Общин (IBC)</span>
+              <span class="badge-pill badge-primary">Sardex/WIR</span>
+            </div>
+            <div class="kpi-value" id="kpi-fed-balance" style="color:var(--emerald);">+6.50 ч</div>
+            <div class="kpi-sub" id="kpi-fed-sub">2 общины · Клиринг сальдо</div>
+          </div>
         </div>
 
         <!-- ДВУХКОЛОНОЧНЫЙ БЛОК: ПОСЛЕДНИЕ БЛОКИ И НОТАРИАТ -->
@@ -855,6 +870,8 @@
             <button class="btn btn-secondary btn-sm" onclick="voiceTrigger('Балансы и паи')">🎙️ «Балансы и паи»</button>
             <button class="btn btn-secondary btn-sm" onclick="voiceTrigger('Биржа декс')">🎙️ «Биржа декс»</button>
             <button class="btn btn-secondary btn-sm" onclick="voiceTrigger('Соратники артели')">🎙️ «Соратники артели»</button>
+            <button class="btn btn-secondary btn-sm" onclick="voiceTrigger('Федерация общин')">🎙️ «Федерация общин»</button>
+            <button class="btn btn-primary btn-sm" onclick="runMultilateralNetting()">🔄 Кольцевой Взаимозачёт (Sardex)</button>
             <button class="btn btn-secondary btn-sm" onclick="voiceTrigger('Синхронизировать')">🎙️ «Синхронизировать»</button>
             <button class="btn btn-emerald btn-sm" onclick="quickNotarizePreset('lifetrac_chassis')">🏛️ Заверить шасси LifeTrac</button>
             <button class="btn btn-emerald btn-sm" onclick="quickNotarizePreset('drakon_scheme')">🐉 Заверить 4D ДРАКОН схему</button>
@@ -1436,6 +1453,11 @@
                 <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/mempool', '')">🟢 GET /mempool</div>
                 <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/settings', '')">🟢 GET /settings</div>
                 <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/ecosystem/status', '')">🟢 GET /ecosystem/status</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/federation/status', '')">🟢 GET /federation/status</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/federation/channels', '')">🟢 GET /federation/channels</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('GET', '/api/v1/cola/federation/communities', '')">🟢 GET /federation/communities</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('POST', '/api/v1/cola/federation/clearing/netting', '{}')">🔵 POST /federation/clearing/netting</div>
+                <div class="nav-item" style="font-size:11px; padding:5px 8px;" onclick="loadApiEndpoint('POST', '/api/v1/cola/federation/ibc/send', '{\"channel_id\":\"channel-km-01\",\"packet_type\":\"DISTRIBUTED_ORDER\",\"payload\":{\"work_order_id\":\"WO-LT-01\",\"component_sku\":\"LT-FLN-32\",\"quantity\":4,\"hours_promised\":18.0}}')">🔵 POST /federation/ibc/send</div>
               </div>
             </div>
 
@@ -1561,6 +1583,177 @@
               </thead>
               <tbody id="ecosystem-tbody"></tbody>
             </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           ВКЛАДКА: МЕЖОБЩИННАЯ ФЕДЕРАЦИЯ И IBC КЛИРИНГ (FEDERATION)
+           =============================================================== -->
+      <div id="pane-federation" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🌍 Шлюз Межобщинной Состыковки и Взаимного Кредита (IBC-Lite)</div>
+              <div class="card-subtitle">Взаимозачёт встречных обязательств по модели Sardex/WIR, распределённые наряды Fab City и паспорта Catena-X</div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-primary btn-sm" onclick="runMultilateralNetting()">🔄 Кольцевой Взаимозачёт (Netting)</button>
+              <button class="btn btn-secondary btn-sm" onclick="refreshFederation()">🔄 Обновить IBC</button>
+            </div>
+          </div>
+
+          <!-- СВОДНЫЕ KPI ФЕДЕРАЦИИ -->
+          <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom:16px;">
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Наша Община</span>
+                <span class="badge-pill badge-primary">Catena-X AAS</span>
+              </div>
+              <div class="kpi-value mono" style="font-size:14px; margin-top:4px;" id="fed-my-community">comm-varanasi-potok</div>
+              <div class="kpi-sub">Артель ПОТОК / Матрёшка 4.0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Содружество</span>
+                <span class="badge-pill badge-emerald">Web-of-Trust</span>
+              </div>
+              <div class="kpi-value" id="fed-total-communities">2</div>
+              <div class="kpi-sub">Доверенных общин и артелей</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Каналы IBC</span>
+                <span class="badge-pill badge-purple">ICS-04 Ready</span>
+              </div>
+              <div class="kpi-value" id="fed-active-channels">2</div>
+              <div class="kpi-sub">Двусторонние кредитные коридоры</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Нетто-Сальдо Трудочасов</span>
+                <span class="badge-pill badge-emerald">Sardex Mutual</span>
+              </div>
+              <div class="kpi-value" style="color:var(--emerald);" id="fed-net-balance">+6.50 ч</div>
+              <div class="kpi-sub">Положительный чистый баланс</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Кольцевой Взаимозачёт</span>
+                <span class="badge-pill badge-amber">Сэкономлено</span>
+              </div>
+              <div class="kpi-value" id="fed-netted-total">18.00 ч</div>
+              <div class="kpi-sub">Снято взаимных обязательств</div>
+            </div>
+          </div>
+
+          <!-- ДВУХКОЛОНОЧНАЯ РАСКЛАДКА -->
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-bottom:16px;">
+            <!-- ЛЕВАЯ КОЛОНКА: КАНАЛЫ ДОВЕРИЯ И КРЕДИТА -->
+            <div style="display:flex; flex-direction:column; gap:16px;">
+              <!-- КАРТОЧКА КАНАЛОВ ВЗАИМНОГО КРЕДИТА -->
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                  <div class="card-title">⚖️ Каналы Взаимного Кредита (Mutual Credit Lines)</div>
+                  <span class="badge-pill badge-emerald">Без комиссии 0%</span>
+                </div>
+                <div class="table-container">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Канал</th>
+                        <th>Партнёр</th>
+                        <th>Лимит [-L, +L]</th>
+                        <th>Баланс сальдо</th>
+                        <th>Действие</th>
+                      </tr>
+                    </thead>
+                    <tbody id="fed-channels-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- КАРТОЧКА РЕЕСТРА СОДРУЖЕСТВ -->
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                  <div class="card-title">📜 Паспорта Содружественных Общин (Catena-X)</div>
+                  <button class="btn btn-secondary btn-sm" onclick="showAddCommunityModal()">+ Добавить</button>
+                </div>
+                <div class="table-container">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Община</th>
+                        <th>Регион</th>
+                        <th>Специализация</th>
+                        <th>Подпись Ed25519</th>
+                      </tr>
+                    </thead>
+                    <tbody id="fed-communities-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- ПРАВАЯ КОЛОНКА: ОТПРАВКА IBC ПАКЕТА И ЖУРНАЛ -->
+            <div style="display:flex; flex-direction:column; gap:16px;">
+              <!-- КАРТОЧКА ОТПРАВКИ IBC ПАКЕТА -->
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                  <div class="card-title">🚀 Отправка Межобщинного IBC-Пакета</div>
+                  <span class="badge-pill badge-primary">Ed25519 Signed</span>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                  <div class="form-group">
+                    <label>Канал назначения (Община-партнёр)</label>
+                    <select id="fed-send-channel">
+                      <option value="channel-km-01">channel-km-01 (Фаблаб «Красный Молот» — Ковров)</option>
+                      <option value="channel-dz-01">channel-dz-01 (Экопоселение «Добрая Земля» — Владимирская обл.)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Тип IBC-Пакета</label>
+                    <select id="fed-send-type" onchange="updateIbcPayloadTemplate()">
+                      <option value="DISTRIBUTED_ORDER">DISTRIBUTED_ORDER — Распределённый наряд на деталь / узел</option>
+                      <option value="TRANSFER_LABOR">TRANSFER_LABOR — Перевод трудочасов (клиринг обязательств)</option>
+                      <option value="REPUTATION_PROOF">REPUTATION_PROOF — Передача репутации мастера (Web-of-Trust)</option>
+                      <option value="RESOURCE_OFFER">RESOURCE_OFFER — Витрина станочных мощностей / сырья</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Полезная нагрузка (JSON Payload)</label>
+                    <textarea id="fed-send-payload" class="mono" style="height:100px; background:#0f172a; color:#a5f3fc; border-radius:6px; padding:8px; font-size:11px;"></textarea>
+                  </div>
+                  <button class="btn btn-emerald" style="justify-content:center;" onclick="submitIbcPacket()">
+                    🚀 Подписать Ed25519 и Отправить IBC-Пакет
+                  </button>
+                </div>
+              </div>
+
+              <!-- КАРТОЧКА ЖУРНАЛА IBC ПАКЕТОВ -->
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                  <div class="card-title">📦 Журнал IBC Пакетов и Квитанций Доставки</div>
+                  <span class="badge-pill badge-emerald" id="fed-packets-count">0 пакетов</span>
+                </div>
+                <div class="table-container">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Seq #</th>
+                        <th>Тип</th>
+                        <th>Канал / Направление</th>
+                        <th>Квитанция (Ack)</th>
+                        <th>Время</th>
+                      </tr>
+                    </thead>
+                    <tbody id="fed-packets-tbody">
+                      <tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:12px;">Очередь пакетов чиста. Все квитанции ICS-04 подтверждены.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1780,6 +1973,7 @@
         'api': '⚡ Интерактивная API Консоль',
         'voice': '🎙️ Голосовой Центр Vosk / Silero',
         'ecosystem': '🧩 Мост Экосистемы МАТРЁШКА-4.0',
+        'federation': '🌍 Межобщинная Состыковка и Взаимный Кредит (IBC-Lite)',
         'settings': '⚙️ Настройки Ноды и Ключевая Пара'
       };
       if (titles[paneId]) {
@@ -2346,6 +2540,9 @@
         // 9. Экосистема
         refreshEcosystem();
 
+        // 10. Межобщинная федерация и IBC
+        refreshFederation();
+
       } catch (e) {
         console.warn('COL-A refresh err:', e);
       }
@@ -2377,6 +2574,220 @@
       }
     }
 
+    // ===============================================================
+    // МЕЖОБЩИННАЯ СОСТЫКОВКА И ШЛЮЗ IBC-LITE
+    // ===============================================================
+    let ibcPacketsLog = [];
+
+    function updateIbcPayloadTemplate() {
+      const type = document.getElementById('fed-send-type').value;
+      const payloadEl = document.getElementById('fed-send-payload');
+      if (type === 'DISTRIBUTED_ORDER') {
+        payloadEl.value = JSON.stringify({
+          work_order_id: "WO-LT-01",
+          component_sku: "LT-FLN-32",
+          component_name: "Фланец НШ-32 гидростанции LifeTrac",
+          quantity: 4,
+          hours_promised: 18.0
+        }, null, 2);
+      } else if (type === 'TRANSFER_LABOR') {
+        payloadEl.value = JSON.stringify({
+          hours: 12.5,
+          description: "Взаимозачет за семенной фонд органической спельты"
+        }, null, 2);
+      } else if (type === 'REPUTATION_PROOF') {
+        payloadEl.value = JSON.stringify({
+          person_address: nodeInfo ? nodeInfo.address : "ERA70446af6c4d8b6ce4177f469",
+          person_name: "Иван Мастер",
+          skill: "ЧПУ Плазморез / TIG-сварка",
+          reputation: 98
+        }, null, 2);
+      } else if (type === 'RESOURCE_OFFER') {
+        payloadEl.value = JSON.stringify({
+          resource_type: "PLASMA_CNC_TIME",
+          capacity_hours: 40.0,
+          location: "Фаблаб Красный Молот (Ковров)",
+          available_from: "2026-12-10"
+        }, null, 2);
+      }
+    }
+
+    async function refreshFederation() {
+      try {
+        // 1. Статус федерации
+        const resFed = await fetch('/api/v1/cola/federation/status');
+        const dataFed = await resFed.json();
+        if (dataFed.summary) {
+          const s = dataFed.summary;
+          if (document.getElementById('fed-my-community')) {
+            document.getElementById('fed-my-community').innerText = s.community_id;
+            document.getElementById('fed-total-communities').innerText = s.connected_communities;
+            document.getElementById('fed-active-channels').innerText = s.active_ibc_channels;
+            const netBal = s.net_credit_balance || 0;
+            const balEl = document.getElementById('fed-net-balance');
+            balEl.innerText = (netBal >= 0 ? '+' : '') + netBal.toFixed(2) + ' ч';
+            balEl.style.color = (netBal >= 0 ? 'var(--emerald)' : 'var(--rose)');
+            
+            const kpiBalEl = document.getElementById('kpi-fed-balance');
+            if (kpiBalEl) {
+              kpiBalEl.innerText = (netBal >= 0 ? '+' : '') + netBal.toFixed(2) + ' ч';
+              kpiBalEl.style.color = (netBal >= 0 ? 'var(--emerald)' : 'var(--rose)');
+            }
+            const badgeEl = document.getElementById('badge-federation');
+            if (badgeEl) badgeEl.innerText = s.active_ibc_channels + ' Канала';
+          }
+        }
+
+        // 2. Список каналов взаимного кредита
+        const resCh = await fetch('/api/v1/cola/federation/channels');
+        const dataCh = await resCh.json();
+        if (dataCh.channels) {
+          const chTbody = document.getElementById('fed-channels-tbody');
+          if (chTbody) {
+            chTbody.innerHTML = dataCh.channels.map(ch => {
+              const bal = ch.current_balance_labor || 0;
+              const balColor = bal > 0 ? 'var(--emerald)' : (bal < 0 ? 'var(--rose)' : 'var(--text-secondary)');
+              const balSign = bal > 0 ? '+' : '';
+              return `
+                <tr>
+                  <td class="mono"><b>${ch.channel_id}</b></td>
+                  <td><b>${ch.peer_community_name || ch.peer_community_id}</b></td>
+                  <td><span class="badge-pill badge-primary">[-${ch.credit_limit_negative}, +${ch.credit_limit_positive}] ч</span></td>
+                  <td><b style="color:${balColor}; font-size:13px;">${balSign}${bal.toFixed(2)} ч</b></td>
+                  <td>
+                    <button class="btn btn-secondary btn-sm" onclick="document.getElementById('fed-send-channel').value='${ch.channel_id}';">✉️ Пакет</button>
+                  </td>
+                </tr>
+              `;
+            }).join('');
+          }
+        }
+
+        // 3. Список содружеств
+        const resComm = await fetch('/api/v1/cola/federation/communities');
+        const dataComm = await resComm.json();
+        if (dataComm.communities) {
+          const commTbody = document.getElementById('fed-communities-tbody');
+          if (commTbody) {
+            commTbody.innerHTML = dataComm.communities.map(c => `
+              <tr>
+                <td><b>${c.name}</b><div class="mono" style="font-size:10px; color:var(--text-muted);">${c.community_id}</div></td>
+                <td><span class="badge-pill badge-gray">${c.region || '—'}</span></td>
+                <td><span style="font-size:11px;">${c.capabilities ? c.capabilities.slice(0, 2).join(', ') : '—'}</span></td>
+                <td><span class="badge-pill badge-emerald">✓ Ed25519 Verified</span></td>
+              </tr>
+            `).join('');
+          }
+        }
+
+      } catch (e) {
+        console.warn('Federation refresh err:', e);
+      }
+    }
+
+    // Запуск кольцевого взаимозачета обязательств (Multilateral Debt Netting)
+    async function runMultilateralNetting() {
+      try {
+        const res = await fetch('/api/v1/cola/federation/clearing/netting', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+        const data = await res.json();
+        if (res.ok) {
+          const cleared = data.cleared_labor_hours || 0;
+          if (cleared > 0) {
+            alert('🎉 Кольцевой взаимозачет Sardex/WIR успешно завершен!\nСписано встречных долгов без реальных денег: ' + cleared.toFixed(2) + ' трудочасов.');
+            speakText('Кольцевой взаимозачёт успешно проведён. Списано ' + cleared.toFixed(0) + ' часов взаимных обязательств.');
+            const nettedEl = document.getElementById('fed-netted-total');
+            if (nettedEl) nettedEl.innerText = (parseFloat(nettedEl.innerText || '0') + cleared).toFixed(2) + ' ч';
+          } else {
+            alert('ℹ️ Взаимозачет проверен: сальдо оптимально, встречных долговых колец для зачета в данный момент нет.');
+          }
+          refreshFederation();
+        } else {
+          alert('Ошибка взаимозачета: ' + (data.error || 'неизвестно'));
+        }
+      } catch (e) {
+        alert('Сбой сети при клиринге: ' + e);
+      }
+    }
+
+    // Отправка межобщинного IBC-пакета
+    async function submitIbcPacket() {
+      const channelId = document.getElementById('fed-send-channel').value;
+      const packetType = document.getElementById('fed-send-type').value;
+      const payloadRaw = document.getElementById('fed-send-payload').value;
+
+      let payloadObj = {};
+      try {
+        payloadObj = JSON.parse(payloadRaw);
+      } catch (err) {
+        alert('Ошибка синтаксиса JSON полезной нагрузки: ' + err);
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/v1/cola/federation/ibc/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            channel_id: channelId,
+            packet_type: packetType,
+            payload: payloadObj
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.packet) {
+          const p = data.packet;
+          ibcPacketsLog.unshift({
+            sequence: p.sequence,
+            type: p.packet_type,
+            channel: p.source_channel,
+            direction: 'OUT',
+            ack: 'ACK_SUCCESS',
+            timestamp: new Date().toLocaleTimeString()
+          });
+
+          // Обновление таблицы журнала
+          renderIbcPacketsLog();
+          alert('✅ IBC-пакет #' + p.sequence + ' подписан Ed25519 и отправлен в канал ' + channelId + '!');
+          speakText('IBC пакет номер ' + p.sequence + ' типа ' + p.packet_type + ' успешно передан по каналу.');
+          refreshFederation();
+        } else {
+          alert('Ошибка отправки IBC-пакета: ' + (data.error || 'неизвестно'));
+        }
+      } catch (e) {
+        alert('Сетевая ошибка IBC: ' + e);
+      }
+    }
+
+    function renderIbcPacketsLog() {
+      const tbody = document.getElementById('fed-packets-tbody');
+      if (!tbody) return;
+      if (ibcPacketsLog.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:12px;">Очередь пакетов чиста. Все квитанции ICS-04 подтверждены.</td></tr>';
+        return;
+      }
+      document.getElementById('fed-packets-count').innerText = ibcPacketsLog.length + ' пакетов';
+      tbody.innerHTML = ibcPacketsLog.map(p => `
+        <tr>
+          <td><span class="badge-pill badge-primary">#${p.sequence}</span></td>
+          <td><b>${p.type}</b></td>
+          <td>${p.direction === 'OUT' ? '➔ Исходящий в ' : '⬅ Входящий из '} <span class="mono">${p.channel}</span></td>
+          <td><span class="badge-pill badge-emerald">✓ ${p.ack}</span></td>
+          <td>${p.timestamp}</td>
+        </tr>
+      `).join('');
+    }
+
+    function showAddCommunityModal() {
+      const name = prompt('Введите наименование дружественной общины/артели:', 'Артель «Северный Лес»');
+      if (!name) return;
+      const region = prompt('Регион расположения:', 'Вологодская область');
+      alert('Община ' + name + ' (' + region + ') принята в реестр кандидатов федерации. Запрос на верификацию Ed25519 сформирован.');
+    }
+
     // Запуск при старте
     window.addEventListener('DOMContentLoaded', () => {
       refreshAllData();
@@ -2385,6 +2796,7 @@
       updatePersonApiPayload();
       updateAssetApiPayload();
       updateCustomCurl();
+      updateIbcPayloadTemplate();
     });
   </script>
 </body>

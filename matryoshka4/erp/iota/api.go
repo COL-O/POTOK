@@ -56,6 +56,8 @@ func (api *API) RegisterRoutes(mux *http.ServeMux) {
 	// 6. Симбиоз с COL-A (СОЛА)
 	mux.HandleFunc("/api/v1/symbiosis/cola", api.handleColaStatus)
 	mux.HandleFunc("/api/v1/symbiosis/cola/certify", api.handleColaCertify)
+	mux.HandleFunc("/api/v1/symbiosis/cola/federation", api.handleColaFederation)
+	mux.HandleFunc("/api/v1/symbiosis/cola/federation/order", api.handleColaFederationOrder)
 
 	// 7. Отпочковывание (Budding / Sovereign Edge)
 	mux.HandleFunc("/api/v1/budding/status", api.handleBuddingStatus)
@@ -355,6 +357,51 @@ func (api *API) handleColaCertify(w http.ResponseWriter, r *http.Request) {
 	api.sendJSON(w, http.StatusOK, map[string]interface{}{
 		"status":     "OK",
 		"work_order": wo,
+	})
+}
+
+func (api *API) handleColaFederation(w http.ResponseWriter, r *http.Request) {
+	fed, err := api.Cola.GetFederationStatus()
+	if err != nil {
+		api.sendJSON(w, http.StatusOK, map[string]interface{}{
+			"status": "UNAVAILABLE",
+			"error":  err.Error(),
+		})
+		return
+	}
+	api.sendJSON(w, http.StatusOK, map[string]interface{}{
+		"status":     "OK",
+		"federation": fed,
+	})
+}
+
+func (api *API) handleColaFederationOrder(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		api.sendJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "POST only"})
+		return
+	}
+	var req struct {
+		ChannelID   string `json:"channel_id"`
+		WorkOrderID string `json:"work_order_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.WorkOrderID == "" {
+		api.sendJSON(w, http.StatusBadRequest, map[string]string{"error": "work_order_id обязателен"})
+		return
+	}
+	if req.ChannelID == "" {
+		req.ChannelID = "channel-km-01"
+	}
+
+	if err := api.Cola.ForwardDistributedOrderToFederation(req.ChannelID, req.WorkOrderID); err != nil {
+		api.sendJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	api.sendJSON(w, http.StatusOK, map[string]interface{}{
+		"status":        "OK",
+		"channel_id":    req.ChannelID,
+		"work_order_id": req.WorkOrderID,
+		"message":       "Наряд передан в содружественный фаблаб через COL-A IBC шлюз",
 	})
 }
 

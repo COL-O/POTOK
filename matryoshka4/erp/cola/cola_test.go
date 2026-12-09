@@ -277,3 +277,111 @@ func TestColaDexDirectBarter(t *testing.T) {
 		t.Fatalf("Worker should have 4 LIFETRAC_SHARE left, got %.2f", workerShareBal)
 	}
 }
+
+func TestColaFederationRegistrationAndChannels(t *testing.T) {
+	testDir := "/tmp/test_cola_fed"
+	_ = os.RemoveAll(testDir)
+	defer os.RemoveAll(testDir)
+
+	masterKp, _ := GenerateKeyPair()
+	ledger, _ := NewColaLedger(testDir, masterKp)
+
+	fedConfig := FederationConfig{
+		CommunityID:             "comm-varanasi-potok",
+		AutoAcceptTrustedOrders: true,
+		MaxUnsettledLaborHours:  250.0,
+	}
+	engine := NewFederationEngine(fedConfig, masterKp, ledger)
+
+	summary := engine.GetFederationSummary()
+	if summary["connected_communities"].(int) != 2 {
+		t.Fatalf("Expected 2 seed communities, got %d", summary["connected_communities"].(int))
+	}
+	if summary["active_ibc_channels"].(int) != 2 {
+		t.Fatalf("Expected 2 active IBC channels, got %d", summary["active_ibc_channels"].(int))
+	}
+}
+
+func TestColaFederationIBCPacketExchange(t *testing.T) {
+	testDir := "/tmp/test_cola_ibc"
+	_ = os.RemoveAll(testDir)
+	defer os.RemoveAll(testDir)
+
+	masterKp, _ := GenerateKeyPair()
+	ledger, _ := NewColaLedger(testDir, masterKp)
+
+	engine := NewFederationEngine(FederationConfig{CommunityID: "comm-varanasi-potok"}, masterKp, ledger)
+
+	// 1. Отправка пакета межобщинного наряда в дружественный фаблаб
+	orderPayload := map[string]interface{}{
+		"work_order_id":  "WO-LT-01",
+		"component_sku":  "LT-FLN-32",
+		"component_name": "Фланец НШ-32",
+		"quantity":       4,
+		"hours_promised": 18.0,
+	}
+
+	packet, err := engine.SendPacket("channel-km-01", PacketDistributedOrder, orderPayload)
+	if err != nil {
+		t.Fatalf("SendPacket failed: %v", err)
+	}
+	if packet.Sequence != 1 {
+		t.Fatalf("Expected sequence 1, got %d", packet.Sequence)
+	}
+	if packet.Signature == "" {
+		t.Fatalf("Expected non-empty Ed25519 signature in IBC packet")
+	}
+
+	// 2. Приём встречного пакета перевода трудочасов
+	transferPayload, _ := json.Marshal(map[string]interface{}{
+		"hours":       12.5,
+		"description": "Взаимозачёт за семенной фонд пшеницы",
+	})
+	incomingPacket := &IBCPacket{
+		Sequence:        101,
+		SourceChannel:   "channel-dz-01",
+		Type:            PacketTransferLabor,
+		SenderCommunity: "comm-dobraya-zemlya",
+		Payload:         string(transferPayload),
+		Signature:       "mock-signature-ed25519",
+		Timestamp:       time.Now().Unix(),
+	}
+
+	ack, err := engine.ReceivePacket(incomingPacket)
+	if err != nil {
+		t.Fatalf("ReceivePacket failed: %v", err)
+	}
+	if ack.Status != AckSuccess {
+		t.Fatalf("Expected AckSuccess, got %s", ack.Status)
+	}
+}
+
+func TestColaFederationMultilateralNetting(t *testing.T) {
+	testDir := "/tmp/test_cola_netting"
+	_ = os.RemoveAll(testDir)
+	defer os.RemoveAll(testDir)
+
+	masterKp, _ := GenerateKeyPair()
+	ledger, _ := NewColaLedger(testDir, masterKp)
+
+	engine := NewFederationEngine(FederationConfig{CommunityID: "comm-varanasi-potok"}, masterKp, ledger)
+
+	// До неттинга: channel-dz-01 = +24.5 ч, channel-km-01 = -18.0 ч
+	offset, err := engine.MultilateralNetting()
+	if err != nil {
+		t.Fatalf("MultilateralNetting failed: %v", err)
+	}
+	if offset != 18.0 {
+		t.Fatalf("Expected offset 18.0 hours, got %.2f", offset)
+	}
+
+	// После неттинга: channel-dz-01 должен стать 24.5 - 18.0 = 6.5 ч, а channel-km-01 должен стать 0.0 ч
+	ch1 := engine.Channels["channel-dz-01"]
+	ch2 := engine.Channels["channel-km-01"]
+	if ch1.CurrentBalanceLabor != 6.5 {
+		t.Fatalf("Expected ch1 balance 6.5, got %.2f", ch1.CurrentBalanceLabor)
+	}
+	if ch2.CurrentBalanceLabor != 0.0 {
+		t.Fatalf("Expected ch2 balance 0.0, got %.2f", ch2.CurrentBalanceLabor)
+	}
+}

@@ -109,6 +109,7 @@ check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/clickhouse/hypercube" "ClickH
 check_http "http://127.0.0.1:$M4_PORT_CLICKHOUSE/ping" "ClickHouse HTTP ping"
 check_http "http://127.0.0.1:$M4_PORT_CLICKHOUSE/api/clickhouse/hypercube" "ClickHouse гиперкуб (OLAP)"
 check_http "http://127.0.0.1:${M4_PORT_COLA_REST:-$M4_PORT_ERACHAIN_REST}/api/v1/cola/status" "COL-A (СОЛА) статус узла и реестра"
+check_http "http://127.0.0.1:${M4_PORT_COLA_REST:-$M4_PORT_ERACHAIN_REST}/api/v1/cola/federation/status" "COL-A IBC-Lite Федерация Общин и Клиринг"
 check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/drakon4d/ternary/metrics" "Троичные метрики 4D ДРАКОН"
 check_http "http://127.0.0.1:$M4_PORT_ORGANISM/drakon4d/editor.html" "4D ДРАКОН Редактор Смыслов"
 check_http "http://127.0.0.1:$M4_PORT_OBSERVE/healthz" "OpenObserve healthz"

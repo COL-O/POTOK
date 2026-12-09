@@ -3,6 +3,7 @@ matryoshka4/erp/tb-core/tb-core
 tb-core
 matryoshka4/erp/cola/cola-node
 cola-node
+matryoshka4/erp/cola/bin/
 matryoshka4/erp/erachain/erachain-node
 erachain-node
 matryoshka4/erp/iota/bin/

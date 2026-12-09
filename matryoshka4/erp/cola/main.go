@@ -58,8 +58,15 @@ func main() {
 		_ = node.AddPeer(*peerURL)
 	}
 
-	// 5. Запуск HTTP REST API сервера
-	api := NewColaAPI(node)
+	// 5. Запуск HTTP REST API сервера и шлюза Межобщинной Федерации (IBC-Lite)
+	fedConfig := FederationConfig{
+		CommunityID:             "comm-varanasi-potok",
+		AutoAcceptTrustedOrders: true,
+		MaxUnsettledLaborHours:  250.0,
+		AllowCrossCommunityAuth: true,
+	}
+	fedEngine := NewFederationEngine(fedConfig, keyPair, ledger)
+	api := NewColaAPI(node, fedEngine)
 	mux := http.NewServeMux()
 	api.RegisterRoutes(mux)
 
