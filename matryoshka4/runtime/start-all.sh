@@ -83,6 +83,10 @@ fi
 [ -x "$M4_ROOT/runtime/scripts/start_cola.sh" ] && \
   start_bin "cola" "$M4_DATA/cola.pid" "$M4_ROOT/runtime/scripts/start_cola.sh"
 
+# Go Core Organism (L1/L2 шина событий, HDC/KAN, Prometheus :8085)
+[ -x "$M4_ROOT/runtime/scripts/start_core_organism.sh" ] && \
+  start_bin "core-organism" "$M4_DATA/core_organism.pid" "$M4_ROOT/runtime/scripts/start_core_organism.sh"
+
 # Нервная система (Поле Вернадского, рой малых моделей, симбиоз)
 [ -x "$M4_ROOT/runtime/scripts/start_organism.sh" ] && \
   start_bin "organism" "$M4_DATA/organism.pid" "$M4_ROOT/runtime/scripts/start_organism.sh"
@@ -117,6 +121,7 @@ for p in "${M4_PORT_PG}:postgres" "${M4_PORT_MARIADB}:mariadb" \
          "${M4_PORT_CLICKHOUSE}:clickhouse" \
          "${M4_PORT_COLA_REST:-${M4_PORT_ERACHAIN_REST}}:cola" \
          "${M4_PORT_ROBO}:robofactory" "${M4_PORT_ORGANISM}:organism" \
+         "${M4_PORT_CORE_BUS}:core-organism" \
          "${M4_PORT_TTS}:silero-tts" "${M4_PORT_STT}:vosk-stt" \
          "${M4_PORT_HARMONIZER}:silero-harmonizer" \
          "${M4_PORT_INVENTREE}:inventree" \
