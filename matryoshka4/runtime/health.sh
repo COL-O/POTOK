@@ -29,6 +29,22 @@ check_port() {
     fi
 }
 
+check_port_optional() {
+    local port=$1
+    local name=$2
+    if [ -z "$port" ]; then
+        echo -e "[ \033[36mINFO\033[0m ] — $name: не сконфигурирован"
+        return 0
+    fi
+    if nc -z -w 1 127.0.0.1 "$port" 2>/dev/null; then
+        echo -e "[ \033[32mOK\033[0m ] :$port — $name слушает"
+        OKS=$((OKS+1)); return 0
+    else
+        echo -e "[ \033[36mINFO\033[0m ] :$port — $name (подключается по требованию)"
+        return 0
+    fi
+}
+
 check_http() {
     local url=$1
     local name=$2
@@ -66,10 +82,10 @@ check_port "$M4_PORT_ORGANISM" "Нервная система (Neural Mesh)"
 check_port "$M4_PORT_OBSERVE" "OpenObserve (O2)"
 
 echo ""
-echo "4. Голос и модели:"
-check_port "$M4_PORT_TTS" "Silero TTS"
-check_port "$M4_PORT_STT" "Vosk STT"
-check_port "$M4_PORT_MODELS" "poligon (локальные LLM)"
+echo "4. Голос и модели (по требованию):"
+check_port_optional "$M4_PORT_TTS" "Silero TTS"
+check_port_optional "$M4_PORT_STT" "Vosk STT"
+check_port_optional "$M4_PORT_MODELS" "poligon (локальные LLM)"
 
 echo ""
 echo "5. Проверка HTTP API:"

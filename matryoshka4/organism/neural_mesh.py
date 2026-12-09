@@ -351,6 +351,17 @@ def get_vernadsky_field():
     return jsonify(field)
 
 
+@app.route("/api/organism/vernadsky/actuate", methods=["POST"])
+def actuate_vernadsky():
+    """Вживление живого события цеха в Поле Вернадского (Цетлин, PINN, GoKAN, CfC)"""
+    req_data = request.get_json(silent=True) or {}
+    program = req_data.get("program", "ShopfloorSystem")
+    event_type = req_data.get("event", "GENERIC_PULSE")
+    data_payload = req_data.get("data", {})
+    result = vernadsky_field.inoculate_program_event(program, event_type, data_payload)
+    return jsonify(result)
+
+
 @app.route("/api/organism/drakon/ternary-eval", methods=["POST"])
 def evaluate_ternary_drakon():
     """Оценка технологического контекста сборки по Модернизированному Троичному ДРАКОНу {-1, 0, +1}"""
