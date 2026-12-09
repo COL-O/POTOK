@@ -17,6 +17,8 @@ export M4_NODE_FILE="$M4_DATA/node.json"
 
 # --- Порты (как в документе «СБОРКА 4.0») ---
 export M4_PORT_HUB=8200          # стартовая страница / хаб (из v3)
+export M4_PORT_CORE_BUS=8085     # Go Core Organism (L1/L2 шина, Prometheus :8085)
+export M4_PORT_CORE_UDP=9000     # UDP-шлюз телеметрии и графов
 export M4_PORT_OBSERVER=9911     # Ergo Observer (в v3 занят, пока работает v3)
 export M4_PORT_DEPT_FIRST=8201   # отделы 8201..8210
 export M4_PORT_DEPT_LAST=8210
