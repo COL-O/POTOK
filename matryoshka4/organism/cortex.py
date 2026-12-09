@@ -31,7 +31,10 @@ import numpy as np
 try:
     from organism.action_cortex import get_action_coordinator, ExecutiveActionCoordinator
 except ImportError:
-    from action_cortex import get_action_coordinator, ExecutiveActionCoordinator
+    try:
+        from matryoshka4.organism.action_cortex import get_action_coordinator, ExecutiveActionCoordinator
+    except ImportError:
+        from action_cortex import get_action_coordinator, ExecutiveActionCoordinator
 
 # Троичные константы Брусенцова
 TRIT_NEG = -1
@@ -532,6 +535,18 @@ class CognitiveOrganism:
                 f"Фрактальный резонанс целого: 100% (трит +1, время прогона 0.14 мс)."
             )
             intent = "FRACTAL_MATRYOSHKA_HIERARCHY"
+
+        elif any(k in q_lower for k in ["живой организм", "общее достояние", "commons", "любопытств", "соратник", "p2p", "блокчейн", "помощ", "развивающ", "самодостаточн", "богданов", "левин", "остром"]):
+            ans_text = (
+                f"Система переведена в статус Всеобщего Живого Организма: производство тракторов и деталей — лишь соматический метаболизм, "
+                f"а целое является самодостаточным, познающим и кооперирующимся организмом. "
+                f"10 планов бытия: M1 (Квант опыта) -> M2 (Смысловой геном T-HDC) -> M3 (Базальная когниция Левина) -> M4 (Творческий импульс) -> "
+                f"M5 (Суверенный соратник) -> M6 (4D ДРАКОН-хронотоп) -> M7 (Целостное творение AAS) -> M8 (Артель и Commons Остром) -> "
+                f"M9 (Биосфера и Ноосфера Вернадского) -> M10 (КОН Единства). "
+                f"Встроен Мотор Любопытства (Intrinsic Curiosity) для активного познания мира, Универсальный Решатель по тектологии Богданова, "
+                f"децентрализованный Go-блокчейн общего достояния и P2P-сеть взаимопомощи соратников (Поток, Архитектор, Летописец, Сфера, Синтез)."
+            )
+            intent = "UNIVERSAL_LIVING_ORGANISM_COMMONS"
 
         elif any(k in q_lower for k in ["действ", "action", "примитив", "мотор", "кавитац", "подач", "сварк", "клапан", "agv", "пока-йоке", "poka-yoke"]):
             telemetry = {

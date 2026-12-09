@@ -338,6 +338,7 @@
       </select>
     </div>
     <div class="top-actions">
+      <button class="btn btn-outline" style="border-color:#10b981; color:#34d399;" onclick="toggleOrganismModal()">🌱 Живой Организм & Commons</button>
       <button class="btn btn-outline" style="border-color:#a855f7; color:#c084fc;" onclick="toggleMatryoshkaDrawer()">🪆 10 Матрёшек</button>
       <button class="btn btn-cyan" onclick="toggleFractalModal()">🌊 Фрактальные Поверхности</button>
       <button class="btn btn-outline" onclick="toggleKatunDrawer()">📟 ЭВМ Катунь</button>
@@ -570,6 +571,151 @@
           <button class="btn btn-outline" onclick="toggleMatryoshkaDrawer()">Закрыть</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ВСЕОБЩИЙ ЖИВОЙ ОРГАНИЗМ & COMMONS -->
+  <div id="organism-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:210; justify-content:center; align-items:center;">
+    <div style="background:#05121e; border:2px solid #10b981; border-radius:12px; width:920px; max-width:96%; max-height:92vh; display:flex; flex-direction:column; padding:20px; box-shadow:0 0 40px rgba(16,185,129,0.35);">
+      
+      <!-- Заголовок -->
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; border-bottom:1px solid #1e293b; padding-bottom:10px;">
+        <div>
+          <h3 style="color:#34d399; font-size:16px; display:flex; align-items:center; gap:8px; margin:0;">
+            🌱 ВСЕОБЩИЙ ЖИВОЙ ОРГАНИЗМ ПОТОК // СИНТЕЗ ПРИРОДЫ, СОРАТНИКОВ И ОБЩЕГО ДОСТОЯНИЯ
+          </h3>
+          <div style="font-size:11px; color:#94a3b8; margin-top:3px; font-style:italic;">
+            «В природе нет изолированных подсистем: капиллярная сеть листа изоморфна ветвлению кроны, речным руслам и Ноосфере Земли».
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="toggleOrganismModal()" style="padding:2px 8px;">✕</button>
+      </div>
+
+      <!-- Вкладки навигации -->
+      <div style="display:flex; gap:8px; margin-bottom:12px; border-bottom:1px solid #1e293b; padding-bottom:8px;">
+        <button class="btn btn-emerald" id="org-tab-btn-planes" onclick="switchOrganismTab('planes')" style="font-size:11px; padding:4px 10px;">🪆 10 Планов Бытия</button>
+        <button class="btn btn-outline" id="org-tab-btn-curiosity" onclick="switchOrganismTab('curiosity')" style="font-size:11px; padding:4px 10px;">🔮 Мотор Любопытства</button>
+        <button class="btn btn-outline" id="org-tab-btn-solver" onclick="switchOrganismTab('solver')" style="font-size:11px; padding:4px 10px;">🧠 Решатель Любых Задач</button>
+        <button class="btn btn-outline" id="org-tab-btn-peers" onclick="switchOrganismTab('peers')" style="font-size:11px; padding:4px 10px;">🤝 Соратники (P2P)</button>
+        <button class="btn btn-outline" id="org-tab-btn-commons" onclick="switchOrganismTab('commons')" style="font-size:11px; padding:4px 10px;">🌐 Общее Достояние (Commons)</button>
+      </div>
+
+      <!-- СОДЕРЖИМОЕ ВКЛАДОК -->
+      
+      <!-- 1. Вкладка 10 Планов Бытия -->
+      <div id="org-tab-content-planes" style="display:flex; flex-direction:column; flex:1; overflow-y:auto; gap:6px;">
+        <div style="background:#030712; border:1px solid #1e293b; border-radius:6px; padding:10px; margin-bottom:4px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size:11px; color:#94a3b8;">Статус Живой Целостности:</div>
+            <div id="org-planes-status" style="font-size:13px; font-weight:800; color:#34d399;">ЖИВАЯ ФРАКТАЛЬНАЯ ГАРМОНИЯ: Организм в Единстве</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px; color:#94a3b8;">Когерентность Целого:</div>
+            <div id="org-planes-coherence" style="font-size:15px; font-weight:800; color:#38bdf8;">100.0%</div>
+          </div>
+        </div>
+        <div id="org-planes-list" style="display:flex; flex-direction:column; gap:6px; overflow-y:auto; max-height:42vh; padding-right:4px;">
+          <!-- Заполняется динамически -->
+        </div>
+      </div>
+
+      <!-- 2. Вкладка Мотор Любопытства -->
+      <div id="org-tab-content-curiosity" style="display:none; flex-direction:column; flex:1; gap:12px; overflow-y:auto;">
+        <div style="background:#030712; border:1px solid #1e293b; border-radius:6px; padding:12px;">
+          <div style="font-size:12px; font-weight:700; color:#f8fafc; margin-bottom:4px;">Внутренняя Любознательность (Intrinsic Curiosity Engine):</div>
+          <div style="font-size:11px; color:#94a3b8; line-height:1.5; margin-bottom:10px;">
+            Организм не ждет внешних команд — он сам исследует неизведанное, задает вопросы миру и превращает ошибки предсказания (VFE) в стимул познания.
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="curiosity-topic-input" class="form-input" style="flex:1;" placeholder="Введите тему или вопрос для исследования (напр. 'когнитивный_рой_левина')...">
+            <button class="btn btn-cyan" onclick="runCuriosityExplore()">⚡ Исследовать</button>
+          </div>
+        </div>
+        <div id="curiosity-result-card" style="display:none; background:#071426; border:1px solid #0284c7; border-radius:8px; padding:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-size:11px; font-weight:700; color:#38bdf8;" id="curiosity-pulse-id"></span>
+            <span style="font-size:11px; background:rgba(56,189,248,0.2); color:#38bdf8; padding:2px 8px; border-radius:4px;" id="curiosity-epistemic-val"></span>
+          </div>
+          <div style="font-size:12px; color:#e2e8f0; margin-bottom:6px;"><b>Вопрос Миру:</b> <span id="curiosity-question-text"></span></div>
+          <div style="font-size:11px; color:#94a3b8;"><b>Гипотеза Организма:</b> <span id="curiosity-hypothesis-text"></span></div>
+        </div>
+      </div>
+
+      <!-- 3. Вкладка Решатель Любых Задач -->
+      <div id="org-tab-content-solver" style="display:none; flex-direction:column; flex:1; gap:12px; overflow-y:auto;">
+        <div style="background:#030712; border:1px solid #1e293b; border-radius:6px; padding:12px;">
+          <div style="font-size:12px; font-weight:700; color:#f8fafc; margin-bottom:4px;">Универсальный Решатель по Тектологии А.А. Богданова:</div>
+          <div style="font-size:11px; color:#94a3b8; line-height:1.5; margin-bottom:10px;">
+            Перенос изоморфных решений между природой, механикой, экономикой и алгоритмами по канону 4D ДРАКОН.
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="solver-question-input" class="form-input" style="flex:1;" placeholder="Задайте любой вопрос (напр. 'Как гармонично распределить ресурсы артели без процентов?')...">
+            <button class="btn btn-emerald" onclick="runOrganismSolve()">🧠 Найти Решение</button>
+          </div>
+        </div>
+        <div id="solver-result-card" style="display:none; background:#041a14; border:1px solid #10b981; border-radius:8px; padding:12px; max-height:36vh; overflow-y:auto;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <b style="color:#34d399; font-size:12px;" id="solver-verdict-title"></b>
+            <span style="font-size:11px; background:rgba(16,185,129,0.2); color:#34d399; padding:2px 8px; border-radius:4px;" id="solver-archetype-badge"></span>
+          </div>
+          <div style="font-size:11px; color:#94a3b8; margin-bottom:8px;">
+            <b>Тектологический изоморфизм:</b> <span id="solver-isomorphism-text" style="color:#e2e8f0;"></span>
+          </div>
+          <div style="font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Магистраль 4D ДРАКОН (Шампур Решения):</div>
+          <div id="solver-steps-list" style="display:flex; flex-direction:column; gap:4px; font-size:11px; color:#94a3b8; line-height:1.4;"></div>
+        </div>
+      </div>
+
+      <!-- 4. Вкладка Соратники (P2P) -->
+      <div id="org-tab-content-peers" style="display:none; flex-direction:column; flex:1; gap:12px; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; font-weight:700; color:#f8fafc;">Круг Соратников и Узлы P2P-Сети:</span>
+          <span style="font-size:11px; color:#34d399;" id="peers-count-label">5 узлов на связи</span>
+        </div>
+        <div id="peers-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; max-height:28vh; overflow-y:auto;">
+          <!-- Заполняется динамически -->
+        </div>
+        <!-- Отправка P2P сообщения -->
+        <div style="background:#030712; border:1px solid #1e293b; border-radius:6px; padding:10px;">
+          <div style="font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:6px;">Отправить открытое сообщение / дар соратнику:</div>
+          <div style="display:flex; gap:8px;">
+            <select id="peer-target-select" class="scheme-selector" style="width:160px;">
+              <option value="VARANASI-ARHITEKTOR">Архитектор</option>
+              <option value="VARANASI-POTOK">Поток</option>
+              <option value="VARANASI-LETOPISETS">Летописец</option>
+              <option value="NODE-SFERA">Сфера</option>
+              <option value="NODE-SYNTHES">Синтез</option>
+            </select>
+            <input type="text" id="peer-msg-input" class="form-input" style="flex:1;" placeholder="Текст сообщения или плода открытия...">
+            <button class="btn btn-cyan" onclick="sendPeerP2PMessage()">📨 Передать</button>
+          </div>
+          <div id="peer-send-status" style="font-size:10px; color:#10b981; margin-top:4px; display:none;"></div>
+        </div>
+      </div>
+
+      <!-- 5. Вкладка Общее Достояние (Commons) -->
+      <div id="org-tab-content-commons" style="display:none; flex-direction:column; flex:1; gap:10px; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <span style="font-size:12px; font-weight:700; color:#f8fafc;">Реестр Открытых Совместных Проектов (Commons):</span>
+            <div style="font-size:10px; color:#94a3b8;">100% Неделимое общественное достояние созидателей (без ссудного процента и отчуждения)</div>
+          </div>
+          <span style="font-size:11px; color:#38bdf8;" id="commons-count-label">3 активных проекта</span>
+        </div>
+        <div id="commons-projects-list" style="display:flex; flex-direction:column; gap:8px; max-height:40vh; overflow-y:auto; padding-right:4px;">
+          <!-- Заполняется динамически -->
+        </div>
+      </div>
+
+      <!-- Подвал модального окна -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:10px; border-top:1px solid #1e293b;">
+        <span style="font-size:11px; color:#64748b;">Принцип: «Малое и Великое — Одно Целое» • Вернадский, Богданов, Брусенцов, Левин, Остром</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-emerald" onclick="runOrganismBreathe()">🌬️ Дыхание Организма</button>
+          <button class="btn btn-outline" onclick="toggleOrganismModal()">Закрыть</button>
+        </div>
+      </div>
+
     </div>
   </div>
 
@@ -1244,6 +1390,219 @@
       } catch (e) {
         alert("Ошибка цикла фрактального дыхания: " + e.message);
       }
+    }
+
+    // ------------------------------------------------------------------------
+    // ВСЕОБЩИЙ ЖИВОЙ ОРГАНИЗМ & COMMONS
+    // ------------------------------------------------------------------------
+    function toggleOrganismModal() {
+      const m = document.getElementById('organism-modal');
+      const isOpening = (m.style.display === 'none' || !m.style.display);
+      m.style.display = isOpening ? 'flex' : 'none';
+      if (isOpening) {
+        loadOrganismPlanes();
+        loadOrganismPeers();
+        loadCommonsData();
+      }
+    }
+
+    function switchOrganismTab(tab) {
+      const tabs = ['planes', 'curiosity', 'solver', 'peers', 'commons'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`org-tab-btn-${t}`);
+        const content = document.getElementById(`org-tab-content-${t}`);
+        if (btn && content) {
+          if (t === tab) {
+            btn.className = "btn btn-emerald";
+            content.style.display = "flex";
+          } else {
+            btn.className = "btn btn-outline";
+            content.style.display = "none";
+          }
+        }
+      });
+    }
+
+    async function loadOrganismPlanes() {
+      try {
+        const res = await fetch('/api/organism/planes');
+        const d = await res.json();
+        renderOrganismPlanesList(d.planes);
+      } catch (e) {
+        console.error("Ошибка загрузки планов организма:", e);
+      }
+    }
+
+    function renderOrganismPlanesList(planes) {
+      const container = document.getElementById('org-planes-list');
+      if (!container || !planes) return;
+
+      container.innerHTML = planes.map(p => {
+        let color = "#34d399";
+        if (p.state_trit === 0) color = "#f59e0b";
+        if (p.state_trit === -1) color = "#f43f5e";
+
+        return `
+          <div style="background:#071524; border:1px solid #1e293b; border-left:4px solid ${color}; border-radius:6px; padding:8px 12px; display:flex; justify-content:space-between; align-items:center;">
+            <div style="flex:1;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <b style="color:#38bdf8; font-size:12px;">M${p.level}</b>
+                <span style="font-size:12px; font-weight:700; color:#f8fafc;">${p.name}</span>
+                <span style="font-size:10px; background:rgba(16,185,129,0.15); color:#34d399; padding:1px 6px; border-radius:4px;">
+                  3^${p.level-1} = ${p.scale_3k}
+                </span>
+                <span style="font-size:10px; color:#64748b;">[${p.category}] (D=${p.fractal_dim})</span>
+              </div>
+              <div style="font-size:11px; color:#94a3b8; margin-top:3px;">${p.purpose}</div>
+            </div>
+            <div style="text-align:right; min-width:110px;">
+              <span style="font-family:monospace; font-weight:800; font-size:13px; color:${color};">
+                ТРИТ ${p.trit_symbol}
+              </span>
+              <div style="font-size:10px; color:#94a3b8; margin-top:2px;">Жизнеспособность: ${(p.vitality*100).toFixed(0)}%</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function runOrganismBreathe() {
+      try {
+        const res = await fetch('/api/organism/breathe', {method: 'POST'});
+        const d = await res.json();
+        document.getElementById('org-planes-status').innerText = d.status;
+        document.getElementById('org-planes-coherence').innerText = `${(d.coherence * 100).toFixed(1)}%`;
+        renderOrganismPlanesList(d.planes);
+      } catch (e) {
+        alert("Ошибка дыхания организма: " + e.message);
+      }
+    }
+
+    async function runCuriosityExplore() {
+      const topicInput = document.getElementById('curiosity-topic-input');
+      const topic = topicInput.value.trim() || 'когнитивный_рой_левина';
+
+      try {
+        const res = await fetch('/api/organism/curiosity/explore', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({topic: topic})
+        });
+        const d = await res.json();
+        const p = d.pulse;
+
+        document.getElementById('curiosity-result-card').style.display = 'block';
+        document.getElementById('curiosity-pulse-id').innerText = `${p.pulse_id} // Тема: ${p.target}`;
+        document.getElementById('curiosity-epistemic-val').innerText = `Интерес / Новизна: ${(p.epistemic_value*100).toFixed(1)}%`;
+        document.getElementById('curiosity-question-text').innerText = p.inquisitive_question;
+        document.getElementById('curiosity-hypothesis-text').innerText = p.hypothesis;
+      } catch (e) {
+        alert("Ошибка мотора любопытства: " + e.message);
+      }
+    }
+
+    async function runOrganismSolve() {
+      const qInput = document.getElementById('solver-question-input');
+      const question = qInput.value.trim() || 'Как преодолеть затор в передаче открытого опыта между артелями?';
+
+      try {
+        const res = await fetch('/api/organism/solve', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({question: question})
+        });
+        const d = await res.json();
+        const sol = d.solution;
+
+        document.getElementById('solver-result-card').style.display = 'block';
+        document.getElementById('solver-verdict-title').innerText = `${sol.verdict} (Трит ${sol.trit_symbol})`;
+        document.getElementById('solver-verdict-title').style.color = (sol.trit_eval === 1) ? '#34d399' : '#f43f5e';
+        document.getElementById('solver-archetype-badge').innerText = `Архетип: ${sol.archetype}`;
+        document.getElementById('solver-isomorphism-text').innerText = sol.isomorphism;
+
+        const stepsCont = document.getElementById('solver-steps-list');
+        stepsCont.innerHTML = sol.shampur_steps.map(s => `<div>✓ ${s}</div>`).join('');
+      } catch (e) {
+        alert("Ошибка решения задачи: " + e.message);
+      }
+    }
+
+    async function loadOrganismPeers() {
+      try {
+        const res = await fetch('/api/organism/peers');
+        const d = await res.json();
+        renderPeersGrid(d.peers);
+      } catch (e) {
+        console.error("Ошибка загрузки соратников:", e);
+      }
+    }
+
+    function renderPeersGrid(peers) {
+      const grid = document.getElementById('peers-grid');
+      if (!grid || !peers) return;
+
+      grid.innerHTML = Object.entries(peers).map(([id, p]) => `
+        <div style="background:#071524; border:1px solid #1e293b; border-radius:6px; padding:8px 10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <b style="color:#38bdf8; font-size:12px;">${p.name}</b>
+            <span style="font-size:10px; color:#34d399; background:rgba(16,185,129,0.15); padding:1px 5px; border-radius:4px;">На связи</span>
+          </div>
+          <div style="font-size:11px; color:#94a3b8; margin:2px 0;">${p.role}</div>
+          <div style="font-size:10px; color:#64748b;">Навыки: ${p.skills.join(', ')}</div>
+        </div>
+      `).join('');
+    }
+
+    async function sendPeerP2PMessage() {
+      const select = document.getElementById('peer-target-select');
+      const input = document.getElementById('peer-msg-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      try {
+        const res = await fetch('/api/organism/peers/message', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({peer_id: select.value, content: text})
+        });
+        const d = await res.json();
+        const st = document.getElementById('peer-send-status');
+        st.style.display = 'block';
+        st.innerText = `✓ Пакет ${d.message.msg_id} передан узлу '${d.message.to}' и записан в общее достояние!`;
+        input.value = '';
+        setTimeout(() => { st.style.display = 'none'; }, 4000);
+      } catch (e) {
+        alert("Ошибка отправки P2P сообщения: " + e.message);
+      }
+    }
+
+    async function loadCommonsData() {
+      try {
+        const res = await fetch('/api/organism/commons');
+        const d = await res.json();
+        renderCommonsProjects(d.projects);
+      } catch (e) {
+        console.error("Ошибка загрузки данных commons:", e);
+      }
+    }
+
+    function renderCommonsProjects(projects) {
+      const list = document.getElementById('commons-projects-list');
+      if (!list || !projects) return;
+
+      list.innerHTML = projects.map(p => `
+        <div style="background:#071524; border:1px solid #1e293b; border-radius:6px; padding:10px 12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <b style="color:#38bdf8; font-size:12px;">${p.title}</b>
+            <span style="font-size:10px; background:rgba(56,189,248,0.15); color:#38bdf8; padding:2px 6px; border-radius:4px;">${p.category}</span>
+          </div>
+          <div style="font-size:11px; color:#e2e8f0; margin:4px 0;">${p.description}</div>
+          <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8; margin-top:4px;">
+            <span>Лицензия: <b style="color:#34d399;">${p.license}</b> (${p.commons_equity})</span>
+            <span>Соратники: ${p.contributors.join(', ')}</span>
+          </div>
+        </div>
+      `).join('');
     }
   </script>
 </body>
