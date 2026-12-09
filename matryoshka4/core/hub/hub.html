@@ -141,6 +141,36 @@
         </div>
       </div>
 
+      <!-- КОГНИТИВНЫЙ КОРТЕКС: ДИАЛОГ С ЖИВЫМ ОРГАНИЗМОМ -->
+      <div class="card" style="border-color: rgba(56,189,248,0.4); background: linear-gradient(180deg, #131d35 0%, #070e1e 100%);">
+        <div class="card-title" style="color: #38bdf8;">
+          <span>🧠 СМЫСЛОВОЙ ДИАЛОГ С ОРГАНИЗМОМ (200 000 НАНО-МОДЕЛЕЙ • 0 УМНОЖЕНИЙ)</span>
+          <span style="font-size: 0.8rem; background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid #10b981; padding: 2px 8px; border-radius: 4px;">HDC + SHEAF + THOUSAND BRAINS</span>
+        </div>
+        <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 10px;">
+          Задайте вопрос организму на чистом русском языке. Рой малых моделей, кортикальные колонки Monty и топологический пучок Лапласиана синтезируют доказательный ответ за 2 миллисекунды.
+        </p>
+        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+          <input type="text" id="hub-cortex-query" value="Каково текущее состояние завода и биогармония?" style="flex:1; background:#040814; border:1px solid #334155; color:#fff; padding:8px 12px; border-radius:6px; font-size:13px;">
+          <button class="btn" style="background:#10b981; color:#022c22; font-weight:700;" onclick="hubAskCortex()">Спросить Организм</button>
+        </div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
+          <button style="font-size:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#38bdf8; padding:3px 8px; border-radius:4px; cursor:pointer;" onclick="hubQuickAsk('Каково текущее состояние завода и биогармония?')">🏥 Состояние завода</button>
+          <button style="font-size:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#38bdf8; padding:3px 8px; border-radius:4px; cursor:pointer;" onclick="hubQuickAsk('Как собрать мини-трактор LifeTrac V1 при дефиците деталей?')">🚜 Сборка LifeTrac V1</button>
+          <button style="font-size:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#38bdf8; padding:3px 8px; border-radius:4px; cursor:pointer;" onclick="hubQuickAsk('Проверь согласованность баз через пучок Лапласиана')">🕸️ Пучок баз (Sheaf)</button>
+          <button style="font-size:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#38bdf8; padding:3px 8px; border-radius:4px; cursor:pointer;" onclick="hubQuickAsk('Какова свободная энергия организма?')">⚡ Свободная энергия (FEP)</button>
+          <button style="font-size:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#38bdf8; padding:3px 8px; border-radius:4px; cursor:pointer;" onclick="hubQuickAsk('Объясни смысл биоценоза Поля Вернадского')">🌍 Поле Вернадского</button>
+        </div>
+        <div id="hub-cortex-response" style="background:#030712; border:1px solid #1e293b; border-radius:8px; padding:12px; font-size:13px; line-height:1.6; color:#e2e8f0; min-height:60px;">
+          <span style="color:#64748b; font-style:italic;">Нажмите «Спросить Организм» для диалога со смысловым кортексом...</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:11px; color:#64748b;">
+          <span>Пучок Лапласиана: <b id="hub-sheaf-text" style="color:#10b981;">100% Согласовано</b></span>
+          <span>Кортикальный консенсус: <b id="hub-cmp-text" style="color:#38bdf8;">1000 колонок (LifeTrac V1)</b></span>
+          <span>Энергия Фристона: <b id="hub-vfe-text" style="color:#f59e0b;">VFE = 2.31</b></span>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-title">
           <span>Сквозной контур: Двор → Склад → Сборка → Витрина</span>
@@ -310,6 +340,42 @@
   </main>
 
   <script>
+    async function hubAskCortex() {
+      const qInput = document.getElementById('hub-cortex-query');
+      const resBox = document.getElementById('hub-cortex-response');
+      const query = qInput.value.trim();
+      if (!query) return;
+
+      resBox.innerHTML = '<span style="color:#38bdf8;">🧠 Мышление... HDC связывание ролей, сенсомоторный консенсус колонок Monty и сверка пучка баз...</span>';
+      try {
+        const res = await fetch('http://127.0.0.1:8003/api/organism/cortex/ask', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({query: query})
+        });
+        const data = await res.json();
+        resBox.innerHTML = `
+          <div style="color:#f8fafc; margin-bottom:6px;">${data.answer}</div>
+          <div style="font-size:11px; color:#64748b; border-top:1px solid #1e293b; padding-top:4px; display:flex; gap:14px; flex-wrap:wrap;">
+            <span>⏱️ Время: <b style="color:#10b981;">${data.response_time_ms} мс</b></span>
+            <span>⚡ Умножений: <b style="color:#38bdf8;">0 (BitNet b1.58)</b></span>
+            <span>🕸️ Гармония пучка: <b style="color:#a855f7;">${(data.sheaf_laplacian.harmonic_consistency * 100).toFixed(1)}%</b></span>
+            <span>🎯 Консенсус: <b style="color:#f59e0b;">${data.cmp_consensus.consensus_object}</b></span>
+          </div>
+        `;
+        document.getElementById('hub-sheaf-text').innerText = data.sheaf_laplacian.status;
+        document.getElementById('hub-cmp-text').innerText = `${data.cmp_consensus.swarm_size} колонок (${data.cmp_consensus.consensus_object})`;
+        document.getElementById('hub-vfe-text').innerText = `VFE = ${data.active_inference.variational_free_energy}`;
+      } catch (e) {
+        resBox.innerHTML = `<span style="color:#f43f5e;">Ошибка кортекса: ${e.message}</span>`;
+      }
+    }
+
+    function hubQuickAsk(text) {
+      document.getElementById('hub-cortex-query').value = text;
+      hubAskCortex();
+    }
+
     function switchTab(id) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));

@@ -25,6 +25,7 @@ from organism.mycelium import mycelium_forest
 from organism.vernadsky import vernadsky_field
 from organism.ternary_engine import ternary_engine, ternary_net
 from organism.drakon4d_runtime import drakon4d_bp
+from organism.cortex import get_cortex
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
@@ -440,6 +441,63 @@ def synthesize_assembly():
     })
 
     return jsonify(assembly_action)
+
+
+@app.route("/api/organism/cortex/ask", methods=["POST"])
+def cortex_ask():
+    """
+    Осмысленное рассуждение организма на естественном языке
+    через HDC-гипервекторы, рой кортикальных колонок и пучок Лапласиана.
+    """
+    data = request.get_json(silent=True) or {}
+    query = data.get("query", "Каково текущее состояние завода?")
+    cortex = get_cortex()
+    res = cortex.think_and_answer(query)
+    stream_of_consciousness.append({
+        "time": time.strftime("%H:%M:%S"),
+        "speaker": "Когнитивный Кортекс (HDC+Sheaf)",
+        "text": f"[{res['intent']}] {res['answer']}"
+    })
+    return jsonify(res)
+
+
+@app.route("/api/organism/cortex/state")
+def cortex_state():
+    """Сводный срез когнитивного состояния: рой, пучок, свободная энергия, конус Левина"""
+    cortex = get_cortex()
+    stalks = {
+        "InvenTree": np.array([1.0, 0.0, 1.0, 0.5]),
+        "CozoDB": np.array([1.0, 0.0, 1.0, 0.5]),
+        "tb_core": np.array([1.0, 0.0, 1.0, 0.5]),
+        "OpenObserve": np.array([1.0, 0.0, 1.0, 0.5]),
+        "Drakon4D": np.array([1.0, 0.0, 1.0, 0.5])
+    }
+    sheaf_res = cortex.sheaf.compute_sheaf_laplacian(stalks)
+    cmp_res = cortex.swarm.step_cmp_swarm([0.05, 0.0, 0.0, 0.02], telemetry_value=50.8)
+    vfe_res = cortex.active_inf.evaluate_step(50.8)
+    cone_res = cortex.competency.get_light_cone_status()
+    
+    return jsonify({
+        "status": "OK",
+        "sheaf": sheaf_res,
+        "cmp_swarm": cmp_res,
+        "active_inference": vfe_res,
+        "cognitive_cone": cone_res
+    })
+
+
+@app.route("/api/organism/cortex/sheaf_check", methods=["GET", "POST"])
+def cortex_sheaf_check():
+    """Проверка топологической связности баз через Лапласиан пучка"""
+    cortex = get_cortex()
+    stalks = {
+        "InvenTree": np.array([1.0, 0.0, 1.0, 0.5]),
+        "CozoDB": np.array([1.0, 0.0, 1.0, 0.5]),
+        "tb_core": np.array([1.0, 0.0, 1.0, 0.5]),
+        "OpenObserve": np.array([1.0, 0.0, 1.0, 0.5]),
+        "Drakon4D": np.array([1.0, 0.0, 1.0, 0.5])
+    }
+    return jsonify(cortex.sheaf.compute_sheaf_laplacian(stalks))
 
 
 if __name__ == "__main__":

@@ -40,6 +40,7 @@ docs/
 | **[`АВТОНОМНЫЙ-РОБО-ЗАВОД.md`](matryoshka4/АВТОНОМНЫЙ-РОБО-ЗАВОД.md)** | Робо-фабрика CozoDB (:8002): 3 базы Datalog, Unboxed-сборка роботами KUKA/Fanuc |
 | **[`ПРОИЗВОДСТВЕННЫЙ-ЦИКЛ-OPEN-ERP.md`](matryoshka4/ПРОИЗВОДСТВЕННЫЙ-ЦИКЛ-OPEN-ERP.md)** | Цикл «Двор $\rightarrow$ Склад $\rightarrow$ Сборка $\rightarrow$ Витрина»: ODK, InvenTree, tb-core, ezdxf, GitBuilding |
 | **[`ОТКРЫТЫЕ-ПЛАТФОРМЫ-И-ТЕХНОЛОГИИ.md`](matryoshka4/ОТКРЫТЫЕ-ПЛАТФОРМЫ-И-ТЕХНОЛОГИИ.md)** | Мировые практики: Open Source Ecology (GVCS), Cat Reman, Kalundborg симбиоз, Valueflows |
+| **[`ОСМЫСЛЕННЫЙ-ОРГАНИЗМ-КОГНИТИВНЫЙ-КОРТЕКС.md`](matryoshka4/ОСМЫСЛЕННЫЙ-ОРГАНИЗМ-КОГНИТИВНЫЙ-КОРТЕКС.md)** | Когнитивный Кортекс: HDC/VSA (10k тритов), 1000 колонок Monty, Cellular Sheaves, FEP |
 | **[`ПОРТЫ.md`](matryoshka4/ПОРТЫ.md)** | Реестр портов (:8200, :3300, :5080, :8001, :8002, :8003) и карта потоков данных |
 | **[`РУКОВОДСТВО.md`](matryoshka4/РУКОВОДСТВО.md)** | Руководство по развёртыванию, запуску и диагностике (`health.sh`, `backup.sh`, `usb_sync.sh`) |
 
