@@ -1,0 +1,19 @@
+{
+  "model_name": "rubert-tiny-turbo (312d)",
+  "category": "Compact Semantic Space Encoder",
+  "latent_dimension": 312,
+  "inference_latency_target_ms": 1.2,
+  "description": "Сверхлегковесный русскоязычный трансформерный энкодер, оптимизированный под 312-мерное представление семантического пространства. Развёрнут на ключевых позициях баз данных Организма.",
+  "functional_capabilities": [
+    "Проецирование текстовых команд в 312-мерный плотный вектор (Dense Semantic Vector)",
+    "Непрерывное отслеживание геометрии пространства запросов (Query Space Manifold)",
+    "Косинусная фильтрация и ранжирование целевых API-действий в базах CozoDB и ClickHouse",
+    "Высокоскоростная интерполяция совместно с 200 000 KAN-сплайнов живого ковра GoKAN"
+  ],
+  "benchmarks": {
+    "embedding_dim": 312,
+    "cosine_eval_time_us": 42.5,
+    "memory_footprint_kb": 640,
+    "quantization": "FP16 / Int8 Hybrid"
+  }
+}

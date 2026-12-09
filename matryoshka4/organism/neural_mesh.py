@@ -55,6 +55,14 @@ def serve_drakon4d_editor():
             return f.read(), 200, {"Content-Type": "text/html; charset=utf-8"}
     return "DRAKON-4D Editor loading...", 200
 
+@app.route("/voice_navigator.js")
+def serve_voice_navigator_js():
+    p = WORKSPACE_ROOT / "matryoshka4" / "organism" / "ui" / "voice_navigator.js"
+    if p.exists():
+        with open(p, "r", encoding="utf-8") as f:
+            return f.read(), 200, {"Content-Type": "application/javascript; charset=utf-8"}
+    return "/* not found */", 404
+
 # -----------------------------------------------------------------------------
 # 1. МАЛЫЕ НЕЙРОСЕТИ ОРГАНИЗМА (ON-DEVICE CPU NEURAL MODELS)
 # -----------------------------------------------------------------------------
@@ -624,6 +632,88 @@ def action_scenario():
     )
     result["scenario_requested"] = scenario_type
     return jsonify(result)
+
+
+# -----------------------------------------------------------------------------
+# ТОЛМАЧИ И ГОЛОСОВОЕ УПРАВЛЕНИЕ ОРГАНИЗМА (TOLMACH_GO & VOICE CONTROL)
+# -----------------------------------------------------------------------------
+
+@app.route("/api/voice/command", methods=["POST"])
+def api_voice_command():
+    data = request.get_json(force=True, silent=True) or {}
+    text = data.get("text") or data.get("spoken_text") or data.get("command") or ""
+    if not text.strip():
+        return jsonify({"status": "ERROR", "error": "Текст голосовой команды обязателен"}), 400
+
+    from models.tolmach_go.tolmach_engine import tolmach_voice_engine
+    result = tolmach_voice_engine.process_voice_command(text)
+    return jsonify(result)
+
+
+@app.route("/api/voice/anticipate", methods=["POST"])
+def api_voice_anticipate():
+    data = request.get_json(force=True, silent=True) or {}
+    partial_text = data.get("partial_text") or data.get("text") or ""
+
+    from models.tolmach_go.tolmach_engine import tolmach_voice_engine
+    res = tolmach_voice_engine.anticipate_pre_query(partial_text)
+    return jsonify(res)
+
+
+@app.route("/api/voice/synthesize", methods=["GET", "POST"])
+def api_voice_synthesize():
+    if request.method == "POST":
+        data = request.get_json(force=True, silent=True) or {}
+        text = data.get("text", "Команда выполнена организмом.")
+    else:
+        text = request.args.get("text", "Команда выполнена организмом.")
+
+    from models.tolmach_go.tolmach_engine import tolmach_voice_engine
+    wav_bytes = tolmach_voice_engine.generate_speech_wav(text)
+    return Response(wav_bytes, mimetype="audio/wav")
+
+
+@app.route("/api/voice/models", methods=["GET"])
+def api_voice_models():
+    from models.tolmach_go.tolmach_engine import tolmach_voice_engine
+    return jsonify({
+        "status": "OK",
+        "models": {
+            "rubert_mini_frida": {
+                "name": "rubert-mini-frida",
+                "specialization": "Семантический толмач-переводчик смыслов, деконструктор сленга и верификатор намерений",
+                "role": "Переводит живую речь в ДРАКОН-команды и отсматривает правильность понимания вопроса",
+                "intents_count": len(tolmach_voice_engine.frida.action_intents),
+                "slang_terms_count": len(tolmach_voice_engine.frida.slang_dict)
+            },
+            "rubert_tiny_turbo_312d": {
+                "name": "rubert-tiny-turbo (312d)",
+                "specialization": "312-мерный компактный энкодер семантического пространства и пространства запросов",
+                "role": "Стоит в базах данных (CozoDB / ClickHouse) совместно с ковром нано-моделек GoKAN",
+                "latent_dimension": 312,
+                "anchors_indexed": len(tolmach_voice_engine.turbo_312d.semantic_anchors)
+            },
+            "gokan_carpet_symbiosis": {
+                "name": "Живой ковёр GoKAN (200 000 KAN)",
+                "anticipation": "Упреждающая подсветка до того как вопрос прозвучал (< 2 мс)",
+                "status": "ACTIVE"
+            }
+        },
+        "stats": {
+            "total_voice_commands_executed": tolmach_voice_engine.total_voice_commands,
+            "recent_history": tolmach_voice_engine.history[:5]
+        }
+    })
+
+
+@app.route("/api/voice/commands-catalog", methods=["GET"])
+def api_voice_commands_catalog():
+    from models.tolmach_go.tolmach_engine import tolmach_voice_engine
+    return jsonify({
+        "status": "OK",
+        "action_intents": tolmach_voice_engine.frida.action_intents,
+        "slang_dictionary": tolmach_voice_engine.frida.slang_dict
+    })
 
 
 if __name__ == "__main__":

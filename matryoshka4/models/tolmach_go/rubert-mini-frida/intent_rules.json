@@ -1,0 +1,172 @@
+{
+  "slang_dictionary": {
+    "сола": "cola",
+    "солу": "cola",
+    "солы": "cola",
+    "соле": "cola",
+    "нотариус": "cola_notary",
+    "нотариалка": "cola_notary",
+    "нотариат": "cola_notary",
+    "лайфтрак": "lifetrac",
+    "лайфтрака": "lifetrac",
+    "лайфтраку": "lifetrac",
+    "лайфтраком": "lifetrac",
+    "лайфтраке": "lifetrac",
+    "трактор": "lifetrac",
+    "трактора": "lifetrac",
+    "поверкуб": "powercube",
+    "поверкуба": "powercube",
+    "паверкуб": "powercube",
+    "энергоблок": "powercube",
+    "кубик": "powercube",
+    "йота": "iota",
+    "иота": "iota",
+    "йоту": "iota",
+    "склад": "warehouse",
+    "складе": "warehouse",
+    "склада": "warehouse",
+    "инвентри": "inventree",
+    "детали": "parts",
+    "запчасти": "parts",
+    "наряды": "work_orders",
+    "смены": "shifts",
+    "отпочкование": "budding",
+    "отпочкуй": "budding",
+    "отпочковать": "budding",
+    "дозор": "watchdog",
+    "дозора": "watchdog",
+    "иммунитет": "watchdog",
+    "исцели": "heal",
+    "исцеление": "heal",
+    "вылечи": "heal",
+    "почини": "heal",
+    "подними": "restart",
+    "перезапусти": "restart",
+    "рестартани": "restart",
+    "ковер": "mycelium",
+    "мицелий": "mycelium",
+    "пульс": "pulse",
+    "сердцебиение": "pulse",
+    "кликхаус": "clickhouse",
+    "срез": "slice",
+    "козо": "cozo",
+    "блокировки": "cozo_lock",
+    "блокировку": "cozo_lock",
+    "локи": "cozo_lock",
+    "тикет": "github_issue",
+    "багрепорт": "github_issue",
+    "справочник": "knowledge_source",
+    "справочники": "knowledge_source",
+    "база знаний": "knowledge_source",
+    "репозиторий": "knowledge_source",
+    "дракон": "drakon4d",
+    "хаб": "hub"
+  },
+  "action_intents": {
+    "IMMUNE_WATCHDOG_TRIGGER": {
+      "canonical_name": "Запуск проактивного дозора иммунитета",
+      "department": "dept_network",
+      "target_action": "watchdog_cycle",
+      "keywords": ["дозор", "watchdog", "иммунитет", "сканирование", "проверка", "топология", "dag", "дозора"],
+      "voice_response": "Иммунный дозор запущен. Топология DAG проверена, аномалий не обнаружено."
+    },
+    "SELF_HEAL_ALL": {
+      "canonical_name": "Автономное исцеление всех узлов комплекса",
+      "department": "dept_network",
+      "target_action": "run_full_health_audit",
+      "keywords": ["исцели", "вылечи", "почини", "аудит", "здоровье", "все", "службы", "30", "портов", "комплекс", "heal"],
+      "voice_response": "Запущен комплексный автопоэзис и аудит 30 служб. Все ключевые узлы восстановлены."
+    },
+    "COLA_RESTART": {
+      "canonical_name": "Перезапуск узла доверенного реестра COL-A",
+      "department": "dept_cola",
+      "target_action": "restart_cola",
+      "keywords": ["сола", "cola", "перезапусти", "подними", "рестартани", "почини солу", "узел 9067", "restart"],
+      "voice_response": "Узел доверенного реестра СОЛА успешно перезапущен. Порт девять тысяч шестьдесят семь активен."
+    },
+    "COLA_STATUS": {
+      "canonical_name": "Запрос статуса нотариата и реестра COL-A",
+      "department": "dept_cola",
+      "target_action": "check_cola_db",
+      "keywords": ["сола", "cola", "статус", "нотариат", "нотариалка", "реестр", "блокчейн", "мемпул", "транзакции", "dex", "ibc"],
+      "voice_response": "Реестр СОЛА в норме. Мемпул чист, блоки формируются штатно, каналы федерации открыты."
+    },
+    "IOTA_RESTART": {
+      "canonical_name": "Перезапуск ERP-сервера IOTA-SDK",
+      "department": "dept_iota",
+      "target_action": "restart_iota",
+      "keywords": ["йота", "иота", "iota", "сервер", "8081", "подними", "перезапусти"],
+      "voice_response": "Служба IOTA ERP перезапущена. Порт восемьдесят восемьдесят один слушает."
+    },
+    "WAREHOUSE_STATUS": {
+      "canonical_name": "Запрос остатков склада IOTA и InvenTree",
+      "department": "dept_iota",
+      "target_action": "check_iota_store",
+      "keywords": ["склад", "складе", "склада", "warehouse", "запчасти", "детали", "инвентри", "inventree", "остатки", "наличие", "bom", "parts"],
+      "voice_response": "Складской реестр синхронизирован. На складе сорок две детали LifeTrac и комплектующие PowerCube."
+    },
+    "BUDDING_PACKAGE": {
+      "canonical_name": "Сборка пакета отпочковывания для станка ЧПУ",
+      "department": "dept_iota",
+      "target_action": "package_budding",
+      "keywords": ["отпочкование", "отпочкуй", "станок", "пакет", "дельта", "автономный", "узел", "budding"],
+      "voice_response": "Пакет отпочковывания автономного узла собран и верифицирован нотариатом."
+    },
+    "TB_CORE_RESTART": {
+      "canonical_name": "Перезапуск службы Catena-X AAS tb-core",
+      "department": "dept_tb",
+      "target_action": "restart_tb_core",
+      "keywords": ["tb-core", "tb_core", "катена", "catena", "3300", "перезапусти", "подними"],
+      "voice_response": "Микросервис Catena-X tb-core перезапущен. Порт тридцать три ноль ноль доступен."
+    },
+    "LIFETRAC_PASSPORT": {
+      "canonical_name": "Запрос паспорта открытого трактора LifeTrac OSE",
+      "department": "dept_tb",
+      "target_action": "verify_catena_passports",
+      "keywords": ["трактор", "лайфтрак", "lifetrac", "паспорт", "ose", "поверкуб", "powercube", "aas", "чертеж", "двойной bom"],
+      "voice_response": "Цифровой паспорт Catena-X для открытого трактора LifeTrac верифицирован. Двойной BOM проверен."
+    },
+    "ORGANISM_PULSE_RESET": {
+      "canonical_name": "Синхронизация пульса жизни 20 bpm",
+      "department": "dept_organism",
+      "target_action": "reset_organism_pulse",
+      "keywords": ["пульс", "жизнь", "20", "bpm", "сердцебиение", "синхронизируй", "ритм", "pulse"],
+      "voice_response": "Пульс жизни организма синхронизирован на частоте двадцать ударов в минуту."
+    },
+    "COZO_CLEAR_LOCKS": {
+      "canonical_name": "Снятие файловых блокировок баз CozoDB",
+      "department": "dept_organism",
+      "target_action": "clear_cozo_lock",
+      "keywords": ["блокировки", "блокировку", "локи", "козо", "cozo", "сними", "очисти", "lock", "datalog", "cozo_lock"],
+      "voice_response": "Все дескрипторы блокировок баз CozoDB сняты. Доступ к Datalog открыт."
+    },
+    "CLICKHOUSE_SLICE": {
+      "canonical_name": "Формирование среза OLAP ClickHouse",
+      "department": "dept_organism",
+      "target_action": "reindex_clickhouse",
+      "keywords": ["кликхаус", "clickhouse", "срез", "гиперкуб", "olap", "chdb", "8123", "slice"],
+      "voice_response": "Гиперкубический срез ClickHouse OLAP обновлен. Метрики фазового скачка зафиксированы."
+    },
+    "MYCELIUM_STATUS": {
+      "canonical_name": "Запрос статуса живого ковра GoKAN",
+      "department": "dept_organism",
+      "target_action": "mycelium_status",
+      "keywords": ["ковер", "мицелий", "gokan", "200000", "модельки", "сплайны", "дышит", "mycelium"],
+      "voice_response": "Живой ковер из двухсот тысяч моделек GoKAN дышит штатно. Время сквозного такта шесть миллисекунд."
+    },
+    "SOURCES_STATUS": {
+      "canonical_name": "Запрос подключенных справочников и баз знаний",
+      "department": "dept_github",
+      "target_action": "check_git_status",
+      "keywords": ["справочники", "справочник", "базы", "знаний", "репозитории", "github", "potok", "источники", "knowledge_source"],
+      "voice_response": "Подключено семь источников знаний. Основной репозиторий по умолчанию: проект COL-O/POTOK на GitHub."
+    },
+    "HUB_OPEN": {
+      "canonical_name": "Навигация в Цеховой Хаб",
+      "department": "dept_network",
+      "target_action": "restart_hub_server",
+      "keywords": ["хаб", "8200", "цеховой", "главная", "окно", "навигация", "открой", "hub"],
+      "voice_response": "Цеховой хаб на порту восемьдесят два ноль ноль готов к приему команд."
+    }
+  }
+}

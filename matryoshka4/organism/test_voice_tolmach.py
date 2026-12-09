@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""
+test_voice_tolmach.py — Модульные тесты системы Голосового Управления и Моделей-Толмачей.
+Проверяет:
+1. rubert-tiny-turbo (312d) — размерность 312, L2-нормализацию, косинусную геометрию запросов.
+2. rubert-mini-frida — деконструкцию сленга, верификацию правильности понимания («о чем речь»).
+3. GoKAN Anticipatory Priming — упреждающую подсветку до того, как вопрос прозвучал.
+4. Сквозное исполнение голосовых команд во всех отделах комплекса.
+5. Генерацию речевых ответов и акустических WAV-буферов.
+"""
+
+import sys
+import unittest
+import numpy as np
+from pathlib import Path
+
+WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(WORKSPACE_ROOT / "matryoshka4"))
+
+from models.tolmach_go.tolmach_engine import (
+    RuBertTinyTurbo312d,
+    RuBertMiniFrida,
+    TolmachVoiceCoordinator,
+    tolmach_voice_engine
+)
+
+class TestVoiceTolmach(unittest.TestCase):
+    def setUp(self):
+        self.turbo = RuBertTinyTurbo312d()
+        self.frida = RuBertMiniFrida()
+        self.engine = TolmachVoiceCoordinator()
+
+    def test_rubert_tiny_turbo_embedding_dim(self):
+        vec = self.turbo.encode_text_312d("перезапусти узел сола и проверь нотариат")
+        self.assertIsInstance(vec, np.ndarray)
+        self.assertEqual(vec.shape, (312,), "Размерность вектора должна быть строго 312d")
+        self.assertEqual(vec.dtype, np.float32)
+        norm = np.linalg.norm(vec)
+        self.assertAlmostEqual(norm, 1.0, places=4, msg="Вектор 312d должен быть L2-нормализован")
+
+    def test_rubert_tiny_turbo_query_space_matching(self):
+        vec = self.turbo.encode_text_312d("статус склада остатки деталей")
+        matches = self.turbo.query_space_match(vec)
+        self.assertTrue(len(matches) > 0)
+        self.assertIsInstance(matches[0][0], str)
+        self.assertIsInstance(matches[0][1], float)
+
+    def test_rubert_mini_frida_slang_translation(self):
+        res = self.frida.translate_and_verify("почини солу и глянь на складе детали для лайфтрака")
+        self.assertIn("солу➔cola", res["slang_hits"])
+        self.assertIn("лайфтрака➔lifetrac", res["slang_hits"])
+        self.assertIn("складе➔warehouse", res["slang_hits"])
+        self.assertIn("cola", res["normalized_phrase"])
+        self.assertIn("lifetrac", res["normalized_phrase"])
+
+    def test_rubert_mini_frida_understanding_verification(self):
+        res = self.frida.translate_and_verify("запусти дозор")
+        self.assertTrue(res["is_verified"], "Фраза 'запусти дозор' должна быть верифицирована Frida")
+        self.assertEqual(res["candidate_intent"], "IMMUNE_WATCHDOG_TRIGGER")
+        self.assertIn("Смысл верифицирован", res["verification_note"])
+
+    def test_gokan_anticipatory_priming(self):
+        # Проверка упреждающей подсветки по первым слогам (< 20 мс)
+        res = self.engine.anticipate_pre_query("лайф")
+        self.assertEqual(res["status"], "PRIMED")
+        self.assertEqual(res["gokan_carpet_status"], "ACTIVE_200K_MODELS")
+        self.assertLess(res["total_anticipation_ms"], 25.0)
+        self.assertTrue(len(res["primed_candidates"]) > 0)
+
+    def test_voice_command_watchdog(self):
+        res = self.engine.process_voice_command("Штаб, запусти дозор иммунитета")
+        self.assertEqual(res["status"], "EXECUTED")
+        self.assertEqual(res["final_intent"], "IMMUNE_WATCHDOG_TRIGGER")
+        self.assertIn("Топология DAG проверена", res["voice_response"])
+
+    def test_voice_command_cola(self):
+        res = self.engine.process_voice_command("Перезапусти солу")
+        self.assertEqual(res["status"], "EXECUTED")
+        self.assertEqual(res["final_intent"], "COLA_RESTART")
+        self.assertEqual(res["department"], "dept_cola")
+        self.assertIn("СОЛА", res["voice_response"])
+
+    def test_voice_command_warehouse(self):
+        res = self.engine.process_voice_command("Сколько деталей на складе")
+        self.assertEqual(res["status"], "EXECUTED")
+        self.assertEqual(res["final_intent"], "WAREHOUSE_STATUS")
+        self.assertEqual(res["department"], "dept_iota")
+        self.assertIn("Складской реестр синхронизирован", res["voice_response"])
+
+    def test_voice_command_lifetrac(self):
+        res = self.engine.process_voice_command("Покажи паспорт трактора Лайфтрак")
+        self.assertEqual(res["status"], "EXECUTED")
+        self.assertEqual(res["final_intent"], "LIFETRAC_PASSPORT")
+        self.assertEqual(res["department"], "dept_tb")
+        self.assertIn("LifeTrac", res["voice_response"])
+
+    def test_voice_command_cozo_lock(self):
+        res = self.engine.process_voice_command("Сними блокировки баз козо")
+        self.assertEqual(res["status"], "EXECUTED")
+        self.assertEqual(res["final_intent"], "COZO_CLEAR_LOCKS")
+        self.assertIn("CozoDB", res["voice_response"])
+
+    def test_voice_command_clickhouse(self):
+        res = self.engine.process_voice_command("Сделай срез кликхаус")
+        self.assertEqual(res["status"], "EXECUTED")
+        self.assertEqual(res["final_intent"], "CLICKHOUSE_SLICE")
+        self.assertIn("ClickHouse OLAP", res["voice_response"])
+
+    def test_speech_wav_synthesis(self):
+        wav_data = self.engine.generate_speech_wav("Команда успешно выполнена")
+        self.assertIsInstance(wav_data, bytes)
+        self.assertTrue(len(wav_data) > 1000)
+        self.assertEqual(wav_data[:4], b"RIFF", "Заголовок аудио должен быть валидным RIFF/WAVE")
+        self.assertEqual(wav_data[8:12], b"WAVE")
+
+if __name__ == "__main__":
+    unittest.main()

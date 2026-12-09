@@ -971,6 +971,15 @@ def serve_interceptor_js():
     return "/* not found */", 404
 
 
+@self_healing_bp.route("/voice_navigator.js")
+def serve_voice_navigator_sh():
+    p = WORKSPACE_ROOT / "matryoshka4" / "organism" / "ui" / "voice_navigator.js"
+    if p.exists():
+        with open(p, "r", encoding="utf-8") as f:
+            return f.read(), 200, {"Content-Type": "application/javascript; charset=utf-8"}
+    return "/* not found */", 404
+
+
 @self_healing_bp.route("/api/self-help/status", methods=["GET"])
 def api_status():
     ports_status = {}

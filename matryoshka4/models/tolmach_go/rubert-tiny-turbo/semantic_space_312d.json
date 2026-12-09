@@ -1,0 +1,81 @@
+{
+  "latent_dimension": 312,
+  "space_description": "Семантическое гиперпространство запросов Организма (312d Latent Manifold)",
+  "intent_anchors": {
+    "IMMUNE_WATCHDOG_TRIGGER": {
+      "keywords": ["дозор", "иммунитет", "сканирование", "проверка", "топология", "dag", "watchdog"],
+      "primary_axis": [0.82, 0.45, -0.12, 0.67, 0.91, -0.34, 0.22, 0.78],
+      "department": "dept_network"
+    },
+    "SELF_HEAL_ALL": {
+      "keywords": ["исцели", "вылечи", "почини", "аудит", "здоровье", "все", "службы", "30", "портов"],
+      "primary_axis": [0.75, 0.61, -0.22, 0.88, 0.43, 0.52, -0.11, 0.64],
+      "department": "dept_network"
+    },
+    "COLA_RESTART": {
+      "keywords": ["перезапусти", "сола", "cola", "узел", "9067", "рестартани", "подними", "реестр"],
+      "primary_axis": [0.93, -0.15, 0.44, 0.31, 0.72, -0.08, 0.55, 0.19],
+      "department": "dept_cola"
+    },
+    "COLA_STATUS": {
+      "keywords": ["статус", "нотариат", "сола", "блокчейн", "мемпул", "транзакции", "dex", "ibc"],
+      "primary_axis": [0.88, -0.21, 0.59, 0.40, 0.61, 0.12, 0.48, 0.25],
+      "department": "dept_cola"
+    },
+    "IOTA_RESTART": {
+      "keywords": ["перезапусти", "йота", "иота", "iota", "сервер", "8081", "подними"],
+      "primary_axis": [-0.14, 0.85, 0.62, 0.38, -0.25, 0.71, 0.33, 0.42],
+      "department": "dept_iota"
+    },
+    "WAREHOUSE_STATUS": {
+      "keywords": ["склад", "запчасти", "детали", "инвентри", "inventree", "остатки", "наличие", "bom"],
+      "primary_axis": [-0.22, 0.91, 0.74, 0.45, -0.18, 0.65, 0.29, 0.51],
+      "department": "dept_iota"
+    },
+    "BUDDING_PACKAGE": {
+      "keywords": ["отпочкование", "отпочковать", "станок", "пакет", "дельта", "автономный", "узел"],
+      "primary_axis": [-0.10, 0.79, 0.81, 0.52, -0.05, 0.58, 0.41, 0.60],
+      "department": "dept_iota"
+    },
+    "TB_CORE_RESTART": {
+      "keywords": ["перезапусти", "tb-core", "tb_core", "3300", "catena", "катена", "подними"],
+      "primary_axis": [0.35, 0.41, -0.65, 0.82, 0.19, 0.44, -0.31, 0.57],
+      "department": "dept_tb"
+    },
+    "LIFETRAC_PASSPORT": {
+      "keywords": ["трактор", "лайфтрак", "lifetrac", "паспорт", "ose", "поверкуб", "powercube", "aas"],
+      "primary_axis": [0.42, 0.55, -0.71, 0.89, 0.28, 0.39, -0.24, 0.63],
+      "department": "dept_tb"
+    },
+    "ORGANISM_PULSE_RESET": {
+      "keywords": ["пульс", "жизнь", "20", "bpm", "сердцебиение", "синхронизируй", "ритм"],
+      "primary_axis": [0.65, 0.32, 0.11, -0.42, 0.89, 0.74, 0.52, -0.15],
+      "department": "dept_organism"
+    },
+    "COZO_CLEAR_LOCKS": {
+      "keywords": ["блокировки", "локи", "козо", "cozo", "сними", "очисти", "lock", "datalog"],
+      "primary_axis": [0.58, 0.29, 0.25, -0.31, 0.82, 0.68, 0.49, -0.22],
+      "department": "dept_organism"
+    },
+    "CLICKHOUSE_SLICE": {
+      "keywords": ["кликхаус", "clickhouse", "срез", "гиперкуб", "olap", "chdb", "8123"],
+      "primary_axis": [0.71, 0.18, 0.33, -0.25, 0.85, 0.61, 0.58, -0.09],
+      "department": "dept_organism"
+    },
+    "MYCELIUM_STATUS": {
+      "keywords": ["ковер", "мицелий", "gokan", "200000", "модельки", "сплайны", "дышит"],
+      "primary_axis": [0.62, 0.44, 0.19, -0.38, 0.94, 0.77, 0.45, -0.11],
+      "department": "dept_organism"
+    },
+    "SOURCES_STATUS": {
+      "keywords": ["справочники", "базы", "знаний", "репозитории", "github", "potok", "источники"],
+      "primary_axis": [0.12, 0.25, 0.48, 0.39, 0.55, -0.41, 0.72, 0.33],
+      "department": "dept_github"
+    },
+    "HUB_OPEN": {
+      "keywords": ["хаб", "8200", "цеховой", "главная", "окно", "навигация", "открой"],
+      "primary_axis": [0.29, 0.33, 0.12, 0.45, 0.41, 0.18, 0.62, 0.24],
+      "department": "dept_network"
+    }
+  }
+}
