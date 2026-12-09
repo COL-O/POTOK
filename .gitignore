@@ -9,6 +9,7 @@ matryoshka4/erp/inventree/
 /data/
 *.wal
 *.log
+*.dxf
 
 # Покрытие и профили
 coverage.out
