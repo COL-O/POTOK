@@ -1221,6 +1221,72 @@ def get_upk_matrix_demo():
     })
 
 
+# -----------------------------------------------------------------------------
+# ОБЩАЯ СЕМАНТИЧЕСКАЯ БАЗА COZODB (ШВЕДОВА & ЖИНКИН)
+# -----------------------------------------------------------------------------
+
+@drakon4d_bp.route("/api/cozo/shvedova/volumes", methods=["GET"])
+def get_cozo_shvedova_volumes():
+    """Возвращает тома Русского Семантического Словаря Шведовой из CozoDB"""
+    from organism.cozo_shvedova_lexicon import cozo_shvedova_lexicon
+    vols = cozo_shvedova_lexicon.get_volumes()
+    return jsonify({"status": "OK", "count": len(vols), "volumes": vols})
+
+
+@drakon4d_bp.route("/api/cozo/shvedova/classes", methods=["GET"])
+def get_cozo_shvedova_classes():
+    """Возвращает классы понятий Шведовой из CozoDB"""
+    from organism.cozo_shvedova_lexicon import cozo_shvedova_lexicon
+    classes = cozo_shvedova_lexicon.get_classes()
+    return jsonify({"status": "OK", "count": len(classes), "classes": classes})
+
+
+@drakon4d_bp.route("/api/cozo/shvedova/lexicon", methods=["GET"])
+def get_cozo_shvedova_lexicon():
+    """Возвращает 4-слойный лексикон понятий из CozoDB (с фильтром ?class_id=)"""
+    from organism.cozo_shvedova_lexicon import cozo_shvedova_lexicon
+    cid = request.args.get("class_id")
+    words = cozo_shvedova_lexicon.get_lexicon(cid)
+    return jsonify({"status": "OK", "count": len(words), "words": words})
+
+
+@drakon4d_bp.route("/api/cozo/shvedova/word/<path:word_ru>", methods=["GET"])
+def get_cozo_shvedova_word(word_ru):
+    """Возвращает 4-слойные данные по слову из CozoDB"""
+    from organism.cozo_shvedova_lexicon import cozo_shvedova_lexicon
+    word = cozo_shvedova_lexicon.get_word_by_ru(word_ru)
+    if not word:
+        return jsonify({"status": "NOT_FOUND", "message": f"Слово '{word_ru}' не найдено в CozoDB"}), 404
+    return jsonify({"status": "OK", "word": word})
+
+
+@drakon4d_bp.route("/api/cozo/shvedova/links", methods=["GET"])
+def get_cozo_shvedova_links():
+    """Возвращает граф семантических связей Datalog между понятиями"""
+    from organism.cozo_shvedova_lexicon import cozo_shvedova_lexicon
+    links = cozo_shvedova_lexicon.get_concept_links()
+    return jsonify({"status": "OK", "count": len(links), "links": links})
+
+
+@drakon4d_bp.route("/api/cozo/shvedova/query", methods=["POST"])
+def post_cozo_shvedova_query():
+    """Исполнение произвольного Datalog-запроса пользователя к CozoDB"""
+    from organism.cozo_shvedova_lexicon import cozo_shvedova_lexicon
+    data = request.get_json(silent=True) or {}
+    q = data.get("query", "?[word_ru, definition] := *upk_lexicon{word_ru, definition}")
+    res = cozo_shvedova_lexicon.execute_custom_datalog(q)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/cozo/shvedova/badge/<path:word_ru>", methods=["GET"])
+def get_cozo_shvedova_badge(word_ru):
+    """Генерация 3D SVG-бейджа понятия непосредственно из базы CozoDB"""
+    from flask import Response
+    from organism.cozo_shvedova_lexicon import cozo_shvedova_lexicon
+    svg = cozo_shvedova_lexicon.generate_svg_from_cozo(word_ru)
+    return Response(svg, mimetype="image/svg+xml")
+
+
 
 
 
