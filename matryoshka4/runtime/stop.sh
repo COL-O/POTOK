@@ -26,6 +26,13 @@ stop_pid "$M4_DATA/inventree.pid" "InvenTree"
 stop_pid "$M4_DATA/openobserve.pid" "OpenObserve"
 stop_pid "$M4_DATA/robofactory.pid" "RoboFactory CozoDB"
 stop_pid "$M4_DATA/organism.pid" "Нервная Система Организма"
+stop_pid "$M4_DATA/victoriametrics.pid" "VictoriaMetrics"
+stop_pid "$M4_DATA/clickhouse.pid" "ClickHouse OLAP"
+stop_pid "$M4_DATA/cola.pid" "COL-A Реестр"
+stop_pid "$M4_DATA/iota.pid" "IOTA-SDK"
+stop_pid "$M4_DATA/silero_tts.pid" "Silero TTS"
+stop_pid "$M4_DATA/vosk_stt.pid" "Vosk STT"
+stop_pid "$M4_DATA/silero_harmonizer.pid" "Silero Harmonizer"
 
 if [ -d "$M4_ROOT/erp/pgdata" ]; then
     echo "Остановка PostgreSQL ERP..."
