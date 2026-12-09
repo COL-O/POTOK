@@ -3,9 +3,11 @@
  *
  * Возможности:
  * 1. Активация любой команды и действия в проекте голосом.
- * 2. Озвучка результатов голосом (Speech Synthesis TTS).
- * 3. Нано-подсветка GoKAN (< 2 мс) до того, как вопрос прозвучал полностью.
- * 4. Толмачи: rubert-mini-frida (деконструкция сленга) и rubert-tiny-turbo (312d вектор в БД).
+ * 2. Озвучка результатов голосом (Silero Clean TTS :8700 + Speech Synthesis).
+ * 3. Все настройки производителя Silero TTS: aidar, baya, kseniya, xenia, eugene, random;
+ *    частоты 8k, 24k, 48k; просодия (rate, pitch), ударения '+', буква 'ё', SSML.
+ * 4. Нано-подсветка GoKAN (< 2 мс) до того, как вопрос прозвучал полностью.
+ * 5. Толмачи: rubert-mini-frida (деконструкция сленга) и rubert-tiny-turbo (312d вектор в БД).
  */
 
 (function() {
@@ -15,6 +17,18 @@
   let recognition = null;
   let isListening = false;
   let ttsMuted = false;
+  let activeAudio = null;
+
+  // Конфигурация Silero по спецификации производителя
+  let sileroSettings = {
+    speaker: "baya",
+    sampleRate: 24000,
+    rate: 1.0,
+    pitch: 0,
+    putAccent: true,
+    putYo: true,
+    engine: "silero" // "silero" или "browser"
+  };
 
   // Инициализация Web Speech API
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -72,7 +86,7 @@
           position: absolute;
           bottom: 66px;
           right: 0;
-          width: 380px;
+          width: 410px;
           background: #0f172a;
           border: 1px solid #1e293b;
           border-radius: 12px;
@@ -104,7 +118,7 @@
           border: 1px solid #1e293b;
           border-radius: 6px;
           padding: 8px 10px;
-          min-height: 40px;
+          min-height: 38px;
           font-style: italic;
           color: #cbd5e1;
         }
@@ -129,7 +143,7 @@
         .voice-chips {
           display: flex;
           flex-wrap: wrap;
-          gap: 6px;
+          gap: 5px;
           margin-top: 4px;
         }
         .voice-chip {
@@ -147,6 +161,25 @@
           color: #fff;
           border-color: #38bdf8;
         }
+        .voice-select {
+          background: #080c14;
+          border: 1px solid #1e293b;
+          border-radius: 4px;
+          color: #fff;
+          padding: 3px 6px;
+          font-size: 11px;
+          width: 100%;
+        }
+        .voice-drawer {
+          display: none;
+          background: #080c14;
+          border: 1px solid #1e293b;
+          border-radius: 6px;
+          padding: 10px;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .voice-drawer.open { display: flex; }
       </style>
 
       <button class="voice-fab-btn" id="voice-fab-trigger" onclick="window.__organismVoice.toggle()" title="Голосовой пульт Толмача">
@@ -157,8 +190,75 @@
         <div class="voice-header">
           <b>🎙️ Голосовой Пульт Толмача (tolmach_go)</b>
           <div style="display:flex; align-items:center; gap:6px;">
+            <button class="voice-chip" id="voice-settings-toggle-btn" onclick="window.__organismVoice.toggleSettings()">⚙️ Настройки Silero</button>
             <button class="voice-chip" id="voice-tts-toggle-btn" onclick="window.__organismVoice.toggleTTS()">🔊 Озвучка: ВКЛ</button>
             <button class="voice-chip" onclick="window.__organismVoice.close()">✕</button>
+          </div>
+        </div>
+
+        <!-- ВЫДВИЖНЫЕ НАСТРОЙКИ SILERO TTS ПО ДОКУМЕНТАЦИИ ПРОИЗВОДИТЕЛЯ -->
+        <div class="voice-drawer" id="voice-settings-drawer">
+          <div style="font-weight:700; color:#f8fafc; font-size:11px; display:flex; justify-content:space-between;">
+            <span>Спецификация Silero Clean TTS (v4/v5)</span>
+            <span style="color:#10b981; font-family:monospace;">:8700 OK</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <div>
+              <label style="font-size:10px; color:#94a3b8;">Голос (Спикер):</label>
+              <select id="voice-cfg-speaker" class="voice-select" onchange="window.__organismVoice.updateCfg()">
+                <option value="baya" selected>Baya (Диспетчер цеха)</option>
+                <option value="aidar">Aidar (Наставник-бас)</option>
+                <option value="kseniya">Kseniya (Тёплый ассистент)</option>
+                <option value="xenia">Xenia (Деловой аналитик)</option>
+                <option value="eugene">Eugene (Инженер ЧПУ)</option>
+                <option value="random">Random (Адаптивный)</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:10px; color:#94a3b8;">Частота (Sample Rate):</label>
+              <select id="voice-cfg-sr" class="voice-select" onchange="window.__organismVoice.updateCfg()">
+                <option value="24000" selected>24 000 Гц (Стандарт)</option>
+                <option value="48000">48 000 Гц (Студийное Hi-Fi)</option>
+                <option value="8000">8 000 Гц (Рация / Телефон)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8;">
+                <span>Скорость (Rate):</span>
+                <span id="voice-val-rate">1.0x</span>
+              </div>
+              <input type="range" id="voice-cfg-rate" min="0.5" max="1.8" step="0.05" value="1.0" style="width:100%;" oninput="window.__organismVoice.updateCfg()">
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8;">
+                <span>Высота (Pitch):</span>
+                <span id="voice-val-pitch">0 st</span>
+              </div>
+              <input type="range" id="voice-cfg-pitch" min="-6" max="6" step="1" value="0" style="width:100%;" oninput="window.__organismVoice.updateCfg()">
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px;">
+            <label style="display:flex; align-items:center; gap:4px; color:#cbd5e1; cursor:pointer;">
+              <input type="checkbox" id="voice-cfg-accent" checked onchange="window.__organismVoice.updateCfg()">
+              <span>Ударения '+' (put_accent)</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:4px; color:#cbd5e1; cursor:pointer;">
+              <input type="checkbox" id="voice-cfg-yo" checked onchange="window.__organismVoice.updateCfg()">
+              <span>Буква 'ё' (put_yo)</span>
+            </label>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-top:4px;">
+            <select id="voice-cfg-engine" class="voice-select" style="font-size:10px; width:auto;" onchange="window.__organismVoice.updateCfg()">
+              <option value="silero" selected>⚡ Silero Clean TTS (:8700)</option>
+              <option value="browser">🌐 Web Speech API (Браузер)</option>
+            </select>
+            <button class="voice-chip" style="background:#2563eb; color:#fff;" onclick="window.__organismVoice.testVoiceSample()">🔊 Протестировать голос</button>
           </div>
         </div>
 
@@ -230,6 +330,24 @@
     close: function() {
       document.getElementById('voice-control-panel').classList.remove('open');
       this.stopListening();
+    },
+
+    toggleSettings: function() {
+      const drawer = document.getElementById('voice-settings-drawer');
+      drawer.classList.toggle('open');
+    },
+
+    updateCfg: function() {
+      sileroSettings.speaker = document.getElementById('voice-cfg-speaker').value;
+      sileroSettings.sampleRate = parseInt(document.getElementById('voice-cfg-sr').value, 10);
+      sileroSettings.rate = parseFloat(document.getElementById('voice-cfg-rate').value);
+      sileroSettings.pitch = parseInt(document.getElementById('voice-cfg-pitch').value, 10);
+      sileroSettings.putAccent = document.getElementById('voice-cfg-accent').checked;
+      sileroSettings.putYo = document.getElementById('voice-cfg-yo').checked;
+      sileroSettings.engine = document.getElementById('voice-cfg-engine').value;
+
+      document.getElementById('voice-val-rate').innerText = sileroSettings.rate.toFixed(2) + 'x';
+      document.getElementById('voice-val-pitch').innerText = sileroSettings.pitch > 0 ? `+${sileroSettings.pitch} st` : `${sileroSettings.pitch} st`;
     },
 
     toggleTTS: function() {
@@ -320,14 +438,14 @@
 
         const latency = data.latency_ms || 1.8;
         const conf = Math.round((data.frida_verification?.confidence || 0.95) * 100);
-        respMeta.innerText = `Frida (Conf: ${conf}%) · Turbo 312d · Затрачено: ${latency} мс`;
+        respMeta.innerText = `Frida (Conf: ${conf}%) · Turbo 312d · Silero [${sileroSettings.speaker}] · Затрачено: ${latency} мс`;
 
         // Озвучка ответа
         if (!ttsMuted && data.voice_response) {
           this.speak(data.voice_response);
         }
 
-        // Обновление интерфейсов при необходимости
+        // Обновление интерфейсов
         if (window.refreshStatus) window.refreshStatus();
         if (window.refreshIncidents) window.refreshIncidents();
       } catch (e) {
@@ -345,34 +463,62 @@
       }
     },
 
-    // Синтез речи (TTS)
+    // Синтез речи (TTS) со всеми параметрами Silero
     speak: function(text) {
       if (!text || ttsMuted) return;
 
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'ru-RU';
-        utter.rate = 1.05;
-        utter.pitch = 1.0;
+      if (sileroSettings.engine === "silero") {
+        // Серверный Silero Clean TTS (:8700)
+        if (activeAudio) {
+          try { activeAudio.pause(); } catch(e){}
+        }
 
-        // Поиск русского голоса
-        const voices = window.speechSynthesis.getVoices();
-        const ruVoice = voices.find(v => v.lang.startsWith('ru'));
-        if (ruVoice) utter.voice = ruVoice;
+        const params = new URLSearchParams({
+          text: text,
+          speaker: sileroSettings.speaker,
+          sample_rate: sileroSettings.sampleRate,
+          speed: sileroSettings.rate,
+          pitch: sileroSettings.pitch,
+          put_accent: sileroSettings.putAccent,
+          put_yo: sileroSettings.putYo
+        });
 
-        window.speechSynthesis.speak(utter);
+        const url = `/api/voice/synthesize?` + params.toString();
+        activeAudio = new Audio(url);
+        activeAudio.play().catch(e => {
+          console.warn('Silero audio playback fallback to browser speech:', e);
+          this.speakBrowser(text);
+        });
       } else {
-        // Серверный аудиопоток
-        const audio = new Audio('/api/voice/synthesize?text=' + encodeURIComponent(text));
-        audio.play().catch(e => console.warn('Audio play err:', e));
+        this.speakBrowser(text);
       }
+    },
+
+    speakBrowser: function(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'ru-RU';
+      utter.rate = sileroSettings.rate;
+      utter.pitch = 1.0 + (sileroSettings.pitch * 0.08);
+
+      const voices = window.speechSynthesis.getVoices();
+      const ruVoice = voices.find(v => v.lang.startsWith('ru'));
+      if (ruVoice) utter.voice = ruVoice;
+
+      window.speechSynthesis.speak(utter);
     },
 
     repeatSpeech: function() {
       if (this.lastSpokenResponse) {
         this.speak(this.lastSpokenResponse);
       }
+    },
+
+    testVoiceSample: function() {
+      const spk = sileroSettings.speaker;
+      const phrase = `Голос ${spk} активирован. Матр+ёшка четыре ноль готова к выполнению команд цеха.`;
+      this.speak(phrase);
     }
   };
 

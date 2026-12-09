@@ -1,0 +1,72 @@
+{
+  "ssml_version": "1.1-silero-extended",
+  "root_tag": "speak",
+  "supported_elements": {
+    "prosody": {
+      "attributes": {
+        "rate": {
+          "type": "string_or_percentage",
+          "allowed_values": ["x-slow", "slow", "medium", "fast", "x-fast"],
+          "percentage_range": "50% - 200%",
+          "description": "Скорость воспроизведения речи (0.5x - 2.0x)"
+        },
+        "pitch": {
+          "type": "string_or_semitones",
+          "allowed_values": ["x-low", "low", "medium", "high", "x-high"],
+          "semitones_range": "-12st to +12st",
+          "description": "Высота основного тона голоса"
+        },
+        "volume": {
+          "type": "string_or_db",
+          "allowed_values": ["silent", "x-soft", "soft", "medium", "loud", "x-loud"],
+          "db_range": "-18dB to +12dB",
+          "description": "Громкость воспроизведения"
+        }
+      }
+    },
+    "break": {
+      "attributes": {
+        "time": {
+          "type": "duration",
+          "examples": ["100ms", "250ms", "500ms", "1s", "2s"],
+          "max_duration": "5000ms",
+          "description": "Пауза заданной длительности"
+        },
+        "strength": {
+          "type": "string",
+          "allowed_values": ["none", "x-weak", "weak", "medium", "strong", "x-strong"]
+        }
+      }
+    },
+    "emphasis": {
+      "attributes": {
+        "level": {
+          "type": "string",
+          "allowed_values": ["strong", "moderate", "reduced", "none"],
+          "description": "Степень эмфатического ударения на слове или фразе"
+        }
+      }
+    },
+    "sub": {
+      "attributes": {
+        "alias": {
+          "type": "string",
+          "description": "Замена аббревиатуры или формулы на речевой эквивалент (например <sub alias='Оупен Сорс Эколоджи'>OSE</sub>)"
+        }
+      }
+    }
+  },
+  "stress_grammar": {
+    "rule": "Символ '+' ставится перед ударной гласной (а, о, у, ы, э, я, ё, ю, и, е).",
+    "examples": [
+      {"text": "Матр+ёшка", "phonetic": "матрЁшка"},
+      {"text": "Лайфт+рак", "phonetic": "лайфтРАк"},
+      {"text": "Поверк+уб", "phonetic": "поверкУб"},
+      {"text": "С+ОЛА", "phonetic": "сОла"},
+      {"text": "п+олка", "phonetic": "пОлка"},
+      {"text": "полк+а", "phonetic": "полкА"},
+      {"text": "зам+ок", "phonetic": "замОк"},
+      {"text": "з+амок", "phonetic": "зАмок"}
+    ]
+  }
+}

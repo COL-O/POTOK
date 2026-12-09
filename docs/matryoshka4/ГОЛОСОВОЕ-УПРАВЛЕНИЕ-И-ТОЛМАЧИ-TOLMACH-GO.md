@@ -146,14 +146,14 @@ curl -X POST http://127.0.0.1:8003/api/voice/anticipate \
 ```
 
 ### `GET /api/voice/synthesize?text=...`
-Синтез аудиопотока WAV (PCM 16-bit, 22050 Hz) для прямого воспроизведения в динамиках.
+Синтез аудиопотока WAV (PCM 16-bit) для прямого воспроизведения в динамиках (поддерживает `speaker`, `sample_rate`, `rate`, `pitch`, `put_accent`, `put_yo`, `ssml`).
 
 ### `GET /api/voice/models`
 Спецификация моделей `rubert-mini-frida`, `rubert-tiny-turbo (312d)` и статус ковра GoKAN.
 
 ---
 
-## 6. Универсальный Модуль `voice_navigator.js`
+## 6. Универсальный Модуль `voice_navigator.js` и Пульт Silero
 
 Скрипт `matryoshka4/organism/ui/voice_navigator.js` встроен во все ключевые интерфейсы комплекса:
 - Портал Организма (`http://127.0.0.1:8003/`)
@@ -163,4 +163,52 @@ curl -X POST http://127.0.0.1:8003/api/voice/anticipate \
 В правом нижнем углу отображается пульсирующая кнопка микрофона 🎙️:
 - Клик активирует прослушивание через Web Speech API.
 - На лету подсвечивается KAN-траектория.
-- Ответ немедленно произносится естественным голосом через `speechSynthesis` и выводится на экран с кнопкой повтора озвучки.
+- Выдвижная панель **«⚙️ Настройки Silero»** позволяет в реальном времени настраивать:
+  * Выбор спикера (`baya`, `aidar`, `kseniya`, `xenia`, `eugene`, `random`).
+  * Частоту дискретизации (`24 000 Гц`, `48 000 Гц`, `8 000 Гц`).
+  * Скорость (Rate) `0.5x` - `1.8x` и высоту тона (Pitch) `-6st` - `+6st`.
+  * Чекбоксы авто-ударения `put_accent (+)` и буквы `put_yo (ё)`.
+  * Переключение движка: `Silero Clean TTS (:8700)` vs `Web Speech API`.
+  * Кнопку прямого прослушивания тестового образца голоса.
+
+---
+
+## 7. Полная Спецификация Синтеза Речи Silero Clean TTS (:8700)
+
+В каталоге `matryoshka4/models/silero_clean/` развернута официальная реализация спецификации Silero TTS v4/v5:
+
+### 7.1. Спикеры и Профили Голосов
+1. **`baya` (Default)**: Женский, спокойный, ясный, цеховой диспетчер (Pitch: 210 Гц).
+2. **`aidar`**: Мужской глубокий авторитетный бас (Pitch: 125 Гц, нотариат и алерты).
+3. **`kseniya`**: Женский тёплый, естественный, доверительный (Pitch: 220 Гц).
+4. **`xenia`**: Женский деловой, строгий, динамичный (Pitch: 215 Гц, аналитика).
+5. **`eugene`**: Мужской энергичный тенор, ЧПУ и технологические регламенты (Pitch: 145 Гц).
+6. **`random`**: Адаптивный генеративный голос для полевых роботов.
+
+### 7.2. Частоты Дискретизации и Аудио-Форматы
+- **8 000 Гц**: Полевая радиосвязь, рации, полевые терминалы трактора LifeTrac.
+- **24 000 Гц**: Стандартная рабочая частота (оптимальный баланс качества и скорости).
+- **48 000 Гц**: Студийное Hi-Fi качество речи.
+
+### 7.3. Ударения и SSML
+- **Ударения знаками '+'**: Например `Матр+ёшка`, `Лайфт+рак`, `Поверк+уб`, `С+ОЛА`, `п+олка`.
+- **SSML теги**: `<speak>`, `<prosody rate="..." pitch="...">`, `<break time="..."/>`, `<emphasis level="...">`, `<sub alias="...">`.
+- **Автономный сервер**: Запускается через `runtime/scripts/start_tts.sh` на порту `:8700` (`M4_PORT_TTS`), проверяется `health.sh` [ OK ].
+
+---
+
+## 8. Наполнение Баз Данных Комплекса Полезной Информацией
+
+В рамках задачи базы данных комплекса наполнены структурированными техническими данными (`matryoshka4/runtime/scripts/populate_databases.py`):
+
+1. **InvenTree Dual-BOM (`matryoshka4/data/inventree_data/parts_catalog.json`)**:
+   - 20 базовых агрегатов и деталей 50 машин Open Source Ecology: рама LifeTrac, гидромоторы Char-Lynn, насосы Prince, гидроцилиндры, каретка Bobcat QuickAttach, ДВС Kohler Command PRO CH740, гидробак PowerCube 95 л, Hardox-матрицы пресса CEB, шаговые NEMA 34 и направляющие HIWIN станка CNC Torch Table.
+2. **Catena-X AAS Паспорта (`matryoshka4/data/catena/`)**:
+   - Цифровые паспорта Industry 4.0: `AAS_LifeTrac_6.json`, `AAS_PowerCube_7.json` с полными разделами DigitalNameplate, TechnicalData, CarbonFootprint (PCF) и DualBOM.
+3. **CozoDB Datalog (`matryoshka4/data/cozo_seed/machine_twins_seed.json`)**:
+   - Цифровые двойники ячеек (`CELL-01-PLASMA`, `CELL-02-MILL`, `CELL-03-WELD`, `CELL-04-TEST`, `CELL-05-ASSEMBLY`) и технологические операции раскроя, фрезеровки, сварки и опрессовки.
+4. **ClickHouse OLAP (`matryoshka4/data/clickhouse_seed/telemetry_olap_seed.json`)**:
+   - 120 срезов многомерной телеметрии (RMS вибрации, риск кавитации, температура, давление, ток, KAN-такт).
+5. **Фонетический Словарь Silero (`matryoshka4/data/voice/phonetic_lexicon.json`)**:
+   - 85+ специализированных терминов с ударениями '+' и SSML-шаблонами оповещений.
+

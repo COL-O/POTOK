@@ -387,43 +387,58 @@ class TolmachVoiceCoordinator:
 
         return {"status": "OK", "action": action, "department": dept}
 
-    def generate_speech_wav(self, text: str) -> bytes:
+    def generate_speech_wav(self, text: str, speaker: str = "baya", sample_rate: int = 24000,
+                            speed: float = 1.0, pitch: float = 0.0, put_accent: bool = True,
+                            put_yo: bool = True, ssml: bool = False, volume_gain_db: float = 0.0) -> bytes:
         """
-        Генерация акустического WAV-аудиопотока (PCM 16-bit, 22050 Hz)
-        для серверной голосовой обратной связи (TTS).
+        Генерация акустического WAV-аудиопотока через движок Silero Clean TTS (v4/v5)
+        со всеми официальными параметрами производителя:
+        speaker (baya, aidar, kseniya, xenia, eugene, random), sample_rate (8000, 24000, 48000),
+        put_accent (+), put_yo, speed, pitch, ssml, volume_gain_db.
         """
-        sample_rate = 22050
-        duration = min(4.0, max(0.8, len(text) * 0.05))
-        num_samples = int(sample_rate * duration)
+        try:
+            from models.silero_clean.silero_tts_engine import silero_clean_engine
+            return silero_clean_engine.synthesize(
+                text=text,
+                speaker=speaker,
+                sample_rate=sample_rate,
+                speed=speed,
+                pitch=pitch,
+                put_accent=put_accent,
+                put_yo=put_yo,
+                ssml=ssml,
+                volume_gain_db=volume_gain_db
+            )
+        except Exception:
+            # Аварийный резервный синтезатор
+            sample_rate = sample_rate or 22050
+            duration = min(4.0, max(0.8, len(text) * 0.05))
+            num_samples = int(sample_rate * duration)
 
-        # Генерация благозвучной гармонической волны подтверждения действия
-        # Базовая несущая: 220 Гц (A3) с модуляцией под длину слогов
-        buffer = io.BytesIO()
-        with wave.open(buffer, "wb") as wf:
-            wf.setnchannels(1)
-            wf.setsampwidth(2)
-            wf.setframerate(sample_rate)
+            buffer = io.BytesIO()
+            with wave.open(buffer, "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(sample_rate)
 
-            samples = []
-            f0 = 220.0
-            for i in range(num_samples):
-                t = float(i) / sample_rate
-                # Огибающая (Envelope: Attack-Decay-Sustain-Release)
-                env = math.sin(math.pi * (t / duration)) ** 0.8
-                # Гармоники
-                val = (
-                    0.55 * math.sin(2.0 * math.pi * f0 * t) +
-                    0.25 * math.sin(2.0 * math.pi * (f0 * 1.5) * t) +
-                    0.15 * math.sin(2.0 * math.pi * (f0 * 2.0) * t) +
-                    0.05 * math.sin(2.0 * math.pi * (f0 * 3.0) * t)
-                )
-                sample_int = int(val * env * 24000.0)
-                samples.append(struct.pack("<h", sample_int))
+                samples = []
+                f0 = 220.0
+                for i in range(num_samples):
+                    t = float(i) / sample_rate
+                    env = math.sin(math.pi * (t / duration)) ** 0.8
+                    val = (
+                        0.55 * math.sin(2.0 * math.pi * f0 * t) +
+                        0.25 * math.sin(2.0 * math.pi * (f0 * 1.5) * t) +
+                        0.15 * math.sin(2.0 * math.pi * (f0 * 2.0) * t) +
+                        0.05 * math.sin(2.0 * math.pi * (f0 * 3.0) * t)
+                    )
+                    sample_int = int(val * env * 24000.0)
+                    samples.append(struct.pack("<h", sample_int))
 
-            wf.writeframes(b"".join(samples))
+                wf.writeframes(b"".join(samples))
 
-        buffer.seek(0)
-        return buffer.getvalue()
+            buffer.seek(0)
+            return buffer.getvalue()
 
 
 # Глобальный инстанс координатора

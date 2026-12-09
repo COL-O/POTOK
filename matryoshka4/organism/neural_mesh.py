@@ -664,12 +664,31 @@ def api_voice_anticipate():
 def api_voice_synthesize():
     if request.method == "POST":
         data = request.get_json(force=True, silent=True) or {}
-        text = data.get("text", "Команда выполнена организмом.")
     else:
-        text = request.args.get("text", "Команда выполнена организмом.")
+        data = request.args.to_dict()
+
+    text = data.get("text") or data.get("ssml") or "Команда выполнена организмом."
+    speaker = data.get("speaker", "baya")
+    sample_rate = int(data.get("sample_rate", 24000))
+    speed = float(data.get("speed") or data.get("rate") or 1.0)
+    pitch = float(data.get("pitch") or 0.0)
+    put_accent = str(data.get("put_accent", "true")).lower() in ["true", "1", "yes"]
+    put_yo = str(data.get("put_yo", "true")).lower() in ["true", "1", "yes"]
+    is_ssml = str(data.get("ssml", "false")).lower() in ["true", "1", "yes"] or "<speak>" in text or "<break" in text
+    vol_gain = float(data.get("volume_gain_db", 0.0))
 
     from models.tolmach_go.tolmach_engine import tolmach_voice_engine
-    wav_bytes = tolmach_voice_engine.generate_speech_wav(text)
+    wav_bytes = tolmach_voice_engine.generate_speech_wav(
+        text=text,
+        speaker=speaker,
+        sample_rate=sample_rate,
+        speed=speed,
+        pitch=pitch,
+        put_accent=put_accent,
+        put_yo=put_yo,
+        ssml=is_ssml,
+        volume_gain_db=vol_gain
+    )
     return Response(wav_bytes, mimetype="audio/wav")
 
 

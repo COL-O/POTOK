@@ -83,6 +83,10 @@ fi
 [ -x "$M4_ROOT/runtime/scripts/start_organism.sh" ] && \
   start_bin "organism" "$M4_DATA/organism.pid" "$M4_ROOT/runtime/scripts/start_organism.sh"
 
+# Silero Clean TTS — синтез речи и голосовое управление (:8700)
+[ -x "$M4_ROOT/runtime/scripts/start_tts.sh" ] && \
+  start_bin "silero-tts" "$M4_DATA/silero_tts.pid" "$M4_ROOT/runtime/scripts/start_tts.sh"
+
 # InvenTree — тяжёлый Django, по умолчанию поднимаем, если не отключён
 if [ "${M4_SKIP_HEAVY:-0}" != "1" ] && [ -x "$M4_ROOT/runtime/scripts/start_inventree.sh" ]; then
   start_bin "inventree" "$M4_DATA/inventree.pid" "$M4_ROOT/runtime/scripts/start_inventree.sh"
