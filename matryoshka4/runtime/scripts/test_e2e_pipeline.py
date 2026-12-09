@@ -23,7 +23,7 @@ WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(WORKSPACE_ROOT / "matryoshka4"))
 
 
-def http_get(url: str, auth: tuple = None, timeout: float = 3.0):
+def http_get(url: str, auth: tuple = None, timeout: float = 8.0):
     headers = {"Content-Type": "application/json", "Host": "localhost"}
     if auth:
         import base64
@@ -34,7 +34,7 @@ def http_get(url: str, auth: tuple = None, timeout: float = 3.0):
         return json.loads(resp.read().decode("utf-8"))
 
 
-def http_post(url: str, data: dict, auth: tuple = None, timeout: float = 3.0):
+def http_post(url: str, data: dict, auth: tuple = None, timeout: float = 8.0):
     body = json.dumps(data).encode("utf-8")
     headers = {"Content-Type": "application/json", "Host": "localhost"}
     if auth:

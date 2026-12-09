@@ -185,9 +185,28 @@ class RoboFactoryEngine:
         """
         adapter_res = self.db_reconcile.run(query_adapter)
 
+        direct_list = [dict(zip(direct_res["headers"], r)) for r in direct_res["rows"]]
+        for d in direct_list:
+            d["trit"] = 1
+            d["trit_symbol"] = "+"
+            d["x_offset"] = 0
+            d["route_meaning"] = "ШАМПУР (+1: ПРЯМАЯ СОВМЕСТИМОСТЬ)"
+
+        adapter_list = [dict(zip(adapter_res["headers"], r)) for r in adapter_res["rows"]]
+        for a in adapter_list:
+            a["trit"] = 0
+            a["trit_symbol"] = "0"
+            a["x_offset"] = 1
+            a["route_meaning"] = "АДАПТАЦИЯ (0: ТРЕБУЕТСЯ ПЕРЕХОДНИК EZDXF)"
+
         return {
-            "direct_matches": [dict(zip(direct_res["headers"], r)) for r in direct_res["rows"]],
-            "adapter_required": [dict(zip(adapter_res["headers"], r)) for r in adapter_res["rows"]]
+            "direct_matches": direct_list,
+            "adapter_required": adapter_list,
+            "ternary_summary": {
+                "direct_trits": len(direct_list),
+                "adapter_trits": len(adapter_list),
+                "shampur_compliance_pct": 100.0 if not adapter_list else round(len(direct_list)/(len(direct_list)+len(adapter_list))*100, 1)
+            }
         }
 
     def run_datalog_predict(self):
