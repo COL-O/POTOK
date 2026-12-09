@@ -338,6 +338,7 @@
       </select>
     </div>
     <div class="top-actions">
+      <button class="btn btn-outline" style="border-color:#f59e0b; color:#fbbf24;" onclick="toggleSwarmModal()">🐝 Рой и Соты (Кворум)</button>
       <button class="btn btn-outline" style="border-color:#10b981; color:#34d399;" onclick="toggleOrganismModal()">🌱 Живой Организм & Commons</button>
       <button class="btn btn-outline" style="border-color:#a855f7; color:#c084fc;" onclick="toggleMatryoshkaDrawer()">🪆 10 Матрёшек</button>
       <button class="btn btn-cyan" onclick="toggleFractalModal()">🌊 Фрактальные Поверхности</button>
@@ -714,6 +715,110 @@
           <button class="btn btn-emerald" onclick="runOrganismBreathe()">🌬️ Дыхание Организма</button>
           <button class="btn btn-outline" onclick="toggleOrganismModal()">Закрыть</button>
         </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ПЧЕЛИНЫЙ СУПЕРОРГАНИЗМ & АВТОМАТЫ ЦЕТЛИНА -->
+  <div id="swarm-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:220; justify-content:center; align-items:center;">
+    <div style="background:#0f0f17; border:2px solid #f59e0b; border-radius:12px; width:920px; max-width:96%; max-height:92vh; display:flex; flex-direction:column; padding:20px; box-shadow:0 0 40px rgba(245,158,11,0.35);">
+      
+      <!-- Заголовок -->
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; border-bottom:1px solid #1e293b; padding-bottom:10px;">
+        <div>
+          <h3 style="color:#fbbf24; font-size:16px; display:flex; align-items:center; gap:8px; margin:0;">
+            🐝 ПЧЕЛИНЫЙ СУПЕРОРГАНИЗМ И АВТОМАТЫ ЦЕТЛИНА // КВОРУМ, ТАНЕЦ, СОТЫ И АНОХИН
+          </h3>
+          <div style="font-size:11px; color:#94a3b8; margin-top:3px; font-style:italic;">
+            «Децентрализованный выбор без диктатора: виляющий танец разведчиц, взаимное торможение и акцептор действия П.К. Анохина».
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="toggleSwarmModal()" style="padding:2px 8px;">✕</button>
+      </div>
+
+      <!-- Карточки телеметрии роя -->
+      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:12px;">
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Коллективный Swarm IQ:</div>
+          <div id="swarm-iq-metric" style="font-size:18px; font-weight:800; color:#fbbf24; margin-top:2px;">123.3</div>
+        </div>
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Температура Ядра Клуба:</div>
+          <div id="swarm-temp-metric" style="font-size:18px; font-weight:800; color:#34d399; margin-top:2px;">35.0°C</div>
+        </div>
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Популяция Соратников:</div>
+          <div id="swarm-pop-metric" style="font-size:18px; font-weight:800; color:#38bdf8; margin-top:2px;">50 000</div>
+        </div>
+        <div style="background:#030712; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#94a3b8;">Ячеек Сот (Стигмергия):</div>
+          <div id="swarm-combs-metric" style="font-size:18px; font-weight:800; color:#c084fc; margin-top:2px;">7 сот</div>
+        </div>
+      </div>
+
+      <!-- Центральная рабочая зона роя -->
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; flex:1; overflow-y:auto;">
+        
+        <!-- Левая колонка: Виляющий Танец & Кворум -->
+        <div style="background:#070d1a; border:1px solid #1e293b; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <b style="color:#fbbf24; font-size:12px;">💃 Танцпол Разведчиц (Waggle Dance):</b>
+            <span style="font-size:10px; color:#94a3b8;">Кворумный консенсус (Science 2012)</span>
+          </div>
+          <div style="font-size:11px; color:#94a3b8; line-height:1.4;">
+            Разведчицы привлекают соратников силой танца пропорционально сладости нектара. Более сильные гипотезы подают виброакустические стоп-сигналы конкурентам (cross-inhibition).
+          </div>
+          <button class="btn btn-amber" onclick="runSwarmDanceSimulation()" style="width:100%; margin-top:4px;">
+            ⚡ Провести Кворумный Выбор (Waggle Dance)
+          </button>
+          <div id="swarm-dance-result" style="display:none; background:#030712; border:1px solid #334155; border-radius:6px; padding:8px; font-size:11px; max-height:22vh; overflow-y:auto;">
+            <div style="font-weight:700; color:#34d399;" id="swarm-dance-winner"></div>
+            <div style="font-size:10px; color:#94a3b8; margin:4px 0;" id="swarm-dance-tally"></div>
+            <div id="swarm-dance-scouts-list" style="display:flex; flex-direction:column; gap:4px; font-size:10px; color:#64748b;"></div>
+          </div>
+        </div>
+
+        <!-- Правая колонка: Контур Самоулучшения Анохина & Соты -->
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          
+          <!-- Контур Анохина -->
+          <div style="background:#070d1a; border:1px solid #1e293b; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <b style="color:#34d399; font-size:12px;">🎯 Контур Самоулучшения П.К. Анохина:</b>
+              <span style="font-size:10px; color:#94a3b8;">Теория функциональных систем</span>
+            </div>
+            <div style="font-size:11px; color:#94a3b8; line-height:1.4;">
+              Формирование Акцептора Действия (модель потребного будущего) -> Реализация -> Обратная афферентация. При рассогласовании дельта ошибки перенастраивает автоматы Цетлина.
+            </div>
+            <button class="btn btn-emerald" onclick="runAnokhinCycleUI()" style="width:100%; margin-top:4px;">
+              🔄 Запустить Цикл Обучения Анохина
+            </button>
+            <div id="anokhin-result-box" style="display:none; background:#030712; border:1px solid #10b981; border-radius:6px; padding:8px; font-size:11px;">
+              <div style="font-weight:700; color:#34d399;" id="anokhin-verdict"></div>
+              <div style="font-size:10px; color:#94a3b8; margin-top:2px;" id="anokhin-metrics"></div>
+            </div>
+          </div>
+
+          <!-- Стигмергические Соты -->
+          <div style="background:#070d1a; border:1px solid #1e293b; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:6px; flex:1;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <b style="color:#c084fc; font-size:12px;">🍯 Стигмергические Соты (Comb Memory):</b>
+              <span style="font-size:10px; color:#94a3b8;">Внешний когнитивный субстрат</span>
+            </div>
+            <div id="swarm-combs-list" style="display:flex; flex-direction:column; gap:4px; max-height:18vh; overflow-y:auto; font-size:10px; padding-right:4px;">
+              <!-- Заполняется динамически -->
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Подвал модального окна -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:10px; border-top:1px solid #1e293b;">
+        <span style="font-size:11px; color:#64748b;">Принципы: Карл фон Фриш, Томас Сили (Science 2012), П.К. Анохин, М.Л. Цетлин, Н.А. Бернштейн</span>
+        <button class="btn btn-outline" onclick="toggleSwarmModal()">Закрыть</button>
       </div>
 
     </div>
@@ -1603,6 +1708,117 @@
           </div>
         </div>
       `).join('');
+    }
+
+    // ------------------------------------------------------------------------
+    // ПЧЕЛИНЫЙ СУПЕРОРГАНИЗМ & АВТОМАТЫ ЦЕТЛИНА
+    // ------------------------------------------------------------------------
+    function toggleSwarmModal() {
+      const m = document.getElementById('swarm-modal');
+      const isOpening = (m.style.display === 'none' || !m.style.display);
+      m.style.display = isOpening ? 'flex' : 'none';
+      if (isOpening) {
+        loadSwarmStatus();
+        loadSwarmCombs();
+      }
+    }
+
+    async function loadSwarmStatus() {
+      try {
+        const res = await fetch('/api/swarm/status');
+        const d = await res.json();
+        const ov = d.overview;
+        document.getElementById('swarm-iq-metric').innerText = ov.swarm_iq;
+        document.getElementById('swarm-temp-metric').innerText = `${ov.cluster_temperature_c}°C`;
+        document.getElementById('swarm-pop-metric').innerText = ov.population_bees.toLocaleString('ru-RU');
+        document.getElementById('swarm-combs-metric').innerText = `${ov.comb_cells_count} сот`;
+      } catch (e) {
+        console.error("Ошибка загрузки статуса роя:", e);
+      }
+    }
+
+    async function runSwarmDanceSimulation() {
+      try {
+        const proposals = [
+          {"name": "Вариант А: Закупка импортных фланцев", "quality": 0.35, "angle": 30.0},
+          {"name": "Вариант Б: Ремануфактуринг доноров во дворе + ezdxf раскрой", "quality": 0.95, "angle": 120.0},
+          {"name": "Вариант В: Ожидание внешних субсидий", "quality": 0.15, "angle": 210.0}
+        ];
+
+        const res = await fetch('/api/swarm/waggle-dance', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({proposals: proposals})
+        });
+        const d = await res.json();
+        const delib = d.deliberation;
+
+        const resBox = document.getElementById('swarm-dance-result');
+        resBox.style.display = 'block';
+        document.getElementById('swarm-dance-winner').innerText = `✓ Кворум достигнут за ${delib.cycle} циклов: ${delib.chosen_hypothesis}`;
+        document.getElementById('swarm-dance-tally').innerText = `Голоса разведчиц: ` + Object.entries(delib.votes_tally).map(([k,v]) => `${k} = ${v}`).join(' | ');
+
+        const scoutsList = document.getElementById('swarm-dance-scouts-list');
+        scoutsList.innerHTML = delib.scouts_status.map(s => `
+          <div style="display:flex; justify-content:space-between; padding:2px 0; border-bottom:1px solid #1e293b;">
+            <span>${s.hypothesis} (Качество нектара: ${(s.nectar_quality*100).toFixed(0)}%)</span>
+            <span>Танцоров: <b style="color:#fbbf24;">${s.dancers_count}</b> | Стоп-сигналов: <b style="color:#f43f5e;">${s.stop_signals}</b></span>
+          </div>
+        `).join('');
+
+        loadSwarmStatus();
+        loadSwarmCombs();
+      } catch (e) {
+        alert("Ошибка виляющего танца роя: " + e.message);
+      }
+    }
+
+    async function loadSwarmCombs() {
+      try {
+        const res = await fetch('/api/swarm/combs');
+        const d = await res.json();
+        const list = document.getElementById('swarm-combs-list');
+        if (!list || !d.cells) return;
+
+        list.innerHTML = d.cells.map(c => {
+          let badgeColor = "#c084fc";
+          if (c.kind === "NECTAR") badgeColor = "#fbbf24";
+          if (c.kind === "BEEBREAD") badgeColor = "#38bdf8";
+
+          return `
+            <div style="background:#030712; border:1px solid #1e293b; border-left:3px solid ${badgeColor}; border-radius:4px; padding:4px 8px; display:flex; justify-content:space-between; align-items:center;">
+              <div style="flex:1;">
+                <span style="font-size:9px; background:rgba(255,255,255,0.1); color:${badgeColor}; padding:1px 4px; border-radius:3px;">${c.kind}</span>
+                <span style="color:#e2e8f0; margin-left:6px;">${c.content}</span>
+              </div>
+              <span style="color:#94a3b8; font-size:9px;">Феромон: ${(c.pheromone*100).toFixed(0)}%</span>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        console.error("Ошибка загрузки сот:", e);
+      }
+    }
+
+    async function runAnokhinCycleUI() {
+      try {
+        const res = await fetch('/api/swarm/anokhin-learn', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({goal: "Опрессовка контура 180 бар", predicted: 180.0, actual: 180.35})
+        });
+        const d = await res.json();
+        const lr = d.learning_result;
+
+        const box = document.getElementById('anokhin-result-box');
+        box.style.display = 'block';
+        document.getElementById('anokhin-verdict').innerText = lr.verdict;
+        document.getElementById('anokhin-metrics').innerText = `Прогноз: ${lr.acceptor_prediction} | Факт: ${lr.feedback_reality} | Дельта: ${lr.delta_error} | Компетентность: ${lr.updated_competency}`;
+
+        loadSwarmStatus();
+      } catch (e) {
+        alert("Ошибка цикла Анохина: " + e.message);
+      }
     }
   </script>
 </body>

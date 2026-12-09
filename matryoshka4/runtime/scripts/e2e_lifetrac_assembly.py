@@ -221,7 +221,16 @@ def run_e2e_assembly():
     print(f"  ✓ 10 Вложенных Матрёшек: {res_m['grand_status']} (Резонанс: {res_m['resonance_coherence']*100:.1f}%)")
     print(f"    - Фрактальное дыхание M1 (Квант 3^0) -> M10 (КОН 3^9) выполнено за {res_m['elapsed_ms']} мс")
 
-    steps_results.append(("ШАГ 10: Троичный 4D ДРАКОН", "OK", "Шампур одобрен, 10 матрёшек в резонансе"))
+    try:
+        from organism.swarm_colony import swarm_colony
+    except ImportError:
+        from matryoshka4.organism.swarm_colony import swarm_colony
+
+    anokhin_chk = swarm_colony.anokhin.execute_learning_cycle("Опрессовка гидроконтура 180 бар", 180.0, 180.4)
+    print(f"  ✓ Суперорганизм Роя (Анохин & Цетлин): Swarm IQ = {swarm_colony.get_swarm_iq():.1f}")
+    print(f"    - Акцептор действия: {anokhin_chk['verdict']}")
+
+    steps_results.append(("ШАГ 10: Троичный 4D ДРАКОН", "OK", "Шампур одобрен, 10 матрёшек и рой в резонансе"))
 
     # -------------------------------------------------------------------------
     # РЕЗЮМЕ ПРОГОНА
