@@ -116,6 +116,8 @@ check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/self-help/status" "Штаб �
 check_http "http://127.0.0.1:$M4_PORT_OBSERVE/healthz" "OpenObserve healthz"
 check_http "http://127.0.0.1:$M4_PORT_HUB/" "Хаб — единое окно"
 check_http "http://127.0.0.1:$M4_PORT_HUB/hub.html" "Хаб — мир 4D"
+check_http "http://127.0.0.1:$M4_PORT_TTS/health" "Silero Clean TTS v5.6 (:8700)"
+check_http "http://127.0.0.1:$M4_PORT_STT/health" "Vosk Clean STT ru-2026 (:8702)"
 
 echo "================================================="
 echo "  ИТОГО: OK = $OKS, проблем = $FAILS"

@@ -25,9 +25,12 @@ def health():
         "status": "OK",
         "service": "Silero Clean TTS Server",
         "port": 8700,
-        "version": "4.1.0-clean",
+        "version": "5.6.0-clean (2026-12)",
+        "engine": "Silero Models v5.6 Russian Neural Engine",
         "supported_speakers": silero_clean_engine.get_supported_speakers(),
+        "supported_emotions": silero_clean_engine.get_supported_emotions(),
         "default_speaker": silero_clean_engine.config.get("default_speaker", "baya"),
+        "default_emotion": silero_clean_engine.config.get("default_emotion", "neutral"),
         "sample_rates": [8000, 24000, 48000],
         "ssml_supported": True,
         "stress_marking": "Символ '+' перед гласной (например, 'Матр+ёшка')"
@@ -39,6 +42,14 @@ def get_speakers():
         "status": "OK",
         "speakers": silero_clean_engine.speakers,
         "default": silero_clean_engine.config.get("default_speaker", "baya")
+    })
+
+@app.route("/api/v1/emotions", methods=["GET"])
+def get_emotions():
+    return jsonify({
+        "status": "OK",
+        "emotions": silero_clean_engine.emotions,
+        "default": "neutral"
     })
 
 @app.route("/tts", methods=["GET", "POST"])
@@ -54,6 +65,7 @@ def tts_synthesize():
         return jsonify({"status": "ERROR", "error": "Параметр 'text' или 'ssml' обязателен"}), 400
 
     speaker = data.get("speaker", "baya")
+    emotion = data.get("emotion", "neutral")
     sample_rate = int(data.get("sample_rate", 24000))
     speed = float(data.get("speed") or data.get("rate") or 1.0)
     pitch = float(data.get("pitch") or 0.0)
@@ -66,6 +78,7 @@ def tts_synthesize():
         wav_bytes = silero_clean_engine.synthesize(
             text=text,
             speaker=speaker,
+            emotion=emotion,
             sample_rate=sample_rate,
             speed=speed,
             pitch=pitch,

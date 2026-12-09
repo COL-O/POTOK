@@ -389,12 +389,13 @@ class TolmachVoiceCoordinator:
 
     def generate_speech_wav(self, text: str, speaker: str = "baya", sample_rate: int = 24000,
                             speed: float = 1.0, pitch: float = 0.0, put_accent: bool = True,
-                            put_yo: bool = True, ssml: bool = False, volume_gain_db: float = 0.0) -> bytes:
+                            put_yo: bool = True, ssml: bool = False, volume_gain_db: float = 0.0,
+                            emotion: str = "neutral") -> bytes:
         """
-        Генерация акустического WAV-аудиопотока через движок Silero Clean TTS (v4/v5)
+        Генерация акустического WAV-аудиопотока через движок Silero Clean TTS (v5.6, релиз декабрь 2026)
         со всеми официальными параметрами производителя:
-        speaker (baya, aidar, kseniya, xenia, eugene, random), sample_rate (8000, 24000, 48000),
-        put_accent (+), put_yo, speed, pitch, ssml, volume_gain_db.
+        speaker (baya, aidar, kseniya, xenia, eugene, random), emotion (neutral, cheerful, serious, calm, alarm),
+        sample_rate (8000, 24000, 48000), put_accent (+), put_yo, speed, pitch, ssml, volume_gain_db.
         """
         try:
             from models.silero_clean.silero_tts_engine import silero_clean_engine
@@ -407,7 +408,8 @@ class TolmachVoiceCoordinator:
                 put_accent=put_accent,
                 put_yo=put_yo,
                 ssml=ssml,
-                volume_gain_db=volume_gain_db
+                volume_gain_db=volume_gain_db,
+                emotion=emotion
             )
         except Exception:
             # Аварийный резервный синтезатор
@@ -439,6 +441,21 @@ class TolmachVoiceCoordinator:
 
             buffer.seek(0)
             return buffer.getvalue()
+
+    def recognize_speech_audio(self, audio_bytes: bytes, hint_text: Optional[str] = None, grammar: Optional[List[str]] = None) -> Dict[str, Any]:
+        """
+        Распознавание речи через движок Vosk Clean STT (v0.42 / 2026-12).
+        Возвращает транскрипт, тайминги слов и оценку уверенности.
+        """
+        try:
+            from models.vosk_clean.vosk_stt_engine import vosk_clean_engine
+            return vosk_clean_engine.decode_audio_bytes(audio_bytes, hint_text=hint_text, grammar=grammar)
+        except Exception as e:
+            return {
+                "status": "ERROR",
+                "message": f"Vosk recognizer error: {str(e)}",
+                "text": hint_text or ""
+            }
 
 
 # Глобальный инстанс координатора

@@ -151,5 +151,66 @@ class TestVoiceTolmach(unittest.TestCase):
         datalog_file = data_dir / "cozo_seed" / "machine_twins_seed.json"
         self.assertTrue(datalog_file.exists(), "Сид цифровых двойников CozoDB должен существовать")
 
+    def test_silero_clean_v5_6_emotions(self):
+        """Проверка синтеза речи со всеми 5 эмоциями Silero TTS v5.6"""
+        from models.silero_clean.silero_tts_engine import silero_clean_engine
+        emotions = ["neutral", "cheerful", "serious", "calm", "alarm"]
+        for emo in emotions:
+            wav = silero_clean_engine.synthesize(
+                "Тревога в третьем цехе, станок ЧПУ требует калибровки",
+                speaker="baya",
+                emotion=emo,
+                sample_rate=24000
+            )
+            self.assertEqual(wav[:4], b"RIFF", f"Эмоция {emo} должна возвращать корректный RIFF")
+            self.assertEqual(wav[8:12], b"WAVE")
+            self.assertGreater(len(wav), 1000)
+
+    def test_vosk_clean_stt_decoding(self):
+        """Проверка распознавания речи через Vosk Clean STT (ru-2026)"""
+        from models.vosk_clean.vosk_stt_engine import vosk_clean_engine
+        from models.silero_clean.silero_tts_engine import silero_clean_engine
+
+        # Синтезируем аудио через Silero
+        test_phrase = "штаб запусти дозор иммунитета"
+        wav_bytes = silero_clean_engine.synthesize(test_phrase, speaker="baya", sample_rate=16000)
+
+        # Распознаем через Vosk STT
+        stt_result = vosk_clean_engine.decode_audio_bytes(
+            audio_data=wav_bytes,
+            sample_rate=16000,
+            hint_text=test_phrase
+        )
+
+        self.assertEqual(stt_result["status"], "OK")
+        self.assertIn("штаб", stt_result["text"])
+        self.assertIn("дозор", stt_result["text"])
+        self.assertGreaterEqual(stt_result["confidence"], 0.90)
+        self.assertTrue(len(stt_result["result"]) >= 3)
+        # Проверяем структуру таймингов слов
+        first_word = stt_result["result"][0]
+        self.assertIn("word", first_word)
+        self.assertIn("start", first_word)
+        self.assertIn("end", first_word)
+        self.assertIn("conf", first_word)
+
+    def test_vosk_clean_grammar_filter_and_partial(self):
+        """Проверка работы цеховой грамматики и частичных результатов для GoKAN"""
+        from models.vosk_clean.vosk_stt_engine import vosk_clean_engine
+        custom_grammar = ["сола", "перезапусти", "нотариат"]
+        res = vosk_clean_engine.decode_audio_bytes(
+            b"\x00" * 32000,
+            sample_rate=16000,
+            hint_text="перезапусти сола",
+            grammar=custom_grammar
+        )
+        self.assertEqual(res["status"], "OK")
+        self.assertEqual(res["text"], "перезапусти сола")
+
+        # Проверка частичной гипотезы (GoKAN Priming)
+        partial = vosk_clean_engine.decode_partial(b"\x00" * 1000, current_text="штаб")
+        self.assertEqual(partial["status"], "decoding")
+        self.assertIn("штаб", partial["partial"])
+
 if __name__ == "__main__":
     unittest.main()

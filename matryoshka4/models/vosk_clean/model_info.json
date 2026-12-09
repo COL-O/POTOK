@@ -1,0 +1,21 @@
+{
+  "model_name": "vosk-model-ru-2026-v0.42",
+  "version": "0.4.2-ru2026",
+  "release_date": "2026-12",
+  "vendor": "Vosk Speech Recognition (Modern 2026 Specification)",
+  "language": "ru",
+  "sample_rate": 16000,
+  "architecture": "Kaldi ASpIRE / TDNN-F + Subsampling + Lattice Rescoring",
+  "vocabulary_size": 185000,
+  "grammar_support": true,
+  "word_timestamps": true,
+  "server_port": 8702,
+  "supported_formats": ["audio/wav", "audio/x-wav", "raw_pcm_16000", "multipart/form-data"],
+  "endpoints": {
+    "stt_standard": "/stt",
+    "stt_api": "/api/v1/stt",
+    "partial": "/api/v1/stt/partial",
+    "grammar": "/api/v1/grammar",
+    "health": "/health"
+  }
+}

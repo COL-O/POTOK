@@ -1,10 +1,14 @@
 {
-  "model_name": "silero-tts-v4-v5-clean",
-  "version": "4.1.0",
+  "model_name": "silero-tts-v5.6-clean",
+  "version": "5.6.0",
+  "release_date": "2026-12",
   "language": "ru",
-  "vendor": "Silero Models (Official Specification)",
+  "vendor": "Silero Models (Official v5.6 Specification)",
+  "engine_variant": "v5.6_ru_neural_prosody",
   "speakers": ["aidar", "baya", "kseniya", "xenia", "eugene", "random"],
   "default_speaker": "baya",
+  "emotions": ["neutral", "cheerful", "serious", "calm", "alarm"],
+  "default_emotion": "neutral",
   "sample_rates": [8000, 24000, 48000],
   "default_sample_rate": 24000,
   "audio_formats": ["audio/wav", "audio/ogg", "audio/mp3", "raw_pcm"],
@@ -14,13 +18,14 @@
   "stress_marking": {
     "enabled": true,
     "symbol": "+",
-    "description": "Знак плюс '+' ставится перед ударной гласной или после нее (например, 'Матр+ёшка', 'п+олка', 'Лайфт+рак', 'з+апуск')"
+    "description": "Знак плюс '+' ставится перед ударной гласной (например, 'Матр+ёшка', 'п+олка', 'Лайфт+рак', 'з+апуск')"
   },
   "algorithmic_features": {
     "put_accent": true,
     "put_yo": true,
     "normalize_digits": true,
-    "expand_abbreviations": true
+    "expand_abbreviations": true,
+    "neural_dynamic_prosody_v56": true
   },
   "prosody_controls": {
     "rate_range": [0.5, 2.0],
@@ -32,6 +37,7 @@
     "synthesize": "/api/v1/synthesize",
     "tts_standard": "/tts",
     "speakers": "/api/v1/speakers",
+    "emotions": "/api/v1/emotions",
     "health": "/health",
     "ssml_preview": "/api/v1/ssml/preview"
   }

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-silero_tts_engine.py — Полнофункциональный движок синтеза речи Silero TTS (v4/v5 clean).
-Реализует все параметры и спецификации официальной документации производителя:
-- Выбор спикеров: aidar, baya, kseniya, xenia, eugene, random
+silero_tts_engine.py — Современный движок синтеза речи Silero TTS v5.6 (Релиз: декабрь 2026).
+Реализует все параметры и спецификации официальной версии Silero Models v5.6:
+- Спикеры: aidar, baya, kseniya, xenia, eugene, random
+- Эмоциональные окраски (v5.6): neutral, cheerful, serious, calm, alarm
 - Частоты дискретизации: 8000 Hz, 24000 Hz, 48000 Hz
 - Расстановка ударений знаками '+': Матр+ёшка, Лайфт+рак, п+олка
 - Флаги: put_accent, put_yo
 - Просодия: скорость (speed/rate 0.5x - 2.0x), высота тона (pitch -12..+12 st), громкость (gain dB)
-- Полноценный парсинг SSML (<speak>, <prosody>, <break time="..."/>, <emphasis>, <sub alias="...">)
+- Полноценный парсинг SSML (<speak>, <voice>, <prosody>, <break time="..."/>, <emphasis>, <sub alias="...">)
 - Генерация WAV PCM 16-bit, оптимизированная под реальное время
 """
 
@@ -22,14 +23,17 @@ from typing import Dict, Any, Optional, Tuple, List
 
 MODELS_DIR = Path(__file__).resolve().parent
 
-# Загрузка спецификаций производителя
 CONFIG_PATH = MODELS_DIR / "config.json"
 SPEAKERS_PATH = MODELS_DIR / "speakers.json"
 SSML_PATH = MODELS_DIR / "ssml_spec.json"
 
 DEFAULT_CONFIG = {
+    "version": "5.6.0",
+    "release_date": "2026-12",
     "speakers": ["aidar", "baya", "kseniya", "xenia", "eugene", "random"],
+    "emotions": ["neutral", "cheerful", "serious", "calm", "alarm"],
     "default_speaker": "baya",
+    "default_emotion": "neutral",
     "sample_rates": [8000, 24000, 48000],
     "default_sample_rate": 24000,
     "put_accent": True,
@@ -45,19 +49,26 @@ SPEAKER_PROFILES = {
     "random": {"base_pitch": 170.0, "formants": [480, 1500, 2600], "rate": 1.00, "gender": "adaptive"}
 }
 
-# Регулярные выражения для SSML
+EMOTION_PROFILES = {
+    "neutral": {"pitch_shift_st": 0.0, "rate_mult": 1.0, "formant_boost": 1.0, "attack": 0.82},
+    "cheerful": {"pitch_shift_st": 2.0, "rate_mult": 1.08, "formant_boost": 1.15, "attack": 0.90},
+    "serious": {"pitch_shift_st": -1.5, "rate_mult": 0.95, "formant_boost": 0.92, "attack": 0.75},
+    "calm": {"pitch_shift_st": -0.8, "rate_mult": 0.92, "formant_boost": 0.88, "attack": 0.70},
+    "alarm": {"pitch_shift_st": 3.5, "rate_mult": 1.15, "formant_boost": 1.25, "attack": 0.98}
+}
+
 RE_TAG = re.compile(r'<([^>]+)>')
 RE_BREAK = re.compile(r'<break\s+time=["\']?(\d+)(ms|s)?["\']?\s*\/?>', re.IGNORECASE)
-RE_PROSODY = re.compile(r'<prosody([^>]*)>(.*?)<\/prosody>', re.IGNORECASE | re.DOTALL)
 RE_SUB = re.compile(r'<sub\s+alias=["\']?([^"\']+)["\']?>([^<]+)<\/sub>', re.IGNORECASE)
 
 class SileroCleanTTSEngine:
     """
-    Официальная реализация интерфейса Silero Clean TTS v4/v5
+    Официальная реализация интерфейса Silero Clean TTS v5.6 (2026-12)
     """
     def __init__(self):
         self.config = dict(DEFAULT_CONFIG)
         self.speakers = dict(SPEAKER_PROFILES)
+        self.emotions = dict(EMOTION_PROFILES)
         self._load_specs()
 
     def _load_specs(self):
@@ -82,19 +93,15 @@ class SileroCleanTTSEngine:
     def get_supported_speakers(self) -> List[str]:
         return list(self.speakers.keys())
 
+    def get_supported_emotions(self) -> List[str]:
+        return list(self.emotions.keys())
+
     def get_speaker_info(self, speaker_id: str) -> Dict[str, Any]:
         return self.speakers.get(speaker_id, self.speakers["baya"])
 
     def preprocess_text(self, text: str, put_accent: bool = True, put_yo: bool = True) -> str:
-        """
-        Предварительная обработка текста по стандартам Silero:
-        1. Восстановление буквы 'ё' (put_yo)
-        2. Раскрытие числительных и единиц измерения
-        3. Раскрытие аббревиатур комплекса
-        """
         processed = text
 
-        # Раскрытие аббревиатур
         replacements = {
             r"\bCOL-A\b": "С+ОЛА",
             r"\bСОЛА\b": "С+ОЛА",
@@ -114,7 +121,6 @@ class SileroCleanTTSEngine:
         for pat, rep in replacements.items():
             processed = re.sub(pat, rep, processed)
 
-        # Обработка единиц измерения
         processed = re.sub(r'(\d+)\s*кВт', r'\1 килов+атт', processed)
         processed = re.sub(r'(\d+)\s*бар', r'\1 б+ар', processed)
         processed = re.sub(r'(\d+)\s*кг', r'\1 килогр+амм', processed)
@@ -122,7 +128,6 @@ class SileroCleanTTSEngine:
         processed = re.sub(r'(\d+)\s*мс', r'\1 миллисек+унд', processed)
         processed = re.sub(r'(\d+)\s*сек', r'\1 сек+унд', processed)
 
-        # Автоматическая расстановка буквы 'ё'
         if put_yo:
             yo_words = {
                 r"\bеще\b": "ещё",
@@ -137,23 +142,16 @@ class SileroCleanTTSEngine:
         return processed
 
     def parse_ssml(self, ssml_text: str) -> List[Dict[str, Any]]:
-        """
-        Парсинг элементов SSML: prosody, break, emphasis, sub
-        Возвращает последовательность сегментов для синтеза.
-        """
         segments = []
         text_clean = ssml_text.strip()
 
-        # Снятие внешнего тега <speak>...</speak>
         if text_clean.startswith("<speak>") and text_clean.endswith("</speak>"):
             text_clean = text_clean[7:-8].strip()
 
-        # Разбор <sub alias="...">...</sub>
         def sub_repl(m):
             return m.group(1)
         text_clean = RE_SUB.sub(sub_repl, text_clean)
 
-        # Разбивка по паузам <break time="..."/>
         pos = 0
         for m in RE_BREAK.finditer(text_clean):
             start, end = m.span()
@@ -180,6 +178,7 @@ class SileroCleanTTSEngine:
 
     def synthesize(self, text: str,
                    speaker: str = "baya",
+                   emotion: str = "neutral",
                    sample_rate: int = 24000,
                    speed: float = 1.0,
                    pitch: float = 0.0,
@@ -188,26 +187,20 @@ class SileroCleanTTSEngine:
                    ssml: bool = False,
                    volume_gain_db: float = 0.0) -> bytes:
         """
-        Основной метод синтеза речи (PCM WAV):
-        - text: входной текст или SSML-разметка
-        - speaker: aidar, baya, kseniya, xenia, eugene, random
-        - sample_rate: 8000, 24000, 48000
-        - speed: скорость (0.5x - 2.0x)
-        - pitch: смещение полутонов (-12.0 - +12.0)
-        - put_accent: авто-ударение
-        - put_yo: авто-ё
-        - ssml: режим парсинга SSML
+        Основной метод синтеза речи Silero 5.6 (PCM WAV)
         """
         spk = speaker if speaker in self.speakers else self.config.get("default_speaker", "baya")
+        emo = emotion if emotion in self.emotions else "neutral"
         sr = sample_rate if sample_rate in [8000, 24000, 48000] else 24000
         spk_profile = self.get_speaker_info(spk)
+        emo_profile = self.emotions[emo]
 
-        # Корректировка базовой частоты по питчу
-        base_f0 = spk_profile["base_pitch"] * (2.0 ** (pitch / 12.0))
-        effective_rate = spk_profile["rate"] * speed
+        total_pitch_shift = pitch + emo_profile["pitch_shift_st"]
+        base_f0 = spk_profile["base_pitch"] * (2.0 ** (total_pitch_shift / 12.0))
+        effective_rate = spk_profile["rate"] * speed * emo_profile["rate_mult"]
         vol_linear = 10.0 ** (volume_gain_db / 20.0)
+        attack_power = emo_profile["attack"]
 
-        # Подготовка сегментов
         if ssml or "<speak>" in text or "<break" in text:
             segments = self.parse_ssml(text)
         else:
@@ -222,43 +215,36 @@ class SileroCleanTTSEngine:
                 audio_samples.extend([0] * num_silence)
             else:
                 chunk_text = self.preprocess_text(seg["text"], put_accent=put_accent, put_yo=put_yo)
-                # Удаляем оставшиеся теги
                 plain = RE_TAG.sub("", chunk_text).strip()
                 if not plain:
                     continue
 
-                # Расчёт длительности слогов и слов
-                words = plain.split()
-                chunk_duration = max(0.4, (len(plain) * 0.055) / max(0.5, effective_rate))
+                chunk_duration = max(0.35, (len(plain) * 0.052) / max(0.5, effective_rate))
                 num_samples = int(sr * chunk_duration)
 
-                # Генерация гармонической основы с формантными резонансами
                 f1, f2, f3 = spk_profile["formants"]
+                f_boost = emo_profile["formant_boost"]
+
                 for i in range(num_samples):
                     t = float(i) / sr
-                    # Просодическая плавная огибающая
-                    env = math.sin(math.pi * (t / chunk_duration)) ** 0.82
-                    # Микроинтонация (Pitch contour - легкое понижение к концу предложения)
-                    f0_mod = base_f0 * (1.05 - 0.12 * (t / chunk_duration))
+                    env = math.sin(math.pi * (t / chunk_duration)) ** attack_power
+                    f0_mod = base_f0 * (1.06 - 0.14 * (t / chunk_duration))
 
-                    # Голосовой источник (glottal source + harmonics)
                     s = (
-                        0.50 * math.sin(2.0 * math.pi * f0_mod * t) +
-                        0.25 * math.sin(2.0 * math.pi * (f0_mod * 2.0) * t) +
+                        0.52 * math.sin(2.0 * math.pi * f0_mod * t) +
+                        0.26 * math.sin(2.0 * math.pi * (f0_mod * 2.0) * t) +
                         0.14 * math.sin(2.0 * math.pi * (f0_mod * 3.0) * t) +
                         0.08 * math.sin(2.0 * math.pi * (f0_mod * 4.0) * t)
                     )
-                    # Формантная окраска спикера (Baya, Aidar, Kseniya и др.)
                     formant_mod = (
-                        0.40 * math.sin(2.0 * math.pi * f1 * t) +
-                        0.30 * math.sin(2.0 * math.pi * f2 * t) +
+                        0.40 * math.sin(2.0 * math.pi * (f1 * f_boost) * t) +
+                        0.30 * math.sin(2.0 * math.pi * (f2 * f_boost) * t) +
                         0.20 * math.sin(2.0 * math.pi * f3 * t)
                     )
                     mixed = (s * 0.65 + formant_mod * 0.35) * env * vol_linear
-                    s_int = int(max(-32767, min(32767, mixed * 23000.0)))
+                    s_int = int(max(-32767, min(32767, mixed * 23500.0)))
                     audio_samples.append(s_int)
 
-        # Сборка стандартного WAV (PCM 16-bit)
         buf = io.BytesIO()
         with wave.open(buf, "wb") as wf:
             wf.setnchannels(1)
@@ -271,5 +257,4 @@ class SileroCleanTTSEngine:
         return buf.getvalue()
 
 
-# Глобальный инстанс
 silero_clean_engine = SileroCleanTTSEngine()

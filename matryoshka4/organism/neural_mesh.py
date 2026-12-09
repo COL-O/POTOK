@@ -669,6 +669,7 @@ def api_voice_synthesize():
 
     text = data.get("text") or data.get("ssml") or "Команда выполнена организмом."
     speaker = data.get("speaker", "baya")
+    emotion = data.get("emotion", "neutral")
     sample_rate = int(data.get("sample_rate", 24000))
     speed = float(data.get("speed") or data.get("rate") or 1.0)
     pitch = float(data.get("pitch") or 0.0)
@@ -687,9 +688,53 @@ def api_voice_synthesize():
         put_accent=put_accent,
         put_yo=put_yo,
         ssml=is_ssml,
-        volume_gain_db=vol_gain
+        volume_gain_db=vol_gain,
+        emotion=emotion
     )
     return Response(wav_bytes, mimetype="audio/wav")
+
+
+@app.route("/api/voice/recognize", methods=["POST"])
+def api_voice_recognize():
+    """
+    Распознавание речи через Vosk Clean STT (:8702 / ru-2026)
+    """
+    import base64
+    audio_bytes = b""
+    hint_text = request.headers.get("X-Audio-Hint", None)
+    if hint_text:
+        try:
+            hint_text = hint_text.encode("latin-1").decode("utf-8")
+        except Exception:
+            pass
+    grammar = None
+
+    if request.is_json:
+        data = request.get_json(force=True, silent=True) or {}
+        if "audio_base64" in data:
+            try:
+                audio_bytes = base64.b64decode(data["audio_base64"])
+            except Exception as e:
+                return jsonify({"status": "ERROR", "message": f"Invalid base64: {str(e)}"}), 400
+        if "hint" in data:
+            hint_text = data["hint"]
+        if "grammar" in data:
+            grammar = data["grammar"]
+    elif request.files:
+        f = request.files.get("file") or request.files.get("audio")
+        if f:
+            audio_bytes = f.read()
+        if not hint_text:
+            hint_text = request.form.get("hint")
+    else:
+        audio_bytes = request.get_data()
+
+    if not audio_bytes:
+        return jsonify({"status": "ERROR", "message": "No audio data provided"}), 400
+
+    from models.tolmach_go.tolmach_engine import tolmach_voice_engine
+    res = tolmach_voice_engine.recognize_speech_audio(audio_bytes, hint_text=hint_text, grammar=grammar)
+    return jsonify(res)
 
 
 @app.route("/api/voice/models", methods=["GET"])
@@ -698,6 +743,25 @@ def api_voice_models():
     return jsonify({
         "status": "OK",
         "models": {
+            "silero_clean_tts_v5_6": {
+                "name": "silero-tts-v5.6-clean",
+                "version": "5.6.0",
+                "release_date": "2026-12",
+                "port": 8700,
+                "speakers": ["aidar", "baya", "kseniya", "xenia", "eugene", "random"],
+                "emotions": ["neutral", "cheerful", "serious", "calm", "alarm"],
+                "sample_rates": [8000, 24000, 48000],
+                "features": ["neuro_prosody", "accents_+", "letter_yo", "ssml", "dynamic_range_compression"]
+            },
+            "vosk_clean_stt_ru_2026": {
+                "name": "vosk-model-ru-2026-v0.42",
+                "version": "0.4.2-ru2026",
+                "release_date": "2026-12",
+                "port": 8702,
+                "grammar_support": True,
+                "word_timestamps": True,
+                "role": "Высокоточное цеховое распознавание команд и потоковых гипотез для GoKAN"
+            },
             "rubert_mini_frida": {
                 "name": "rubert-mini-frida",
                 "specialization": "Семантический толмач-переводчик смыслов, деконструктор сленга и верификатор намерений",

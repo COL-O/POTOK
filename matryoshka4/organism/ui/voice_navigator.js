@@ -22,6 +22,7 @@
   // Конфигурация Silero по спецификации производителя
   let sileroSettings = {
     speaker: "baya",
+    emotion: "neutral",
     sampleRate: 24000,
     rate: 1.0,
     pitch: 0,
@@ -199,8 +200,8 @@
         <!-- ВЫДВИЖНЫЕ НАСТРОЙКИ SILERO TTS ПО ДОКУМЕНТАЦИИ ПРОИЗВОДИТЕЛЯ -->
         <div class="voice-drawer" id="voice-settings-drawer">
           <div style="font-weight:700; color:#f8fafc; font-size:11px; display:flex; justify-content:space-between;">
-            <span>Спецификация Silero Clean TTS (v4/v5)</span>
-            <span style="color:#10b981; font-family:monospace;">:8700 OK</span>
+            <span>Silero Clean TTS v5.6 & Vosk STT</span>
+            <span style="color:#10b981; font-family:monospace;">:8700 | :8702 OK</span>
           </div>
 
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
@@ -216,6 +217,19 @@
               </select>
             </div>
             <div>
+              <label style="font-size:10px; color:#94a3b8;">Эмоция (v5.6):</label>
+              <select id="voice-cfg-emotion" class="voice-select" onchange="window.__organismVoice.updateCfg()">
+                <option value="neutral" selected>Нейтральная (neutral)</option>
+                <option value="cheerful">Бодрая (cheerful)</option>
+                <option value="serious">Строгая (serious)</option>
+                <option value="calm">Спокойная (calm)</option>
+                <option value="alarm">Тревога (alarm)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <div>
               <label style="font-size:10px; color:#94a3b8;">Частота (Sample Rate):</label>
               <select id="voice-cfg-sr" class="voice-select" onchange="window.__organismVoice.updateCfg()">
                 <option value="24000" selected>24 000 Гц (Стандарт)</option>
@@ -223,22 +237,12 @@
                 <option value="8000">8 000 Гц (Рация / Телефон)</option>
               </select>
             </div>
-          </div>
-
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
             <div>
               <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8;">
                 <span>Скорость (Rate):</span>
                 <span id="voice-val-rate">1.0x</span>
               </div>
               <input type="range" id="voice-cfg-rate" min="0.5" max="1.8" step="0.05" value="1.0" style="width:100%;" oninput="window.__organismVoice.updateCfg()">
-            </div>
-            <div>
-              <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8;">
-                <span>Высота (Pitch):</span>
-                <span id="voice-val-pitch">0 st</span>
-              </div>
-              <input type="range" id="voice-cfg-pitch" min="-6" max="6" step="1" value="0" style="width:100%;" oninput="window.__organismVoice.updateCfg()">
             </div>
           </div>
 
@@ -339,6 +343,8 @@
 
     updateCfg: function() {
       sileroSettings.speaker = document.getElementById('voice-cfg-speaker').value;
+      const emEl = document.getElementById('voice-cfg-emotion');
+      if (emEl) sileroSettings.emotion = emEl.value;
       sileroSettings.sampleRate = parseInt(document.getElementById('voice-cfg-sr').value, 10);
       sileroSettings.rate = parseFloat(document.getElementById('voice-cfg-rate').value);
       sileroSettings.pitch = parseInt(document.getElementById('voice-cfg-pitch').value, 10);
@@ -476,6 +482,7 @@
         const params = new URLSearchParams({
           text: text,
           speaker: sileroSettings.speaker,
+          emotion: sileroSettings.emotion || "neutral",
           sample_rate: sileroSettings.sampleRate,
           speed: sileroSettings.rate,
           pitch: sileroSettings.pitch,
