@@ -28,7 +28,14 @@ matryoshka4/
 | 8081 | IOTA-SDK: паспорта, OFacT, кооперация | `runtime/iota-start.sh` |
 | 8001 | InvenTree: BOM, склад, партии (`admin` / `admin123`) | `runtime/scripts/start_inventree.sh` |
 | 8002 | Робо-завод на CozoDB (Datalog) | `runtime/scripts/start_robofactory.sh` |
-| 8003 | Нервная система (Neural Mesh) | `runtime/scripts/start_organism.sh` |
+| 8003 | Нервная система (Neural Mesh) и Садовник Поля | `runtime/scripts/start_organism.sh` |
+| 8085 | Go Core Организм (L1/L2 Шина) | `runtime/scripts/start_core_organism.sh` |
+| 8428 | VictoriaMetrics (Go пульс, метрики) | `runtime/scripts/start_victoriametrics.sh` |
+| 8123 | ClickHouse OLAP (chdb v26.11 / DuckDB) | `runtime/scripts/start_clickhouse.sh` |
+| 9067 | COL-A (СОЛА) доверенный реестр и нотариат | `runtime/scripts/start_cola.sh` |
+| 8700 | Silero Clean TTS v5.6 (синтез речи) | `runtime/scripts/start_tts.sh` |
+| 8702 | Vosk Clean STT ru-2026 (распознавание речи) | `runtime/scripts/start_stt.sh` |
+| 8704 | Silero Field Harmonizer (созвучие, сонификатор) | `runtime/scripts/start_harmonizer.sh` |
 | 8383 | ODK Lite: анкеты и данные | `runtime/odk-start.sh` |
 | 3300 | tb-core: Catena-X, OFacT, кооперация, техкарты | `runtime/tbcore-start.sh` |
 | 9001 | PHP-FPM для витрины (9000 занят ClickHouse) | `runtime/phpfpm-start.sh` |
