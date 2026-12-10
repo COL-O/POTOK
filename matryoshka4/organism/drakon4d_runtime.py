@@ -1445,6 +1445,59 @@ def run_cozo_shvedova_rakon_multiagent_session():
     return jsonify(session_res)
 
 
+# =========================================================================
+# КОНТУР САДОВОДА ПОЛЯ (Gardener SLM Gateway & Consciousness Scaffold)
+# =========================================================================
+
+@drakon4d_bp.route("/api/gardener/status", methods=["GET"])
+def get_gardener_status():
+    """Состояние Садовода, метрики сада, жизненная сила и когнитивный конус."""
+    from organism.gardener_gateway import gardener_gateway
+    return jsonify(gardener_gateway.get_status())
+
+
+@drakon4d_bp.route("/api/gardener/orient", methods=["POST"])
+def orient_gardener_impulse():
+    """
+    Сенсорный шлюз и семантический роутер:
+    Проверка осмысленности, фильтр шума, соответствие КОНам,
+    построение АРД (Анохин/Бернштейн) и прайминг для 600k нано-соратников.
+    """
+    from organism.gardener_gateway import gardener_gateway
+    data = request.get_json(silent=True) or {}
+    text = data.get("text", "")
+    source = data.get("source", "user")
+    context = data.get("context", {})
+    res = gardener_gateway.inspect_and_orient(text, source=source, context=context)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/gardener/affirm_action", methods=["POST"])
+def affirm_gardener_action():
+    """
+    Замыкание сенсорного кольца Бернштейна:
+    Сличение реальных показаний датчиков с моделью АРД и расчёт Delta W.
+    """
+    from organism.gardener_gateway import gardener_gateway
+    data = request.get_json(silent=True) or {}
+    planned_ard = data.get("planned_ard", {})
+    actual_outcome = data.get("actual_outcome", {})
+    res = gardener_gateway.affirm_action_result(planned_ard, actual_outcome)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/gardener/tend", methods=["GET", "POST"])
+def tend_gardener_cycle():
+    """
+    Фоновый цикл заботы о саде (в отсутствие человека):
+    Снижение энтропии, генерация импульсов активного вывода и любопытства.
+    """
+    from organism.gardener_gateway import gardener_gateway
+    res = gardener_gateway.tend_garden_cycle()
+    return jsonify(res)
+
+
+
 
 
 
