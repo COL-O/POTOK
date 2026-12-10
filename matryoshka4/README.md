@@ -80,8 +80,23 @@ systemctl --user status matryoshka4-tbcore.service
 - хаб (единое окно, мир 4D) — <http://localhost:8200/>
 - техкарты GitBuilding — <http://localhost:3300/guide>
 - робо-завод — <http://localhost:8002/>
-- нервная система — <http://localhost:8003/>
+- нервная система и Садовник Поля — <http://localhost:8003/>
 - наблюдаемость — <http://localhost:5080/>
+
+### Садовник Поля (Edge SLM 200–400 МБ, порт :8003)
+
+Входной координатор-оркестратор и сторож осознанности на базе ультракомпактных моделей:
+- **Поддерживаемые модели**: Liquid AI `LFM2.5-350M` (229 МБ, Q4_K_M), `LFM2-350M-Extract` (220 МБ), `d1-omni-600M` (350 МБ), Alibaba `Qwen2.5-0.5B` (350 МБ), Hugging Face `SmolLM2-360M` (225 МБ), Google `Gemma 3 270M` (165 МБ).
+- **Ключевые маршруты**:
+  * `GET /api/gardener/status` — гомеостаз сада, VFE Фристона, световой конус Левина;
+  * `GET /api/gardener/models` — каталог поддерживаемых SLM 200–400 МБ со спецификациями;
+  * `POST /api/gardener/prune_context` — подрезка лишних контекстов логов/диалогов до фактов и 8D-вектора УПК;
+  * `POST /api/gardener/decision_guard` — мгновенные Poka-Yoke решения без генерации текста (d1-decision);
+  * `POST /api/gardener/extract_ard` — структурированное извлечение схемы АРД по модели LFM2-Extract;
+  * `POST /api/gardener/orient` — входной фильтр шума, этика КОНов и маршрутизация в 5 гильдий;
+  * `POST /api/gardener/affirm_action` — замыкание сенсорного кольца Бернштейна (сличение факта с АРД);
+  * `GET/POST /api/gardener/tend` — фоновый цикл ухода за садом и посев задач любопытства.
+- **Приёмка**: `./scripts/verify_m4_organism.sh` (194 теста, 46 проверок `health.sh`, двойной замер пульса).
 
 ## Витрина: аддон кооперации
 
