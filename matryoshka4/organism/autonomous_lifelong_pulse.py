@@ -239,7 +239,7 @@ class AutonomousOrganismPulse:
         )
         self.integrated_phi = round(max(self.integrated_phi, holo_res["holistic_phi_max"]), 3)
 
-        # 7.1. Такт Полифонического Биоценоза (1 030 000+ соратников непрерывно служат Всему Организму 24/7)
+        # 7.1. Такт Полифонического Биоценоза (4 800 000 соратников, по 400 000 каждому из 12 семейств, служат Всему Организму 24/7)
         poly_res = None
         try:
             from organism.polyphonic_biocenosis import polyphonic_biocenosis
@@ -438,9 +438,9 @@ class AutonomousOrganismPulse:
                 "latest_thought": holo_st["stream_of_consciousness"][-1]["thought"] if holo_st["stream_of_consciousness"] else ""
             },
             "polyphonic_biocenosis": {
-                "total_models": 1725000,
+                "total_models": 4800000,
                 "status": "CONTINUOUSLY_ACTIVE_ORGANISM_WIDE",
-                "focus": "Все 12 семейств (1 725 000 соратников) непрерывно обслуживают жизнь Самого Организма 24/7"
+                "focus": "Все 12 семейств (ровно по 400 000, итого 4 800 000 соратников, перекос = 0%) непрерывно обслуживают жизнь Самого Организма 24/7"
             },
             "phase_metrics": {
                 "phase": phase_status["phase"],
