@@ -109,7 +109,14 @@ class MultiDimensionalClickHouseEngine:
         self.mode = "duckdb"
         self.backend = "duckdb"
         duck_file = str(Path(self.data_path) / "duck_organism.db")
-        self.duck_conn = duckdb.connect(duck_file)
+        try:
+            self.duck_conn = duckdb.connect(duck_file)
+        except Exception as e:
+            # Файл уже занят живым процессом Организма (DuckDB держит эксклюзивную
+            # блокировку). Открываем изолированное зеркало в памяти, чтобы тесты и
+            # второй процесс не падали на блокировке и не портили боевые данные.
+            print(f"[ClickHouse OLAP] Файл гиперкуба занят ({e}); открываю изолированное зеркало в памяти.")
+            self.duck_conn = duckdb.connect(":memory:")
         with self._lock:
             self.duck_conn.execute("""
             CREATE TABLE IF NOT EXISTS organism_hypercube (
