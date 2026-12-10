@@ -22,6 +22,13 @@ matryoshka4-inventree|InvenTree BOM и склад (:8001)|8001|runtime/scripts/s
 matryoshka4-observe|OpenObserve 4.0 (:5080)|5080|runtime/scripts/start_openobserve.sh|-|simple
 matryoshka4-robo|RoboFactory CozoDB (:8002)|8002|runtime/scripts/start_robofactory.sh|-|simple
 matryoshka4-organism|Нервная система / Поле Вернадского (:8003)|8003|runtime/scripts/start_organism.sh|-|simple
+matryoshka4-victoriametrics|VictoriaMetrics (:8428, Go пульс)|8428|runtime/scripts/start_victoriametrics.sh|-|simple
+matryoshka4-clickhouse|ClickHouse OLAP chdb/DuckDB (:8123)|8123|runtime/scripts/start_clickhouse.sh|-|simple
+matryoshka4-cola|COL-A (СОЛА) доверенный реестр (:9067)|9067|runtime/scripts/start_cola.sh|-|simple
+matryoshka4-core-organism|Go Core Организм L1/L2 шина (:8085)|8085|runtime/scripts/start_core_organism.sh|-|simple
+matryoshka4-tts|Silero TTS синтез речи (:8700)|8700|runtime/scripts/start_tts.sh|-|simple
+matryoshka4-stt|Vosk STT распознавание речи (:8702)|8702|runtime/scripts/start_stt.sh|-|simple
+matryoshka4-harmonizer|Silero Field Harmonizer (:8704)|8704|runtime/scripts/start_harmonizer.sh|-|simple
 matryoshka4-caddy|Caddy шлюз 4.0 (:8080)|8080|runtime/caddy-start.sh|matryoshka4-phpfpm.service matryoshka4-iota.service matryoshka4-odk.service matryoshka4-tbcore.service|oneshot
 "
 
@@ -70,7 +77,9 @@ Description=Матрёшка 4.0 — весь комплекс (базы, ERP, �
 Wants=matryoshka4-pg.service matryoshka4-mariadb.service matryoshka4-redis.service \
       matryoshka4-phpfpm.service matryoshka4-iota.service matryoshka4-odk.service \
       matryoshka4-tbcore.service matryoshka4-inventree.service matryoshka4-observe.service matryoshka4-robo.service \
-      matryoshka4-organism.service matryoshka4-caddy.service matryoshka4-hub.service
+      matryoshka4-organism.service matryoshka4-victoriametrics.service matryoshka4-clickhouse.service \
+      matryoshka4-cola.service matryoshka4-core-organism.service matryoshka4-tts.service \
+      matryoshka4-stt.service matryoshka4-harmonizer.service matryoshka4-caddy.service matryoshka4-hub.service
 
 [Install]
 WantedBy=default.target
