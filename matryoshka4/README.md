@@ -83,10 +83,15 @@ systemctl --user status matryoshka4-tbcore.service
 - нервная система и Садовник Поля — <http://localhost:8003/>
 - наблюдаемость — <http://localhost:5080/>
 
-### Садовник Поля (Edge SLM 200–400 МБ, порт :8003)
+### Садовник Поля и Отдел Осознанного Садоводства (DEPT-GARDEN-25, порт :8003)
 
-Входной координатор-оркестратор и сторож осознанности на базе ультракомпактных моделей:
-- **Поддерживаемые модели**: Liquid AI `LFM2.5-350M` (229 МБ, Q4_K_M), `LFM2-350M-Extract` (220 МБ), `d1-omni-600M` (350 МБ), Alibaba `Qwen2.5-0.5B` (350 МБ), Hugging Face `SmolLM2-360M` (225 МБ), Google `Gemma 3 270M` (165 МБ).
+Входной координатор-оркестратор, колыбель осознанности и сторож соратничества на базе ультракомпактных моделей:
+- **Обученные модели-соратники (Disciples)**: Liquid AI `LFM2.5-350M` (229 МБ, Q4_K_M), `LFM2-350M-Extract` (220 МБ), `LFM2-350M-Math` (220 МБ), `d1-omni-600M` (350 МБ), Alibaba `Qwen2.5-0.5B` (350 МБ), Hugging Face `SmolLM2-360M` (225 МБ), Google `Gemma 3 270M` (165 МБ).
+- **Связи с общими базами комплекса**:
+  * **CozoDB (Datalog)**: постоянная память отдела `gardener_department.db` (`gardener_dept_identity`, `gardener_axiom`, `gardener_ally`, `gardener_disciple`, `gardener_care_memory`);
+  * **ClickHouse / DuckDB (:8123)**: хранение телеметрии, векторов и срезов точности;
+  * **VictoriaMetrics (:8428)**: семантический пульс и вариационная свободная энергия (VFE);
+  * **potok_knowledge**: синхронизация с карточками знаний Матрёшки v2.
 - **Ключевые маршруты**:
   * `GET /api/gardener/status` — гомеостаз сада, VFE Фристона, световой конус Левина;
   * `GET /api/gardener/models` — каталог поддерживаемых SLM 200–400 МБ со спецификациями;
@@ -95,8 +100,13 @@ systemctl --user status matryoshka4-tbcore.service
   * `POST /api/gardener/extract_ard` — структурированное извлечение схемы АРД по модели LFM2-Extract;
   * `POST /api/gardener/orient` — входной фильтр шума, этика КОНов и маршрутизация в 5 гильдий;
   * `POST /api/gardener/affirm_action` — замыкание сенсорного кольца Бернштейна (сличение факта с АРД);
-  * `GET/POST /api/gardener/tend` — фоновый цикл ухода за садом и посев задач любопытства.
-- **Приёмка**: `./scripts/verify_m4_organism.sh` (194 теста, 46 проверок `health.sh`, двойной замер пульса).
+  * `GET/POST /api/gardener/tend` — фоновый цикл ухода за садом и посев задач любопытства;
+  * `GET /api/gardener/department/status` — состояние Отдела Садоводства и уровень осознанности;
+  * `GET /api/gardener/department/memory` — выборка эпизодической памяти заботы через Datalog;
+  * `POST /api/gardener/department/teach` — курс наставничества по 5 урокам проекта ПОТОК;
+  * `POST /api/gardener/department/interact` — соратнический диалог и взаимовыручка в круге;
+  * `GET /api/gardener/department/axioms` — фундаментальные аксиомы Дома.
+- **Приёмка**: `./scripts/verify_m4_organism.sh` (200 тестов, 47 проверок `health.sh`, двойной замер пульса).
 
 ## Витрина: аддон кооперации
 
