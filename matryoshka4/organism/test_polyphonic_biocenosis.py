@@ -139,6 +139,21 @@ class TestPolyphonicBiocenosis(unittest.TestCase):
         self.assertIn("liquid_cfc", pulse["wings_state"])
         self.assertIn("gmdh_ivakhnenko_predicted", pulse["wings_state"])
 
+    def test_09_organism_wide_service_without_hardware_spare_parts(self):
+        """
+        Проверка, что модельки полностью обслуживают жизнедеятельность Самого Организма,
+        а не простаивают в ожидании запчастей, станков или соматики.
+        """
+        # Пульс вызывается БЕЗ каких-либо внешних производственных параметров
+        pure_organism_pulse = self.biocenosis.run_polyphonic_pulse({})
+        self.assertEqual(pure_organism_pulse["status"], "POLYPHONIC_PULSE_HARMONIOUS")
+        self.assertTrue(pure_organism_pulse["poka_yoke_safety"])
+        self.assertIn("organism_focus", pure_organism_pulse)
+        self.assertIn("organism_state", pure_organism_pulse)
+        self.assertGreater(pure_organism_pulse["organism_state"]["bioelectric_coherence"], 0.8)
+        self.assertGreater(pure_organism_pulse["organism_state"]["resilience_predicted_gmdh"], 0.0)
+
+
 
 if __name__ == "__main__":
     unittest.main()

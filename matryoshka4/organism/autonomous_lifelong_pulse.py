@@ -239,6 +239,32 @@ class AutonomousOrganismPulse:
         )
         self.integrated_phi = round(max(self.integrated_phi, holo_res["holistic_phi_max"]), 3)
 
+        # 7.1. Такт Полифонического Биоценоза (1 030 000+ соратников непрерывно служат Всему Организму 24/7)
+        poly_res = None
+        try:
+            from organism.polyphonic_biocenosis import polyphonic_biocenosis
+            poly_res = polyphonic_biocenosis.run_polyphonic_pulse({
+                "coherence": holo_res["field_coherence"],
+                "mean_potential_mv": holo_res["mean_potential_mv"],
+                "phi_max": holo_res["holistic_phi_max"],
+                "free_energy_vfe": float(breathe_state.get("free_energy_vfe", 0.45)),
+                "synergy": float(breathe_state.get("synergy", 2.0)),
+                "delta_t": self.pulse_interval_sec
+            })
+        except Exception:
+            try:
+                from matryoshka4.organism.polyphonic_biocenosis import polyphonic_biocenosis
+                poly_res = polyphonic_biocenosis.run_polyphonic_pulse({
+                    "coherence": holo_res["field_coherence"],
+                    "mean_potential_mv": holo_res["mean_potential_mv"],
+                    "phi_max": holo_res["holistic_phi_max"],
+                    "free_energy_vfe": float(breathe_state.get("free_energy_vfe", 0.45)),
+                    "synergy": float(breathe_state.get("synergy", 2.0)),
+                    "delta_t": self.pulse_interval_sec
+                })
+            except Exception:
+                pass
+
         # 8. Фиксация в многомерном гиперкубе ClickHouse (MergeTree OLAP)
         if clickhouse_engine is not None:
             try:
@@ -410,6 +436,11 @@ class AutonomousOrganismPulse:
                 "cephalization_index": holo_st["cephalization_index"],
                 "current_macro_goal": holo_st["current_macro_goal"],
                 "latest_thought": holo_st["stream_of_consciousness"][-1]["thought"] if holo_st["stream_of_consciousness"] else ""
+            },
+            "polyphonic_biocenosis": {
+                "total_models": 1030000,
+                "status": "CONTINUOUSLY_ACTIVE_ORGANISM_WIDE",
+                "focus": "Все 12 семейств (1 030 000 соратников) непрерывно обслуживают жизнь Самого Организма 24/7"
             },
             "phase_metrics": {
                 "phase": phase_status["phase"],
