@@ -1579,6 +1579,59 @@ def get_gardener_axioms():
     return jsonify({"axioms": gardener_department.query_all_axioms()})
 
 
+# -----------------------------------------------------------------------------
+# ХОЛОБИОНТ-МИЛЛИОННИК: ПОЛИФОНИЧЕСКИЙ БИОЦЕНОЗ (1 030 000+ СОРАТНИКОВ)
+# -----------------------------------------------------------------------------
+
+@drakon4d_bp.route("/api/organism/polyphony/census", methods=["GET"])
+def get_polyphonic_census():
+    """Полная перепись Холобионта-Миллионника (1 030 000 соратников по 12 архитектурам)."""
+    from organism.polyphonic_biocenosis import polyphonic_biocenosis
+    return jsonify(polyphonic_biocenosis.get_census())
+
+
+@drakon4d_bp.route("/api/organism/polyphony/pulse", methods=["GET", "POST"])
+def run_polyphonic_pulse():
+    """Синхронный такт полифонического биоценоза (CfC, GMDH, Bongard, ART, Bernstein, Bekhtereva)."""
+    from organism.polyphonic_biocenosis import polyphonic_biocenosis
+    data = request.get_json(silent=True) or {}
+    res = polyphonic_biocenosis.run_polyphonic_pulse(sensory_context=data)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/organism/polyphony/liquid_step", methods=["POST"])
+def step_liquid_cfc():
+    """Шаг жидкой нейросети замкнутой формы CfC во времени dx/dt."""
+    from organism.polyphonic_biocenosis import polyphonic_biocenosis
+    data = request.get_json(silent=True) or {}
+    delta_t = float(data.get("delta_t", 0.05))
+    res = polyphonic_biocenosis.liquid_cfc.step_continuous(delta_t=delta_t)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/organism/polyphony/gmdh_predict", methods=["POST"])
+def predict_gmdh():
+    """Полиномиальный прогноз Ивахненко (МГУА 1968) без обратного распространения."""
+    from organism.polyphonic_biocenosis import polyphonic_biocenosis
+    data = request.get_json(silent=True) or {}
+    x1 = float(data.get("x1", 1.0))
+    x2 = float(data.get("x2", 0.5))
+    pred, mse = polyphonic_biocenosis.gmdh.predict_polynomial(x1, x2)
+    return jsonify({"status": "GMDH_PREDICTED", "predicted_value": pred, "regularity_criterion_mse": mse})
+
+
+@drakon4d_bp.route("/api/organism/polyphony/art_resonate", methods=["POST"])
+def resonate_grossberg_art():
+    """Адаптивный резонанс Гроссберга (Fuzzy ART) без катастрофического забывания."""
+    import numpy as np
+    from organism.polyphonic_biocenosis import polyphonic_biocenosis
+    data = request.get_json(silent=True) or {}
+    vec = data.get("vector", [0.5] * 8)
+    res = polyphonic_biocenosis.grossberg_art.resonate_and_learn(np.array(vec, dtype=np.float32))
+    return jsonify(res)
+
+
+
 
 
 
