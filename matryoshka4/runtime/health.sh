@@ -134,6 +134,7 @@ check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/organism/symbiosis/status" "W
 check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/organism/nano-allies/census" "Ансамбль 400 000 Нано-Соратников (Census)"
 check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/organism/nano-allies/pulse" "Синхронный такт 400 000 Нано-Соратников (Pulse)"
 check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/organism/evolutionary-cadres/report" "Эволюционные Нано-Сотрудники (Tsetlin, WANN, FF, FEP, Hopfield)"
+check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/gardener/status" "Садовник Поля и Страж Осознанности (:8003)"
 
 echo "================================================="
 echo "  ИТОГО: OK = $OKS, проблем = $FAILS"
