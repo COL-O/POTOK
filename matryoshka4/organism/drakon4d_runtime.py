@@ -1497,6 +1497,47 @@ def tend_gardener_cycle():
     return jsonify(res)
 
 
+@drakon4d_bp.route("/api/gardener/models", methods=["GET"])
+def get_gardener_models():
+    """Каталог поддерживаемых моделей класса Edge SLM 200–400 МБ."""
+    from organism.gardener_gateway import gardener_gateway
+    return jsonify(gardener_gateway.get_supported_models())
+
+
+@drakon4d_bp.route("/api/gardener/prune_context", methods=["POST"])
+def prune_gardener_context():
+    """Подрезка контекста и сжатие логов/диалогов до ключевых фактов."""
+    from organism.gardener_gateway import gardener_gateway
+    data = request.get_json(silent=True) or {}
+    text = data.get("text", "")
+    max_tokens = data.get("max_tokens", 128)
+    res = gardener_gateway.prune_context(text, max_tokens=max_tokens)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/gardener/decision_guard", methods=["POST"])
+def fast_decision_guard():
+    """Мгновенное решение d1-decision без генерации лишнего текста (Poka-Yoke)."""
+    from organism.gardener_gateway import gardener_gateway
+    data = request.get_json(silent=True) or {}
+    text = data.get("text", "")
+    context = data.get("context", {})
+    res = gardener_gateway.fast_decision_guard(text, context=context)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/gardener/extract_ard", methods=["POST"])
+def extract_structured_ard():
+    """Структурированное извлечение схемы АРД по модели LFM2-350M-Extract."""
+    from organism.gardener_gateway import gardener_gateway
+    data = request.get_json(silent=True) or {}
+    text = data.get("text", "")
+    guild = data.get("guild", None)
+    res = gardener_gateway.extract_structured_ard(text, guild=guild)
+    return jsonify(res)
+
+
+
 
 
 

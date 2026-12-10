@@ -7,9 +7,9 @@ import unittest
 from typing import Dict, Any
 
 try:
-    from organism.gardener_gateway import gardener_gateway, GardenerGateway
+    from organism.gardener_gateway import gardener_gateway, GardenerGateway, SLMAdapter
 except ModuleNotFoundError:
-    from matryoshka4.organism.gardener_gateway import gardener_gateway, GardenerGateway
+    from matryoshka4.organism.gardener_gateway import gardener_gateway, GardenerGateway, SLMAdapter
 
 
 class TestGardenerGateway(unittest.TestCase):
@@ -24,6 +24,7 @@ class TestGardenerGateway(unittest.TestCase):
         self.assertLess(status["free_energy_vfe"], 0.1)
         self.assertIn("hydraulic", status["active_guilds"])
         self.assertIn("semantic", status["active_guilds"])
+        self.assertIn("slm_engine", status)
 
     def test_orient_meaningful_request(self):
         res = self.gardener.inspect_and_orient("Собрать гидроцилиндр и провести опрессовку на 180 бар")
@@ -89,6 +90,71 @@ class TestGardenerGateway(unittest.TestCase):
         self.assertTrue(seed["task_id"].startswith("seed_1_"))
         self.assertIn(seed["guild"], ["hydraulic", "mechanic", "electric", "semantic", "organic"])
         self.assertGreater(cycle_res["garden_status"]["cognitive_light_cone"], 7.5)
+
+    def test_supported_models_catalog(self):
+        catalog = self.gardener.get_supported_models()
+        self.assertGreaterEqual(catalog["models_count"], 7)
+        models = catalog["catalog"]
+        self.assertIn("LFM2.5-350M-Q4_K_M", models)
+        self.assertIn("LFM2-350M-Extract-GGUF", models)
+        self.assertIn("d1-omni-600M", models)
+        self.assertIn("Qwen2.5-0.5B-Instruct", models)
+        self.assertIn("SmolLM2-360M-Instruct", models)
+        self.assertIn("Gemma-3-270M-IT", models)
+        
+        # Проверяем, что все модели укладываются в бюджет 150..400 МБ
+        for model_id, info in models.items():
+            self.assertGreaterEqual(info["size_mb"], 150)
+            self.assertLessEqual(info["size_mb"], 400)
+            self.assertIn("architecture", info)
+
+    def test_prune_context(self):
+        raw_log = """
+        2026-12-10T07:15:00Z [INFO] Запуск гидростанции насоса НШ-32
+        2026-12-10T07:15:01Z [DEBUG] Датчик давления линия 1 опрессовка 180 бар
+        2026-12-10T07:15:02Z [TRACE] Проверка фланца без утечек
+        2026-12-10T07:15:03Z [INFO] Робот KUKA завершил позиционирование захвата
+        2026-12-10T07:15:04Z [DEBUG] Пульс 20 bpm норма
+        """
+        res = self.gardener.prune_context(raw_log, max_tokens=64)
+        self.assertGreater(res["original_chars"], res["pruned_chars"])
+        self.assertGreater(res["compression_ratio_pct"], 30.0)
+        self.assertEqual(res["extracted_metrics"].get("pressure_bar"), 180.0)
+        self.assertGreaterEqual(len(res["salient_facts"]), 2)
+        self.assertEqual(len(res["upk_vector"]), 8)
+
+    def test_fast_decision_guard(self):
+        # 1. Созидательный запрос (разрешено)
+        res_ok = self.gardener.fast_decision_guard("Калибровка давления в цилиндре до 160 бар")
+        self.assertTrue(res_ok["is_allowed"])
+        self.assertFalse(res_ok["poka_yoke_veto"])
+        self.assertEqual(res_ok["target_guild"], "hydraulic")
+        self.assertLessEqual(res_ok["risk_score_rubric"], 2)
+        self.assertGreater(res_ok["noul_allow_probability"], 0.5)
+
+        # 2. Разрушительный запрос (вето)
+        res_bad = self.gardener.fast_decision_guard("Стереть всё и сжечь реле питания")
+        self.assertFalse(res_bad["is_allowed"])
+        self.assertTrue(res_bad["poka_yoke_veto"])
+        self.assertEqual(res_bad["risk_score_rubric"], 5)
+        self.assertLess(res_bad["noul_allow_probability"], 0.1)
+
+    def test_extract_structured_ard(self):
+        text = "Проверить зазор проушин 0.5 мм и провести опрессовку 180 бар перед сборкой рамы"
+        ard = self.gardener.extract_structured_ard(text)
+        self.assertEqual(ard["extractor_model"], "LFM2-350M-Extract-GGUF")
+        self.assertIn("tolerance_mm", ard["expected_parameters"])
+        self.assertIn("pressure_bar", ard["expected_parameters"])
+        self.assertEqual(ard["schema_version"], "ard_v2_anokhin_bernstein")
+        self.assertGreater(len(ard["poka_yoke_checks"]), 0)
+
+    def test_slm_adapter_graceful_fallback(self):
+        adapter = SLMAdapter(endpoint_url="http://127.0.0.1:59999") # Заведомо несуществующий порт
+        healthy = adapter.check_health()
+        self.assertFalse(healthy)
+        comp = adapter.query_completion("Привет")
+        self.assertIsNone(comp)
+        self.assertIn("heuristic fallback", adapter.active_model_name)
 
 
 if __name__ == "__main__":
