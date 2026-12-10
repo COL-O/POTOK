@@ -7,12 +7,11 @@ source "$SCRIPT_DIR/../env.sh"
 
 PORT="${M4_PORT_CORE_BUS:-8080}"
 UDP_PORT="${M4_PORT_CORE_UDP:-9000}"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-
-BIN="$REPO_ROOT/bin/organism"
+BIN="$M4_ROOT/bin/organism"
 if [ ! -x "$BIN" ]; then
     echo "[Core Organism] Сборка bin/organism..."
-    make -C "$REPO_ROOT" build
+    ( cd "$M4_ROOT/flat" 2>/dev/null && make build ) || \
+        ( cd /home/colo/POTOK/flat && go build -o "$M4_ROOT/bin/organism" ./cmd/organism )
 fi
 
 echo "[Core Organism] Запуск Go-ядра на HTTP :$PORT и UDP :$UDP_PORT..."

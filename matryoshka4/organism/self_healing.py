@@ -640,10 +640,15 @@ class SelfHealingEngine:
                 )
             subprocess.run(["pkill", "-f", "cola-node"], capture_output=True)
             time.sleep(0.4)
-            cmd = f"./matryoshka4/erp/cola/cola-node -node 0 -port 9067 -p2p 9066 > /tmp/cola_autoheal.log 2>&1 &"
-            os.system(cmd)
-            time.sleep(1.0)
-            success = self.check_port(9067)
+            cmd = f"./matryoshka4/erp/cola/cola-node -node 0 -port 9067 -p2p 9066 >> /tmp/cola_autoheal.log 2>&1"
+            # start_new_session: исцелённый узел не должен умирать вместе с процессом-родителем.
+            subprocess.Popen(cmd, shell=True, cwd=str(WORKSPACE_ROOT), start_new_session=True)
+            success = False
+            for _ in range(10):
+                time.sleep(0.5)
+                if self.check_port(9067):
+                    success = True
+                    break
             log_lines.append(f"[COL-A Исцеление] Порт :9067 восстановлен: {success}")
 
         elif action_id == "restart_iota":
@@ -651,10 +656,14 @@ class SelfHealingEngine:
             iota_bin = WORKSPACE_ROOT / "matryoshka4" / "erp" / "iota" / "bin" / "iota-server"
             subprocess.run(["pkill", "-f", "iota-server"], capture_output=True)
             time.sleep(0.4)
-            cmd = f"{iota_bin} -port 8081 -data matryoshka4/data/iota -cola http://127.0.0.1:9067 > /tmp/iota_autoheal.log 2>&1 &"
-            os.system(cmd)
-            time.sleep(1.0)
-            success = self.check_port(8081)
+            cmd = f"{iota_bin} -port 8081 -data matryoshka4/data/iota -cola http://127.0.0.1:9067 >> /tmp/iota_autoheal.log 2>&1"
+            subprocess.Popen(cmd, shell=True, cwd=str(WORKSPACE_ROOT), start_new_session=True)
+            success = False
+            for _ in range(10):
+                time.sleep(0.5)
+                if self.check_port(8081):
+                    success = True
+                    break
             log_lines.append(f"[IOTA Исцеление] Порт :8081 восстановлен: {success}")
 
         elif action_id == "restart_tb_core":
@@ -662,10 +671,14 @@ class SelfHealingEngine:
             tb_bin = WORKSPACE_ROOT / "matryoshka4" / "erp" / "tb-core" / "tb-core"
             subprocess.run(["pkill", "-f", "tb-core"], capture_output=True)
             time.sleep(0.4)
-            cmd = f"PORT=3300 {tb_bin} > /tmp/tb_core_autoheal.log 2>&1 &"
-            os.system(cmd)
-            time.sleep(1.0)
-            success = self.check_port(3300)
+            cmd = f"PORT=3300 {tb_bin} >> /tmp/tb_core_autoheal.log 2>&1"
+            subprocess.Popen(cmd, shell=True, cwd=str(WORKSPACE_ROOT), start_new_session=True)
+            success = False
+            for _ in range(10):
+                time.sleep(0.5)
+                if self.check_port(3300):
+                    success = True
+                    break
             log_lines.append(f"[tb-core Исцеление] Порт :3300 восстановлен: {success}")
 
         elif action_id == "clear_cozo_lock":
@@ -683,10 +696,14 @@ class SelfHealingEngine:
             log_lines.append("[Хаб Исцеление] Перезапуск Цехового Хаба (:8200)...")
             subprocess.run(["pkill", "-f", "http.server 8200"], capture_output=True)
             time.sleep(0.3)
-            cmd = f"python3 -m http.server 8200 --directory {WORKSPACE_ROOT}/matryoshka4/core/hub > /tmp/hub_autoheal.log 2>&1 &"
-            os.system(cmd)
-            time.sleep(0.8)
-            success = self.check_port(8200)
+            cmd = f"python3 -m http.server 8200 --directory {WORKSPACE_ROOT}/matryoshka4/core/hub >> /tmp/hub_autoheal.log 2>&1"
+            subprocess.Popen(cmd, shell=True, cwd=str(WORKSPACE_ROOT), start_new_session=True)
+            success = False
+            for _ in range(10):
+                time.sleep(0.5)
+                if self.check_port(8200):
+                    success = True
+                    break
             log_lines.append(f"[Хаб Исцеление] Порт :8200 восстановлен: {success}")
 
         elif action_id == "run_full_health_audit":
