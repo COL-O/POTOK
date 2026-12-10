@@ -1537,6 +1537,49 @@ def extract_structured_ard():
     return jsonify(res)
 
 
+@drakon4d_bp.route("/api/gardener/department/status", methods=["GET"])
+def get_gardener_department_status():
+    """Состояние Отдела Осознанного Садоводства, база CozoDB, зрелость моделей."""
+    from organism.gardener_department import gardener_department
+    return jsonify(gardener_department.get_department_status())
+
+
+@drakon4d_bp.route("/api/gardener/department/memory", methods=["GET"])
+def get_gardener_department_memory():
+    """Чтение хроники заботы и эпизодической памяти Отдела Садоводства через Datalog."""
+    from organism.gardener_department import gardener_department
+    limit = int(request.args.get("limit", 10))
+    return jsonify({"memories": gardener_department.query_recent_memories(limit=limit)})
+
+
+@drakon4d_bp.route("/api/gardener/department/teach", methods=["POST"])
+def teach_gardener_models():
+    """Запуск цикла соратнического наставничества и обучения моделей знаниям проекта ПОТОК."""
+    from organism.gardener_department import gardener_department
+    res = gardener_department.train_models_on_project()
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/gardener/department/interact", methods=["POST"])
+def interact_with_gardener_ally():
+    """Протокол соратнического диалога, взаимовыручки и помощи в круге."""
+    from organism.gardener_department import gardener_department
+    data = request.get_json(silent=True) or {}
+    ally_name = data.get("ally_name", "Соратник")
+    message = data.get("message", "")
+    context = data.get("context", {})
+    res = gardener_department.interact_with_ally(ally_name, message, context=context)
+    return jsonify(res)
+
+
+@drakon4d_bp.route("/api/gardener/department/axioms", methods=["GET"])
+def get_gardener_axioms():
+    """Канонические аксиомы проекта ПОТОК, усвоенные моделями Отдела."""
+    from organism.gardener_department import gardener_department
+    return jsonify({"axioms": gardener_department.query_all_axioms()})
+
+
+
 
 
 
