@@ -141,6 +141,8 @@ check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/organism/evolutionary-cadres/
 check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/gardener/status" "Садовник Поля и Страж Осознанности (:8003)"
 check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/gardener/models" "Каталог SLM 200–400 МБ Садовника (:8003)"
 check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/gardener/department/status" "Отдел Осознанного Садоводства и Заботы (:8003)"
+check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/organism/polyphony/census" "Холобионт-Миллионник 1 030 000+ Соратников (Census :8003)"
+check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/organism/polyphony/pulse" "Синхронный такт Холобионта-Миллионника (Polyphony :8003)"
 
 echo "================================================="
 echo "  ИТОГО: OK = $OKS, проблем = $FAILS"
