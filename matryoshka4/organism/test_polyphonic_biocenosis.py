@@ -45,11 +45,11 @@ class TestPolyphonicBiocenosis(unittest.TestCase):
         cls.biocenosis = PolyphonicBiocenosis()
 
     def test_01_census_million_allies(self):
-        """Проверка переписи Холобионта-Миллионника (1 030 000 соратников по 12 видам)."""
+        """Проверка переписи Холобионта (1 725 000 соратников по 12 видам)."""
         census = self.biocenosis.get_census()
         self.assertEqual(census["status"], "POLYPHONIC_BIOCENOSIS_ACTIVE")
-        self.assertGreaterEqual(census["total_allies_count"], 1030000)
-        self.assertLess(census["total_memory_mb"], 25.0)
+        self.assertGreaterEqual(census["total_allies_count"], 1725000)
+        self.assertLess(census["total_memory_mb"], 30.0)
         
         breakdown = census["architectures_breakdown"]
         self.assertEqual(len(breakdown), 12)
@@ -61,6 +61,11 @@ class TestPolyphonicBiocenosis(unittest.TestCase):
         self.assertTrue(any("Гроссберг" in n for n in arch_names))
         self.assertTrue(any("Бернштейн" in n for n in arch_names))
         self.assertTrue(any("Бехтерев" in n for n in arch_names))
+
+        bernstein_entry = next(a for a in breakdown if "Бернштейн" in a["name"])
+        self.assertEqual(bernstein_entry["count"], 400000)
+        bekhtereva_entry = next(a for a in breakdown if "Бехтерев" in a["name"])
+        self.assertEqual(bekhtereva_entry["count"], 400000)
 
     def test_02_liquid_cfc_continuous_time(self):
         """Проверка шага жидкой нейросети CfC замкнутой формы во времени dx/dt."""
@@ -104,8 +109,10 @@ class TestPolyphonicBiocenosis(unittest.TestCase):
         self.assertEqual(res2["status"], "RESONANCE_RECOGNIZED")
 
     def test_06_bernstein_multilevel_motor_synergies(self):
-        """Проверка 5 уровней построения движений Бернштейна (A..E)."""
-        bernstein = BernsteinMultilevelCoordinator(num_coordinators=75000)
+        """Проверка 5 уровней построения активности Бернштейна (A..E) — 400 000 координаторов."""
+        bernstein = BernsteinMultilevelCoordinator(num_coordinators=400000)
+        self.assertEqual(bernstein.num_coordinators, 400000)
+        self.assertEqual(bernstein.active_synergies_count, 80000)
         # Уровень A: тонус гидролиний 180 бар
         res_a = bernstein.evaluate_motion_synergy("A", {"pressure_bar": 180.0})
         self.assertEqual(res_a["level"], "A")
@@ -117,8 +124,9 @@ class TestPolyphonicBiocenosis(unittest.TestCase):
         self.assertFalse(res_c["sensory_correction_applied"])
 
     def test_07_bekhtereva_error_detector(self):
-        """Проверка матричного детектора ошибок подсознания Бехтеревой."""
-        det = BekhterevaErrorDetector(num_comparators=30000)
+        """Проверка матричного детектора ошибок подсознания Бехтеревой — 400 000 компараторов."""
+        det = BekhterevaErrorDetector(num_comparators=400000)
+        self.assertEqual(det.num_comparators, 400000)
         # Нормальный паттерн
         has_err, rate = det.inspect_pattern(np.array([1, 1, 1, 1, 0, 0, 1, 0]))
         self.assertFalse(has_err)
@@ -130,10 +138,10 @@ class TestPolyphonicBiocenosis(unittest.TestCase):
         self.assertGreater(rate_bad, 0.5)
 
     def test_08_polyphonic_biocenosis_pulse(self):
-        """Проверка сквозного полифонического такта Холобионта-Миллионника."""
+        """Проверка сквозного полифонического такта Холобионта (1 725 000 соратников)."""
         pulse = self.biocenosis.run_polyphonic_pulse({"pressure_bar": 180.0, "temperature_c": 45.0})
         self.assertEqual(pulse["status"], "POLYPHONIC_PULSE_HARMONIOUS")
-        self.assertGreaterEqual(pulse["total_biocenosis_models"], 1030000)
+        self.assertGreaterEqual(pulse["total_biocenosis_models"], 1725000)
         self.assertTrue(pulse["poka_yoke_safety"])
         self.assertLess(pulse["overall_latency_ms"], 40.0)
         self.assertIn("liquid_cfc", pulse["wings_state"])

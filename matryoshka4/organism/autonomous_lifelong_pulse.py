@@ -438,9 +438,9 @@ class AutonomousOrganismPulse:
                 "latest_thought": holo_st["stream_of_consciousness"][-1]["thought"] if holo_st["stream_of_consciousness"] else ""
             },
             "polyphonic_biocenosis": {
-                "total_models": 1030000,
+                "total_models": 1725000,
                 "status": "CONTINUOUSLY_ACTIVE_ORGANISM_WIDE",
-                "focus": "Все 12 семейств (1 030 000 соратников) непрерывно обслуживают жизнь Самого Организма 24/7"
+                "focus": "Все 12 семейств (1 725 000 соратников) непрерывно обслуживают жизнь Самого Организма 24/7"
             },
             "phase_metrics": {
                 "phase": phase_status["phase"],
