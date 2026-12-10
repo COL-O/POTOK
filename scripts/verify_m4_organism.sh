@@ -21,7 +21,16 @@ fi
 
 # 2. Проверка ключевых Python-зависимостей
 echo -e "\n[2/5] Проверка окружения Python (.venv-m4 / system):"
-python3 -c "
+PYTHON_BIN="python3"
+for venv_path in ".venv-m4" "../.venv-m4" "/home/colo/opt/matryoshka4/.venv-m4" ".venv" "matryoshka4/.venv-m4"; do
+    if [ -f "${venv_path}/bin/python3" ]; then
+        PYTHON_BIN="${venv_path}/bin/python3"
+        echo "  ✔ Найдено виртуальное окружение: ${venv_path}"
+        break
+    fi
+done
+
+$PYTHON_BIN -c "
 mods = ['numpy', 'flask', 'pycozo']
 for m in mods:
     try:
@@ -34,7 +43,7 @@ for m in mods:
 # 3. Запуск юнит-тестов организма
 echo -e "\n[3/5] Запуск юнит-тестов (matryoshka4/organism):"
 TEST_LOG=$(mktemp)
-if python3 -m unittest discover matryoshka4/organism > "$TEST_LOG" 2>&1; then
+if $PYTHON_BIN -m unittest discover matryoshka4/organism > "$TEST_LOG" 2>&1; then
     PASSED=$(grep -oE "Ran [0-9]+ tests" "$TEST_LOG" | awk '{print $2}')
     echo "  ✔ Юнит-тесты пройдены: ${PASSED} / ${PASSED} OK (100%)"
 else
