@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Тесты системы координат большого расстояния (space4d)."""
+
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from flask import Flask
+
+from space4d import space4d_bp, RANGE, DRAKON_FACTOR, _OBJECTS
+
+
+class TestSpace4d(unittest.TestCase):
+    def setUp(self):
+        app = Flask(__name__)
+        app.register_blueprint(space4d_bp)
+        self.client = app.test_client()
+
+    def test_frame_large_range(self):
+        r = self.client.get("/api/space4d/frame")
+        self.assertEqual(r.status_code, 200)
+        d = r.get_json()
+        self.assertEqual(d["axes"]["X"]["range"], [-RANGE, RANGE])
+        self.assertEqual(RANGE, 1_000_000)
+        self.assertEqual(d["drakon_factor"], DRAKON_FACTOR)
+        self.assertGreaterEqual(d["objects"], 8)
+
+    def test_place_and_dist(self):
+        r = self.client.post("/api/space4d/place", json={
+            "id": "test_a", "x": 0, "y": 0, "z": 0})
+        self.assertEqual(r.status_code, 200)
+        r = self.client.post("/api/space4d/place", json={
+            "id": "test_b", "x": 300_000, "y": 400_000, "z": 0})
+        self.assertEqual(r.status_code, 200)
+        r = self.client.get("/api/space4d/dist?a=test_a&b=test_b")
+        d = r.get_json()
+        #3-4-5: 300k,400k -> 500k шагов
+        self.assertAlmostEqual(d["distance_steps"], 500_000.0, delta=1.0)
+
+    def test_move_accumulates(self):
+        self.client.post("/api/space4d/place", json={"id": "test_m", "x": 0, "y": 0, "z": 0})
+        r = self.client.post("/api/space4d/move", json={"id": "test_m", "dx": 1000, "dy": 0, "dz": 0})
+        d = r.get_json()
+        self.assertEqual(d["status"], "MOVED")
+        self.assertAlmostEqual(d["step"], 1000.0, delta=0.1)
+        r = self.client.post("/api/space4d/move", json={"id": "test_m", "dx": -1000, "dy": 0, "dz": 0})
+        d2 = r.get_json()
+        self.assertAlmostEqual(d2["distance_total"], 2000.0, delta=0.1)
+
+    def test_clamp_to_range(self):
+        r = self.client.post("/api/space4d/place", json={
+            "id": "test_c", "x": 9e9, "y": -9e9, "z": 0})
+        o = r.get_json()["object"]
+        self.assertEqual(o["x"], RANGE)
+        self.assertEqual(o["y"], -RANGE)
+
+    def test_near_orders_by_distance(self):
+        r = self.client.get("/api/space4d/near?x=0&y=0&z=0&k=3")
+        d = r.get_json()
+        dists = [n["distance"] for n in d["nearest"]]
+        self.assertEqual(dists, sorted(dists))
+        self.assertTrue(all("id" in n for n in d["nearest"]))
+
+    def test_move_unplaced_404(self):
+        r = self.client.post("/api/space4d/move", json={"id": "нет_такого", "dx": 1, "dy": 0, "dz": 0})
+        self.assertEqual(r.status_code, 404)
+
+    def test_drakon_mapping(self):
+        # координата Д-РА-КОН +100 (Борозда поля) = +1_000_000 шагов
+        self.assertEqual(100 * DRAKON_FACTOR, RANGE)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
