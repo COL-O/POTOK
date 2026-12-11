@@ -118,8 +118,13 @@ check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/cozo/identity" "CozoDB пос
 check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/clickhouse/hypercube" "ClickHouse через шлюз Организма"
 if [ "${M4_FORCE_DUCKDB:-0}" = "1" ]; then
     check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/clickhouse/hypercube" "ClickHouse гиперкуб (OLAP DuckDB-embedded :$M4_PORT_ORGANISM)"
-else
+elif nc -z -w 1 127.0.0.1 "$M4_PORT_CLICKHOUSE" 2>/dev/null; then
+    # Прямой chdb/ClickHouse на :8123 жив — проверяем его endpoints (хосты с chdb).
     check_http "http://127.0.0.1:$M4_PORT_CLICKHOUSE/ping" "ClickHouse HTTP ping"
+    check_http "http://127.0.0.1:$M4_PORT_CLICKHOUSE/api/clickhouse/hypercube" "ClickHouse гиперкуб (OLAP :$M4_PORT_CLICKHOUSE)"
+else
+    # Внешнего chdb нет — гиперкуб уже проверен через шлюз Организма (:8003) выше.
+    echo -e "[ \033[36mINFO\033[0m ] :$M4_PORT_CLICKHOUSE не слушает — прямые endpoints chdb пропущены"
 fi
 check_http "http://127.0.0.1:${M4_PORT_COLA_REST:-$M4_PORT_ERACHAIN_REST}/api/v1/cola/status" "COL-A (СОЛА) статус узла и реестра"
 check_http "http://127.0.0.1:${M4_PORT_COLA_REST:-$M4_PORT_ERACHAIN_REST}/api/v1/cola/federation/status" "COL-A IBC-Lite Федерация Общин и Клиринг"
@@ -130,6 +135,9 @@ check_http "http://127.0.0.1:$M4_PORT_OBSERVE/healthz" "OpenObserve healthz"
 check_http "http://127.0.0.1:$M4_PORT_VICTORIA/health" "VictoriaMetrics health (:8428, Go пульс)"
 check_http "http://127.0.0.1:$M4_PORT_HUB/" "Хаб — единое окно"
 check_http "http://127.0.0.1:$M4_PORT_HUB/hub.html" "Хаб — мир 4D"
+if nc -z -w 1 127.0.0.1 "$M4_PORT_TTS" 2>/dev/null; then
+    check_http "http://127.0.0.1:$M4_PORT_TTS/health" "Silero Clean TTS v5.6 (:8700)"
+fi
 check_http "http://127.0.0.1:$M4_PORT_STT/health" "Vosk Clean STT ru-2026 (:8702)"
 check_http "http://127.0.0.1:$M4_PORT_HARMONIZER/health" "Silero Field Harmonizer & DB Listener (:8704)"
 check_http "http://127.0.0.1:$M4_PORT_ORGANISM/api/organism/symbiosis/status" "WANN (Инстинкт) + Forward-Forward (Опыт) Симбиоз"
