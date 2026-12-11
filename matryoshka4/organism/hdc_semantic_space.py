@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""
+hdc_semantic_space.py — Семантическое пространство HDC (D = 10 000): единый язык образов.
+
+Слой, в котором модули Организма (нано-сотрудники, ядро, Садовник, рой) «понимают
+и общаются» через общие гипервекторы смыслов, а не через слова:
+
+  * hv(строка)          — детерминированный образ ±1 (кодовая книга из sha256+PCG64,
+                          воспроизводима, не хранится; ТОТ ЖЕ код, что в Colab-ноутбуке
+                          dict_pipeline.ipynb — векторы совпадают побитово);
+  * аура(Y) = Σ hv(X)   — «образ окружения» слова по рёбрам ассоциаций;
+  * связь = hv(Y)⊙роль⊙hv(X) — гиперонимы, членство в синсете;
+  * encode(текст)       — образ произвольной фразы для межмодульного обмена.
+
+Данные (рёбра, синсеты, толкования) лежат в data/dict/hdc/ и подгружаются лениво:
+  assoc_edges.json  — 527 979 ассоциативных рёбер (лемма → леммы из толкований);
+  rwn_links.json    — лемма → синсеты RuWordNet (синонимия);
+  rwn_graph.json    — синсеты + рёбра гиперонимии;
+  merged_dictionary.csv — толкования (lemma, definitions, sources);
+  qids.json / lemma_images.json — коды Wikidata и образы Викисклада (если есть).
+
+REST (Blueprint hdc_bp, регистрируется в neural_mesh.py):
+  GET /api/hdc/status              — что загружено, размеры, статистика
+  GET /api/hdc/vector?word=&fmt=   — образ слова (summary | full)
+  GET /api/hdc/meaning?word=&k=    — полная картина: толкование, синсеты, связи, QID, образ
+  GET /api/hdc/similar?word=&k=&limit=   — аура-поиск соседей (полный скан ~5 c)
+  GET /api/hdc/nearest?text=&k=&limit=   — ближайшие леммы к произвольной фразе
+  GET /api/hdc/link?from=&to=      — все типы связей между двумя словами
+  GET /api/hdc/word?word= — ... (см. route meaning)
+
+Python API для других модулей:
+    from organism(hdc_semantic_space import encode, similarity, neighbors, ensure_data
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import re
+import threading
+import time
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+from flask import Blueprint, jsonify, request
+
+D = 10_000
+HDC_DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "dict" / "hdc"
+SCAN_CHUNK = 4000
+
+hdc_bp = Blueprint("hdc", __name__)
+
+_TOKEN = re.compile(r"[а-яё\-]+")
+
+
+# --------------------------------------------------------------------------- образы
+def hv_int8(key: str) -> np.ndarray:
+    """Образ строки: вектор ±1 длины D. Одинаковая строка — один и тот же образ всегда."""
+    seed = int.from_bytes(hashlib.sha256(key.encode("utf-8")).digest()[:8], "little")
+    return np.random.default_rng(seed).integers(0, 2, D, dtype=np.int8) * 2 - 1
+
+
+def hv(key: str) -> np.ndarray:
+    """Образ строки в float32 (совпадает с Colab-ноутбуком побитово)."""
+    return hv_int8(key).astype(np.float32)
+
+
+def encode(text: str) -> np.ndarray:
+    """Образ произвольного текста: сумма образов токенов «w:*», нормализована."""
+    v = np.zeros(D, np.float32)
+    for tok in set(_TOKEN.findall((text or "").lower().replace("ё", "е"))):
+        v += hv_int8("w:" + tok)
+    n = float(np.linalg.norm(v))
+    return v / n if n else v
+
+
+def similarity(a: str, b: str) -> float:
+    """Косинус образов двух текстов (толкований)."""
+    return float(encode(a) @ encode(b))
+
+
+# --------------------------------------------------------------------------- данные
+_STATE: dict = {
+    "lock": threading.Lock(),
+    "loaded": False,
+    "errors": [],
+    "lemmas": [],
+    "index": set(),
+    "by_src": defaultdict(list),
+    "rwn": {},
+    "synsets": {},
+    "hyper": set(),          # (child_synset, parent_synset)
+    "defs": {},
+    "sources": {},
+    "qids": {},
+    "images": {},
+}
+
+
+def ensure_data(force: bool = False) -> dict:
+    """Ленивая загрузка словарных данных из data/dict/hdc/ (все файлы опциональны)."""
+    st = _STATE
+    if st["loaded"] and not force:
+        return st
+    with st["lock"]:
+        if st["loaded"] and not force:
+            return st
+        st["errors"] = []
+        base = HDC_DATA_DIR
+
+        p = base / "assoc_edges.json"
+        if p.is_file():
+            by_src: dict = defaultdict(list)
+            for a, b in json.loads(p.read_text(encoding="utf-8")):
+                by_src[a].append(b)
+            st["by_src"] = by_src
+        else:
+            st["errors"].append("assoc_edges.json")
+
+        p = base / "rwn_links.json"
+        if p.is_file():
+            st["rwn"] = json.loads(p.read_text(encoding="utf-8"))
+        else:
+            st["errors"].append("rwn_links.json")
+
+        p = base / "rwn_graph.json"
+        if p.is_file():
+            g = json.loads(p.read_text(encoding="utf-8"))
+            st["synsets"] = g.get("synsets", {})
+            st["hyper"] = {(c, pa) for c, _r, pa in g.get("edges", [])}
+        else:
+            st["errors"].append("rwn_graph.json")
+
+        p = base / "merged_dictionary.csv"
+        if p.is_file():
+            with p.open(encoding="utf-8", newline="") as fh:
+                for row in csv.DictReader(fh):
+                    lg = row.get("lemma") or ""
+                    if not lg:
+                        continue
+                    st["defs"][lg] = row.get("definitions") or ""
+                    st["sources"][lg] = row.get("sources") or ""
+        else:
+            st["errors"].append("merged_dictionary.csv")
+
+        p = base / "qids.json"
+        if p.is_file():
+            st["qids"] = json.loads(p.read_text(encoding="utf-8"))
+        p = base / "lemma_images.json"
+        if p.is_file():
+            st["images"] = json.loads(p.read_text(encoding="utf-8"))
+
+        lemmas = set(st["defs"]) | set(st["by_src"]) | set(st["rwn"])
+        st["lemmas"] = sorted(lemmas)
+        st["index"] = lemmas
+        st["loaded"] = True
+        return st
+
+
+def _aura(word: str, st: dict) -> np.ndarray | None:
+    """Аура слова: сумма образов его связей (ассоциативное окружение)."""
+    xs = st["by_src"].get(word)
+    if not xs:
+        return None
+    v = np.zeros(D, np.float32)
+    for x in xs:
+        v += hv_int8(x)
+    return v
+
+
+def _scan(query: np.ndarray, k: int, limit: int = 0, exclude: str | None = None) -> list:
+    """Чанкованный скан по словарю: топ-k по косинусу. limit>0 — первые N лемм (для тестов)."""
+    st = _STATE
+    lemmas = st["lemmas"]
+    if limit and limit < len(lemmas):
+        lemmas = lemmas[:limit]
+    q = query.astype(np.float32)
+    found: list = []
+    take = max(1, min(k + (1 if exclude else 0), 64))
+    for i in range(0, len(lemmas), SCAN_CHUNK):
+        chunk = lemmas[i:i + SCAN_CHUNK]
+        mat = np.stack([hv_int8(w) for w in chunk]).astype(np.float32)
+        scores = mat @ q
+        for j in np.argpartition(scores, -take)[-take:]:
+            w = chunk[int(j)]
+            if exclude and w == exclude:
+                continue
+            found.append((float(scores[j]), w))
+    found.sort(reverse=True)
+    # убрать дубли (одна лемма — одна строка)
+    seen, out = set(), []
+    for s, w in found:
+        if w in seen:
+            continue
+        seen.add(w)
+        out.append((s, w))
+        if len(out) >= k:
+            break
+    return out
+
+
+def neighbors(word: str, k: int = 10, limit: int = 0) -> list:
+    """Python API: ближайшие леммы к слову (аура ассоциаций, fallback — толкование)."""
+    st = ensure_data()
+    word = _norm(word)
+    query = _aura(word, st)
+    mode = "aura"
+    if query is None:
+        query = encode(st["defs"].get(word) or word)
+        mode = "def"
+    return [{"lemma": w, "score": round(s, 4)} for s, w in _scan(query, k, limit, exclude=word)]
+
+
+def _norm(w: str) -> str:
+    return (w or "").strip().lower().replace("ё", "е")
+
+
+# --------------------------------------------------------------------------- REST
+@hdc_bp.route("/api/hdc/status", methods=["GET"])
+def hdc_status():
+    st = ensure_data()
+    return jsonify({
+        "D": D,
+        "loaded": st["loaded"],
+        "missing_files": st["errors"],
+        "lemmas": len(st["lemmas"]),
+        "assoc_edges": sum(len(v) for v in st["by_src"].values()),
+        "synsets": len(st["synsets"]),
+        "hypernyms": len(st["hyper"]),
+        "definitions": len(st["defs"]),
+        "qids": len(st["qids"]),
+        "images": len(st["images"]),
+        "hv": "sha256+PCG64, ±1, детерминирован (совпадает с Colab-ноутбуком)",
+        "data_dir": str(HDC_DATA_DIR),
+    })
+
+
+@hdc_bp.route("/api/hdc/vector", methods=["GET"])
+def hdc_vector():
+    word = _norm(request.args.get("word", ""))
+    if not word:
+        return jsonify({"error": "нет word"}), 400
+    v = hv_int8(word)
+    fp = hashlib.sha1(v.tobytes()).hexdigest()[:16]
+    if request.args.get("fmt") == "full":
+        return jsonify({"word": word, "D": D, "fingerprint": fp,
+                        "vector": [int(x) for x in v]})
+    return jsonify({"word": word, "D": D, "fingerprint": fp,
+                    "ones": int((v > 0).sum()), "mean": round(float(v.mean()), 4)})
+
+
+@hdc_bp.route("/api/hdc/meaning", methods=["GET"])
+def hdc_meaning():
+    """Полная картина слова: толкование, синсеты, ассоциации, QID, образ."""
+    word = _norm(request.args.get("word", ""))
+    k = int(request.args.get("k", 10))
+    if not word:
+        return jsonify({"error": "нет word"}), 400
+    st = ensure_data()
+
+    syns = []
+    for sid in st["rwn"].get(word, [])[:k]:
+        meta = st["synsets"].get(sid, {})
+        syns.append({"id": sid, "name": meta.get("name", ""),
+                     "definition": meta.get("definition", ""),
+                     "pos": meta.get("pos", "")})
+
+    assoc = []
+    xs = st["by_src"].get(word, [])
+    if xs:
+        aura = _aura(word, st)
+        scored = sorted(((float(aura @ hv_int8(x)), x) for x in xs), reverse=True)
+        assoc = [{"lemma": w, "score": round(s, 4)} for s, w in scored[:k]]
+
+    v = hv_int8(word)
+    return jsonify({
+        "word": word,
+        "in_dictionary": word in st["index"],
+        "definition": st["defs"].get(word) or None,
+        "sources": [s for s in (st["sources"].get(word) or "").split(",") if s],
+        "synsets": syns,
+        "associations": assoc,
+        "association_count": len(xs),
+        "qid": st["qids"].get(word),
+        "image": st["images"].get(word),
+        "hv_fingerprint": hashlib.sha1(v.tobytes()).hexdigest()[:16],
+    })
+
+
+@hdc_bp.route("/api/hdc/similar", methods=["GET"])
+def hdc_similar():
+    """Соседи слова через ауру ассоциативного окружения (полный скан ~5 с)."""
+    word = _norm(request.args.get("word", ""))
+    k = int(request.args.get("k", 10))
+    limit = int(request.args.get("limit", 0))
+    if not word:
+        return jsonify({"error": "нет word"}), 400
+    st = ensure_data()
+    t0 = time.time()
+    query = _aura(word, st)
+    mode = "aura"
+    if query is None:
+        query = encode(st["defs"].get(word) or word)
+        mode = "def"
+    res = _scan(query, k, limit, exclude=word)
+    return jsonify({
+        "word": word, "mode": mode, "k": k, "limit": limit or "all",
+        "scan_seconds": round(time.time() - t0, 2),
+        "neighbors": [{"lemma": w, "score": round(s, 4)} for s, w in res],
+    })
+
+
+@hdc_bp.route("/api/hdc/nearest", methods=["GET"])
+def hdc_nearest():
+    """Ближайшие леммы к произвольной фразе — «понять сказанное на языке образов»."""
+    text = request.args.get("text", "")
+    k = int(request.args.get("k", 10))
+    limit = int(request.args.get("limit", 0))
+    if not text.strip():
+        return jsonify({"error": "нет text"}), 400
+    ensure_data()
+    t0 = time.time()
+    res = _scan(encode(text), k, limit)
+    return jsonify({
+        "text": text, "k": k, "limit": limit or "all",
+        "scan_seconds": round(time.time() - t0, 2),
+        "nearest": [{"lemma": w, "score": round(s, 4)} for s, w in res],
+    })
+
+
+@hdc_bp.route("/api/hdc/link", methods=["GET"])
+def hdc_link():
+    """Все типы связей между двумя словами: ассоциация, синсет, гиперонимия, образ толкования."""
+    a = _norm(request.args.get("from", ""))
+    b = _norm(request.args.get("to", ""))
+    if not a or not b:
+        return jsonify({"error": "нужны from и to"}), 400
+    st = ensure_data()
+
+    direct_ab = b in st["by_src"].get(a, [])
+    direct_ba = a in st["by_src"].get(b, [])
+    syn_a, syn_b = set(st["rwn"].get(a, [])), set(st["rwn"].get(b, []))
+    common_syn = sorted(syn_a & syn_b)
+    hyper_ab = any((s1, s2) in st["hyper"] for s1 in syn_a for s2 in syn_b)
+    hyper_ba = any((s2, s1) in st["hyper"] for s1 in syn_a for s2 in syn_b)
+
+    da, db = st["defs"].get(a), st["defs"].get(b)
+    def_sim = round(similarity(da, db), 4) if da and db else None
+
+    return jsonify({
+        "from": a, "to": b,
+        "assoc_a_to_b": direct_ab,
+        "assoc_b_to_a": direct_ba,
+        "same_synsets": common_syn,
+        "hypernym_a_above_b": hyper_ab,
+        "hypernym_b_above_a": hyper_ba,
+        "definition_cosine": def_sim,
+        "codebook_cosine": round(float(hv_int8(a) @ hv_int8(b)) / D, 4),
+        "relation": (
+            "ассоциация" if direct_ab or direct_ba else
+            "синонимы" if common_syn else
+            "иерархия" if hyper_ab or hyper_ba else
+            "нет прямой связи"
+        ),
+    })
