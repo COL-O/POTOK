@@ -252,6 +252,25 @@ class TestHdcSemanticSpace(unittest.TestCase):
         self.assertTrue(d["found"])
         self.assertIn("СЛОВО: вода", d["context"])
 
+    def test_distill_card_roundtrip(self):
+        # дистилляция: карточка сжимает знание, pack/unpack без потери
+        from hdc_semantic_space import pack_trits, unpack_trits, project_bits
+        code = project_bits("река", 256)
+        rt = unpack_trits(pack_trits(code), 256)
+        self.assertEqual(rt, code)
+
+    def test_distill_route(self):
+        r = self.client.get("/api/hdc/distill?words=%D1%80%D0%B5%D0%BA%D0%B0,%D1%80%D1%83%D1%87%D0%B5%D0%B9")
+        self.assertEqual(r.status_code, 200)
+        d = r.get_json()
+        self.assertEqual(len(d["cards"]), 2)
+        self.assertEqual(d["cards"][0]["bits"], 256)
+        self.assertEqual(len(d["cards"][0]["nanocode"]), 128)  # 256 тритов / 4 на байт = 64 байта = 128 hex
+        self.assertGreater(d["bytes"]["full_map"] // d["bytes"]["card"], 100)
+        pair = d["pairs"][0]
+        self.assertTrue(0.0 <= pair["card_sim"] <= 1.0)
+        self.assertIn("full_sim", pair)
+
     def test_platonic_alignment(self):
         # платоновская проверка: нано-код (64б) против полной карты (10k)
         r = self.client.get("/api/hdc/platonic?pairs=40&seed=42")
