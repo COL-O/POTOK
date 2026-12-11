@@ -252,6 +252,16 @@ class TestHdcSemanticSpace(unittest.TestCase):
         self.assertTrue(d["found"])
         self.assertIn("СЛОВО: вода", d["context"])
 
+    def test_platonic_alignment(self):
+        # платоновская проверка: нано-код (64б) против полной карты (10k)
+        r = self.client.get("/api/hdc/platonic?pairs=40&seed=42")
+        self.assertEqual(r.status_code, 200)
+        d = r.get_json()
+        self.assertEqual(d["pairs"], 40)
+        self.assertTrue(-1.0 <= d["corr_coarse_full"] <= 1.0)
+        self.assertTrue(0.0 <= d["auc_near_over_far"] <= 1.0)
+        self.assertIn("verdict", d)
+
     def test_record_event_bus(self):
         # единая шина событий (СТЫКОВКА, шаг 1)
         from symbiosis import record_event

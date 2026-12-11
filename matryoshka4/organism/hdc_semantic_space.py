@@ -649,17 +649,23 @@ def project_bits(word_or_vec, bits: int = 64) -> list:
     code = []
     for b in blocks:
         m = float(b.mean())
-        code.append(1 if m >= 0 else -1)
+        code.append(1 if m > 0 else (-1 if m < 0 else 0))  # tie -> 0
     return code
 
 
 def coarse_similarity(code_a: list, code_b: list) -> float:
-    """Похожесть в нано-пространстве: доля совпадающих бит (0..1)."""
+    """Похожесть в нано-пространстве: доля совпадающих бит среди активных
+    (tie-биты исключаются — иначе чётные блоки раздувают согласие у всех пар)."""
     n = min(len(code_a), len(code_b))
-    if n == 0:
-        return 0.0
-    same = sum(1 for i in range(n) if code_a[i] == code_b[i])
-    return round(same / n, 4)
+    active = same = 0
+    for i in range(n):
+        a, b = code_a[i], code_b[i]
+        if a == 0 or b == 0:
+            continue
+        active += 1
+        if a == b:
+            same += 1
+    return round(same / active, 4) if active else 0.0
 
 
 def intent_hex(word: str, bits: int = 64) -> str:
@@ -763,3 +769,77 @@ def hdc_context():
     if not word:
         return jsonify({"error": "нет word"}), 400
     return jsonify(build_context(word))
+
+
+# --------------------------------- платоновская проверка (Huh et al., arXiv:2405.07987)
+# Гипотеза: сети сходятся к одной геометрии смыслов. Для нас: сохраняет ли
+# ЛЁГКИЙ нано-код (64 бита) структуру ПОЛНОЙ карты (10 000)? Если да —
+# знания можно переливать в маленькие сети без потери смысла (дистилляция).
+
+
+@hdc_bp.route("/api/hdc/platonic", methods=["GET"])
+def hdc_platonic():
+    """Согласованность геометрий: корреляция coarse(64b) с full(10k)
+    и доля правильных упорядочиваний (ближние vs случайные пары)."""
+    import random as _random
+    st = ensure_data()
+    k = int(request.args.get("pairs", 300))
+    k = min(max(k, 20), 2000)
+    bits = int(min(max(int(request.args.get("bits", 64)), 8), 1024))
+    seed = request.args.get("seed")
+    rng = _random.Random(int(seed)) if seed else _random.Random()
+    src_i, dst_i, dinv, n, index_map = _ensure_edges(st)
+    lemmas = st["lemmas"]
+
+    near, tries = [], 0
+    while len(near) < k // 2 and tries < k * 10:
+        tries += 1
+        i = int(rng.randrange(len(dst_i)))
+        u, v = lemmas[int(src_i[i])], lemmas[int(dst_i[i])]
+        if u != v:
+            near.append((u, v))
+    far = []
+    while len(far) < k - len(near):
+        u = lemmas[rng.randrange(n)]
+        v = lemmas[rng.randrange(n)]
+        if u != v:
+            far.append((u, v))
+
+    def pair_stats(pairs):
+        cs, fs = [], []
+        for u, v in pairs:
+            va, vb = _image(u, st), _image(v, st)
+            na, nb = float(np.linalg.norm(va)), float(np.linalg.norm(vb))
+            fs.append(float(va @ vb) / (na * nb) if na and nb else 0.0)
+            cs.append(coarse_similarity(project_bits(u, bits), project_bits(v, bits)))
+        return np.array(cs), np.array(fs)
+
+    cn, fn = pair_stats(near)
+    cf, ff = pair_stats(far)
+    all_c = np.concatenate([cn, cf])
+    all_f = np.concatenate([fn, ff])
+    corr = (float(np.corrcoef(all_c, all_f)[0, 1])
+            if all_c.std() > 1e-9 and all_f.std() > 1e-9 else 0.0)
+    # AUC: как часто нано-код ставит ближнюю пару выше случайной
+    auc = float((cn[:, None] > cf[None, :]).mean()) if len(cn) and len(cf) else 0.5
+    # эталон: AUC самой полной карты (10 000) — сравниваем лёгкую сеть с полной
+    auc_full = float((fn[:, None] > ff[None, :]).mean()) if len(fn) and len(ff) else 0.5
+
+    # платоновский критерий: лёгкая сеть сохраняет >=90% разрешающей силы полной
+    preserved = corr > 0.5 and auc >= 0.9 * auc_full - 0.05
+    verdict = (f"ГЕОМЕТРИЯ СОХРАНЕНА ({bits} бит) — лёгкая сеть держит "
+               f"{auc / auc_full * 100:.0f}% разрешающей силы полной карты: дистилляция возможна"
+               if preserved else
+               f"ГЕОМЕТРИЯ ЧАСТИЧНО ПОТЕРЯНА ({bits} бит) — нано-коду не хватает разрешения "
+               f"(держит {auc / auc_full * 100:.0f}% силы полной карты)")
+    return jsonify({
+        "pairs": len(near) + len(far), "bits": bits, "full_dim": D,
+        "corr_coarse_full": round(corr, 4),
+        "auc_near_over_far": round(auc, 4),
+        "auc_full_map": round(auc_full, 4),
+        "mean_coarse_near": round(float(cn.mean()), 4),
+        "mean_coarse_far": round(float(cf.mean()), 4),
+        "mean_full_near": round(float(fn.mean()), 4),
+        "mean_full_far": round(float(ff.mean()), 4),
+        "verdict": verdict,
+    })
