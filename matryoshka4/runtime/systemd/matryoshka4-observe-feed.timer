@@ -1,0 +1,11 @@
+[Unit]
+Description=OpenObserve — ежеминутная доставка журналов Матрёшки-4 (m4_services)
+
+[Timer]
+OnCalendar=*:0/1
+AccuracySec=10s
+Persistent=false
+Unit=matryoshka4-observe-feed.service
+
+[Install]
+WantedBy=timers.target
