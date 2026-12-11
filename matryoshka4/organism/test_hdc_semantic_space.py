@@ -245,6 +245,19 @@ class TestHdcSemanticSpace(unittest.TestCase):
         r = self.client.get("/api/hdc/symbol?sym=NOPE_XYZ")
         self.assertFalse(r.get_json()["found"])
 
+    def test_build_context_reusable(self):
+        # ядро контекста доступно другим модулям (решатель и др.)
+        from hdc_semantic_space import build_context
+        d = build_context("вода")
+        self.assertTrue(d["found"])
+        self.assertIn("СЛОВО: вода", d["context"])
+
+    def test_record_event_bus(self):
+        # единая шина событий (СТЫКОВКА, шаг 1)
+        from symbiosis import record_event
+        ok = record_event("test", "unit_check", {"probe": True})
+        self.assertIsInstance(ok, bool)
+
     def test_context_for_llm(self):
         r = self.client.get("/api/hdc/context?word=%D0%B2%D0%BE%D0%B4%D0%B0")
         data = r.get_json()

@@ -455,6 +455,32 @@ def explore_curiosity():
     req_data = request.get_json(silent=True) or {}
     topic = req_data.get("topic", "фрактальная_коэволюция_ноосферы")
     pulse = universal_organism.curiosity.trigger_inquisitive_pulse(topic)
+
+    # Навстречу народу: образный контекст темы из общего слоя HDC
+    try:
+        try:
+            from organism.hdc_semantic_space import ensure_data, build_context
+        except ImportError:
+            from matryoshka4.organism.hdc_semantic_space import ensure_data, build_context
+        st = ensure_data()
+        for w in topic.lower().replace("ё", "е").split("_"):
+            if len(w) >= 3 and w in st["index"]:
+                pulse["образный_контекст"] = build_context(w)["context"]
+                break
+    except Exception:
+        pass
+
+    # Единая шина событий
+    try:
+        try:
+            from organism.symbiosis import record_event
+        except ImportError:
+            from matryoshka4.organism.symbiosis import record_event
+        record_event("organism", "curiosity", {"topic": topic[:120],
+                                               "epistemic": pulse.get("epistemic_value")})
+    except Exception:
+        pass
+
     return jsonify({
         "status": "OK",
         "pulse": pulse,
@@ -469,6 +495,35 @@ def solve_universal_question():
     question = req_data.get("question", "Как организовать взаимопомощь соратников?")
     domain = req_data.get("domain", "general")
     sol = universal_organism.solver.solve(question=question, domain=domain)
+
+    # Навстречу народу: ключевое слово вопроса -> образный контекст общего слоя HDC
+    try:
+        import re as _re
+        try:
+            from organism.hdc_semantic_space import ensure_data, build_context
+        except ImportError:
+            from matryoshka4.organism.hdc_semantic_space import ensure_data, build_context
+        st = ensure_data()
+        cands = [w for w in _re.findall(r"[а-яё\-]{3,}",
+                                        question.lower().replace("ё", "е"))
+                 if w in st["index"]]
+        if cands:
+            # самое содержательное слово — длиннейшее (не «как/что/это»)
+            sol["образный_контекст"] = build_context(max(cands, key=len))["context"]
+    except Exception:
+        pass
+
+    # Единая шина событий (СТЫКОВКА, шаг 1)
+    try:
+        try:
+            from organism.symbiosis import record_event
+        except ImportError:
+            from matryoshka4.organism.symbiosis import record_event
+        record_event("drakon4d", "solve", {"question": question[:200],
+                                           "trit": sol.get("trit_symbol")})
+    except Exception:
+        pass
+
     return jsonify({
         "status": "OK",
         "solution": sol
@@ -494,6 +549,26 @@ def send_peer_message():
     content = req_data.get("content", "Приветствую, соратник! Делюсь открытием.")
     topic = req_data.get("topic", "СОРАТНИЧЕСТВО")
     msg = universal_organism.communicate_peer(peer_id, content, topic)
+
+    # Общий образный слой: намерение сообщения + событие в шину
+    try:
+        try:
+            from organism.hdc_semantic_space import intent_hex
+        except ImportError:
+            from matryoshka4.organism.hdc_semantic_space import intent_hex
+        msg["intent"] = intent_hex(content[:300])
+    except Exception:
+        pass
+    try:
+        try:
+            from organism.symbiosis import record_event
+        except ImportError:
+            from matryoshka4.organism.symbiosis import record_event
+        record_event("organism", "peer_message", {"to": peer_id, "topic": topic[:80],
+                                                  "intent": msg.get("intent")})
+    except Exception:
+        pass
+
     return jsonify({
         "status": "OK",
         "message": msg

@@ -39,6 +39,16 @@ def send_to_openobserve(stream: str, record: dict):
         return False
 
 
+def record_event(module: str, kind: str, payload: dict = None) -> bool:
+    """Единая шина событий всего дома (СТЫКОВКА, шаг 1).
+    Одна функция на все модули: OpenObserve, поток organism_events, метки module/kind."""
+    rec = {"ts": time.time(), "module": module, "kind": kind}
+    for k, v in (payload or {}).items():
+        if k not in rec:
+            rec[k] = v
+    return send_to_openobserve("organism_events", rec)
+
+
 def sync_pritok_memory_to_o2():
     """Синхронизация долгой памяти Притока в OpenObserve потоки society_events и ai_consensus"""
     if not MEMORY_DB_PATH.exists():
