@@ -9,6 +9,18 @@ ENABLE="${1:-}"
 
 mkdir -p "$UNIT_DIR"
 
+# Голосовой контур узла канонический: общесистемные voice-service (:8700),
+# silero-tts (:8701) и voice-input (:8702). Если они установлены, дубли
+# matryoshka4-tts/stt НЕ создаём: два процесса на одном порту уходят в петлю
+# auto-restart, а health по порту этого не видит. Дубли нужны только на чистой
+# машине, где канонического голоса ещё нет.
+HAVE_CANON_VOICE=0
+for u in voice-service.service silero-tts.service voice-input.service; do
+  if systemctl --user list-unit-files "$u" --no-legend 2>/dev/null | grep -q "^$u"; then
+    HAVE_CANON_VOICE=1
+  fi
+done
+
 # name|описание|порт|скрипт запуска|доп. After|тип (oneshot|simple)
 SERVICES="
 matryoshka4-pg|PostgreSQL 4.0 (:54329)|54329|runtime/pg-start.sh|-|oneshot
@@ -60,6 +72,10 @@ EOF
 
 while IFS='|' read -r name desc port script after type; do
   [ -z "$name" ] && continue
+  if [ "$HAVE_CANON_VOICE" = "1" ] && { [ "$name" = "matryoshka4-tts" ] || [ "$name" = "matryoshka4-stt" ]; }; then
+    echo "пропуск: $name.service — голос обслуживает каноническая служба узла"
+    continue
+  fi
   gen_unit "$name" "$desc" "$port" "$script" "$after" "$type"
   echo "юнит: $name.service"
 done <<< "$SERVICES"
@@ -80,6 +96,12 @@ if [ -f "$M4_ROOT/runtime/systemd/matryoshka4-hub.service" ]; then
   echo "юнит: matryoshka4-hub.service"
 fi
 
+# Голосовые дубли попадают в цель только на чистой машине (без канонического голоса).
+VOICE_UNITS=""
+if [ "$HAVE_CANON_VOICE" = "0" ]; then
+  VOICE_UNITS="matryoshka4-tts.service matryoshka4-stt.service"
+fi
+
 cat > "$UNIT_DIR/matryoshka4.target" <<EOF
 [Unit]
 Description=Матрёшка 4.0 — весь комплекс (базы, ERP, витрина, модули, шлюз, хаб)
@@ -87,8 +109,8 @@ Wants=matryoshka4-pg.service matryoshka4-mariadb.service matryoshka4-redis.servi
       matryoshka4-phpfpm.service matryoshka4-iota.service matryoshka4-odk.service \
       matryoshka4-tbcore.service matryoshka4-inventree.service matryoshka4-observe.service matryoshka4-robo.service \
       matryoshka4-organism.service matryoshka4-victoriametrics.service matryoshka4-clickhouse.service \
-      matryoshka4-cola.service matryoshka4-core-organism.service matryoshka4-tts.service \
-      matryoshka4-stt.service matryoshka4-harmonizer.service matryoshka4-caddy.service matryoshka4-hub.service
+      matryoshka4-cola.service matryoshka4-core-organism.service $VOICE_UNITS \
+      matryoshka4-harmonizer.service matryoshka4-caddy.service matryoshka4-hub.service
 
 [Install]
 WantedBy=default.target
