@@ -179,6 +179,36 @@ class TestHdcSemanticSpace(unittest.TestCase):
         data = r.get_json()
         self.assertIsNone(data["symbol"])
 
+    # -------- живой слой: стимул -> растекание -> затухание
+    def test_stimulus_and_pulse_spread(self):
+        r = self.client.post("/api/hdc/stimulus", json={"word": "река"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json()["stimulus"], "река")
+
+        r = self.client.post("/api/hdc/pulse")
+        self.assertEqual(r.status_code, 200)
+        data = r.get_json()
+        self.assertGreater(data["energy"], 0.0)
+        self.assertTrue(data["top"])
+        # активация дошла до соседей «реки» по ассоциативным рёбрам
+        neighbors = set(self.st["by_src"].get("река", []))
+        top_words = {t["lemma"] for t in data["top"]}
+        self.assertTrue(neighbors & top_words,
+                        f"нет соседей реки в топе: {top_words}")
+
+    def test_pulse_state_and_ticks(self):
+        r = self.client.get("/api/hdc/pulse")
+        self.assertEqual(r.status_code, 200)
+        data = r.get_json()
+        self.assertIn("ticks", data)
+        self.assertIn("energy", data)
+        r2 = self.client.post("/api/hdc/pulse")
+        self.assertGreaterEqual(r2.get_json()["ticks"], data["ticks"])
+
+    def test_stimulus_requires_word(self):
+        r = self.client.post("/api/hdc/stimulus", json={})
+        self.assertEqual(r.status_code, 400)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

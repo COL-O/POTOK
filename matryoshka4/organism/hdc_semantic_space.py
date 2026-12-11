@@ -40,7 +40,7 @@ import json
 import re
 import threading
 import time
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -308,6 +308,7 @@ def hdc_meaning():
     if not word:
         return jsonify({"error": "нет word"}), 400
     st = ensure_data()
+    _record_hot(word)
 
     syns = []
     for sid in st["rwn"].get(word, [])[:k]:
@@ -347,6 +348,7 @@ def hdc_similar():
     if not word:
         return jsonify({"error": "нет word"}), 400
     st = ensure_data()
+    _record_hot(word)
     t0 = time.time()
     query = _aura(word, st)
     mode = "aura"
@@ -467,6 +469,7 @@ def hdc_bridge():
         return jsonify({"error": "нет word"}), 400
     st = ensure_data()
     hit = to_production(word, st)
+    _record_hot(hit["word"])
 
     out = dict(hit)
     out["definition"] = st["defs"].get(hit["word"])
@@ -490,3 +493,125 @@ def hdc_bridge():
     else:
         out["hint"] = "нет прямого символа в глоссарии — расширьте PRODUCTION_GLOSSARY"
     return jsonify(out)
+
+
+# --------------------------------------------------- живой слой: мысль движется
+# Смысл жидких/импульсных сетей: понимание = динамика. Активация растекается
+# по ассоциативным рёбрам, затухает (жидкое затухание) и порождает событие
+# ТОЛЬКО при изменении (принцип импульсной сети — не крутиться вхолостую).
+
+_HOT_MAX = 100
+_hot: "OrderedDict[str, float]" = OrderedDict()   # слово -> время запроса
+_act_lock = threading.Lock()
+_act = {"vec": None, "ticks": 0, "energy": 0.0, "top": [], "edges": None}
+
+
+def _record_hot(word: str) -> None:
+    """Запомнить слово как недавно запрошенное (внимание)."""
+    if not word:
+        return
+    with _act_lock:
+        _hot[word] = time.time()
+        while len(_hot) > _HOT_MAX:
+            _hot.popitem(last=False)
+
+
+def _ensure_edges(st: dict):
+    """CSR-подобные массивы рёбер (src, dst, 1/outdeg) — строятся один раз."""
+    if _act["edges"] is not None:
+        return _act["edges"]
+    index_map = {w: i for i, w in enumerate(st["lemmas"])}
+    src_i, dst_i, dinv = [], [], []
+    for u, vs in st["by_src"].items():
+        iu = index_map.get(u)
+        if iu is None:
+            continue
+        inv = 1.0 / max(len(vs), 1)
+        for v in vs:
+            iv = index_map.get(v)
+            if iv is None:
+                continue
+            src_i.append(iu); dst_i.append(iv); dinv.append(inv)
+    edges = (np.array(src_i, dtype=np.int32),
+             np.array(dst_i, dtype=np.int32),
+             np.array(dinv, dtype=np.float32),
+             len(st["lemmas"]), index_map)
+    _act["edges"] = edges
+    return edges
+
+
+def semantic_tick(decay: float = 0.72) -> dict:
+    """Один такт мысли: стимул (внимание) -> растекание по рёбрам -> затухание."""
+    st = ensure_data()
+    src_i, dst_i, dinv, n, index_map = _ensure_edges(st)
+
+    with _act_lock:
+        act = _act["vec"]
+        if act is None:
+            act = np.zeros(n, dtype=np.float32)
+        # стимул: недавние запросы (свежие сильнее), реакция на внимание
+        now = time.time()
+        for w, ts in _hot.items():
+            i = index_map.get(w)
+            if i is None:
+                continue
+            age = max(now - ts, 0.0)
+            weight = float(np.exp(-age / 60.0))       # минутный спад внимания
+            if weight > act[i]:
+                act[i] = weight
+
+        if float(act.sum()) <= 1e-9:
+            with _act_lock:
+                _act["ticks"] += 1
+            return {"ticks": _act["ticks"], "energy": 0.0, "top": [],
+                    "hot": list(_hot)[-10:], "changed": False, "decay": decay}
+
+        # растекание: bincount по рёбрам + жидкое затухание
+        spread = np.bincount(dst_i, weights=act[src_i] * dinv, minlength=n)
+        new_act = spread.astype(np.float32) * decay
+        energy = float(new_act.sum())
+        k = min(10, n)
+        top_idx = np.argpartition(new_act, -k)[-k:]
+        top_idx = top_idx[new_act[top_idx] > 1e-6]
+        order = top_idx[np.argsort(-new_act[top_idx])]
+        top = [{"lemma": st["lemmas"][int(i)], "score": round(float(new_act[int(i)]), 4)}
+               for i in order]
+
+        prev_energy = _act["energy"]
+        prev_top = {t["lemma"] for t in _act["top"]}
+        changed = bool(top) and (
+            abs(energy - prev_energy) > max(0.01 * prev_energy, 1e-4)
+            or {t["lemma"] for t in top} != prev_top
+        )
+        _act.update({"vec": new_act, "ticks": _act["ticks"] + 1,
+                     "energy": energy, "top": top, "changed_last": changed})
+        return {"ticks": _act["ticks"], "energy": round(energy, 4), "top": top,
+                "hot": list(_hot)[-10:], "changed": changed, "decay": decay}
+
+
+@hdc_bp.route("/api/hdc/pulse", methods=["GET"])
+def hdc_pulse_state():
+    """Текущее состояние мысли (без шага)."""
+    with _act_lock:
+        return jsonify({"ticks": _act["ticks"], "energy": round(_act["energy"], 6),
+                        "top": _act["top"], "hot": list(_hot)[-10:],
+                        "changed": _act.get("changed_last", False)})
+
+
+@hdc_bp.route("/api/hdc/pulse", methods=["POST"])
+def hdc_pulse_step():
+    """Шаг мысли: растекание + затухание. Возвращает изменение."""
+    return jsonify(semantic_tick())
+
+
+@hdc_bp.route("/api/hdc/stimulus", methods=["POST"])
+def hdc_stimulus():
+    """Возбудить мысль: слово попадает во внимание и растекается по сети."""
+    data = request.get_json(silent=True) or {}
+    word = _norm(data.get("word") or request.args.get("word") or "")
+    if not word:
+        return jsonify({"error": "нет word"}), 400
+    ensure_data()
+    _record_hot(word)
+    return jsonify({"stimulus": word, "hot": list(_hot)[-10:],
+                    "in_dictionary": word in _STATE["index"]})

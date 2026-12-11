@@ -325,6 +325,33 @@ class AutonomousOrganismPulse:
             except Exception:
                 pass
 
+        # 11. Семантический пульс: мысль растекается по сети связей и затухает
+        #     как жидкость; событие в O2 уходит ТОЛЬКО при изменении (принцип
+        #     импульсных сетей — не крутиться вхолостую).
+        try:
+            try:
+                from organism.hdc_semantic_space import semantic_tick
+            except ImportError:
+                from matryoshka4.organism.hdc_semantic_space import semantic_tick
+            sem = semantic_tick()
+            if sem.get("changed") and sem.get("energy", 0.0) > 0.01:
+                import json as _json, os as _os, urllib.request as _ur
+                rec = {
+                    "ts": time.time(),
+                    "heartbeat": int(self.heartbeat_counter),
+                    "energy": sem["energy"],
+                    "ticks": sem["ticks"],
+                    "top": [t["lemma"] for t in sem["top"][:5]],
+                    "hot": sem["hot"][:5],
+                }
+                _url = ("http://127.0.0.1:%s/api/default/semantic_pulse/_json"
+                        % _os.environ.get("M4_PORT_OBSERVE", "5080"))
+                _ur.urlopen(_ur.Request(
+                    _url, data=_json.dumps(rec, ensure_ascii=False).encode(),
+                    headers={"Content-Type": "application/json"}), timeout=3.0)
+        except Exception:
+            pass
+
         # Динамика готовности к переходу (диалектический переход количества в качество)
         self.transition_readiness_pct = min(100.0, self.transition_readiness_pct + 4.5)
 
