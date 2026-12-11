@@ -223,6 +223,49 @@ def _norm(w: str) -> str:
     return (w or "").strip().lower().replace("ё", "е")
 
 
+# ------------------------------------------------------- мост к предметному ядру
+# Русское слово -> символ словаря TernaryHDC (cortex.py, тот же размер 10 000).
+# Расширение: если слова нет напрямую — смотрим на его ассоциативных соседей.
+PRODUCTION_GLOSSARY = {
+    "сварка": "ACT_WELD_SEAM", "сварить": "ACT_WELD_SEAM", "сварочный": "ACT_WELD_SEAM",
+    "шов": "ACT_WELD_SEAM", "сварщик": "WELD_ROBOT_KUKA", "робот": "WELD_ROBOT_KUKA",
+    "резка": "ACT_CUT_PLASMA", "резать": "ACT_CUT_PLASMA", "плазменная": "ACT_CUT_PLASMA",
+    "плазма": "ACT_CUT_PLASMA", "плазморез": "PLASMA_CUTTER",
+    "монтаж": "ACT_MOUNT_ADAPTER", "установка": "ACT_MOUNT_ADAPTER",
+    "установить": "ACT_MOUNT_ADAPTER", "крепление": "ACT_MOUNT_ADAPTER",
+    "фланец": "ADAPTER_FLANGE", "адаптер": "ADAPTER_FLANGE",
+    "давление": "ACT_PRESSURE_TEST", "испытание": "ACT_PRESSURE_TEST",
+    "гидротест": "ACT_PRESSURE_TEST", "стенд": "HYDROTEST_STAND",
+    "паспорт": "ACT_ISSUE_PASSPORT", "сертификат": "ACT_ISSUE_PASSPORT",
+    "донор": "ACT_RECONCILE_DONOR", "взаимозачёт": "ACT_RECONCILE_DONOR",
+    "компенсация": "ACT_RECONCILE_DONOR",
+    "сборка": "STATUS_ASSEMBLED", "собран": "STATUS_ASSEMBLED",
+    "дефицит": "STATUS_DEFICIT", "недостаток": "STATUS_DEFICIT",
+    "в работе": "STATUS_IN_PROGRESS", "изготавливается": "STATUS_IN_PROGRESS",
+    "двигатель": "ENGINE_LIFAN", "мотор": "ENGINE_LIFAN", "лифан": "ENGINE_LIFAN",
+    "насос": "PUMP_NSH32", "насосный": "PUMP_NSH32",
+    "рама": "FRAME", "трактор": "LIFETRAC_V1", "лесотрактор": "LIFETRAC_V1",
+}
+
+
+def to_production(word: str, st: dict | None = None) -> dict:
+    """Слово -> предметный символ ядру. direct | через соседа | None."""
+    st = st or ensure_data()
+    w = _norm(word)
+    if w in PRODUCTION_GLOSSARY:
+        return {"word": w, "symbol": PRODUCTION_GLOSSARY[w], "via": "direct"}
+    for nb in st["by_src"].get(w, [])[:8]:
+        if nb in PRODUCTION_GLOSSARY:
+            return {"word": w, "symbol": PRODUCTION_GLOSSARY[nb],
+                    "via": f"neighbor:{nb}"}
+    for sid in st["rwn"].get(w, []):
+        for m in st.get("syn_members", {}).get(sid, []):
+            if m != w and m in PRODUCTION_GLOSSARY:
+                return {"word": w, "symbol": PRODUCTION_GLOSSARY[m],
+                        "via": f"synset:{m}"}
+    return {"word": w, "symbol": None, "via": None}
+
+
 # --------------------------------------------------------------------------- REST
 @hdc_bp.route("/api/hdc/status", methods=["GET"])
 def hdc_status():
@@ -409,3 +452,41 @@ def hdc_link():
             "нет прямой связи"
         ),
     })
+
+
+# ------------------------------------------------------------------ мост к ядру
+@hdc_bp.route("/api/hdc/bridge", methods=["GET"])
+def hdc_bridge():
+    """Русское слово -> предметный символ TernaryHDC (cortex.py, DIM=10000).
+
+    Показывает цепочку: человек говорит по-русски -> словарь/связи HDC ->
+    символ предметного ядру -> его троичный гипервектор и связка с ролью.
+    """
+    word = request.args.get("word", "")
+    if not word.strip():
+        return jsonify({"error": "нет word"}), 400
+    st = ensure_data()
+    hit = to_production(word, st)
+
+    out = dict(hit)
+    out["definition"] = st["defs"].get(hit["word"])
+    if hit["symbol"]:
+        try:
+            from organism.cortex import TernaryHDC  # type: ignore
+        except ImportError:
+            from cortex import TernaryHDC
+        th = TernaryHDC()
+        sym_vec = th.get_or_create(hit["symbol"])
+        role_vec = th.get_or_create("ROLE_OBJECT")
+        composite = TernaryHDC.bind(sym_vec, role_vec)
+        out["ternary"] = {
+            "dim": int(th.DIM),
+            "symbol_fingerprint": hashlib.sha1(sym_vec.tobytes()).hexdigest()[:16],
+            "trit_density_nonzero": round(float(np.count_nonzero(sym_vec)) / th.DIM, 3),
+            "bound_with": "ROLE_OBJECT",
+            "composite_fingerprint": hashlib.sha1(composite.tobytes()).hexdigest()[:16],
+        }
+        out["hv_fingerprint"] = hashlib.sha1(hv_int8(hit["word"]).tobytes()).hexdigest()[:16]
+    else:
+        out["hint"] = "нет прямого символа в глоссарии — расширьте PRODUCTION_GLOSSARY"
+    return jsonify(out)

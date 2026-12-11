@@ -150,6 +150,35 @@ class TestHdcSemanticSpace(unittest.TestCase):
         r = self.client.get("/api/hdc/link?from=вода")
         self.assertEqual(r.status_code, 400)
 
+    # -------- мост к предметному ядру (TernaryHDC)
+    def test_bridge_direct_hit(self):
+        r = self.client.get("/api/hdc/bridge?word=%D1%81%D0%B2%D0%B0%D1%80%D0%BA%D0%B0")
+        self.assertEqual(r.status_code, 200)
+        data = r.get_json()
+        self.assertEqual(data["symbol"], "ACT_WELD_SEAM")
+        self.assertEqual(data["via"], "direct")
+        self.assertEqual(data["ternary"]["dim"], 10000)
+
+    def test_bridge_neighbor_expansion(self):
+        # слово, чей ассоциативный сосед есть в глоссарии
+        from hdc_semantic_space import PRODUCTION_GLOSSARY, to_production
+        pair = None
+        for w, nbs in self.st["by_src"].items():
+            hit = [n for n in nbs if n in PRODUCTION_GLOSSARY]
+            if hit and w not in PRODUCTION_GLOSSARY:
+                pair = (w, hit[0])
+                break
+        if pair is None:
+            self.skipTest("нет пары для расширения через соседа")
+        res = to_production(pair[0])
+        self.assertEqual(res["symbol"], PRODUCTION_GLOSSARY[pair[1]])
+        self.assertTrue(res["via"].startswith("neighbor:"))
+
+    def test_bridge_no_match(self):
+        r = self.client.get("/api/hdc/bridge?word=абракадабрабыбва")
+        data = r.get_json()
+        self.assertIsNone(data["symbol"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
