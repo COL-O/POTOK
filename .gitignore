@@ -55,3 +55,8 @@ community/ISSUE4_LIVE.md
 # Узел Варанаси: кэш python
 __pycache__/
 *.pyc
+
+# OpenObserve: локальные секреты (пароль root) и данные
+matryoshka4/runtime/openobserve.env
+matryoshka4/data/openobserve/
+matryoshka4/bin/openobserve

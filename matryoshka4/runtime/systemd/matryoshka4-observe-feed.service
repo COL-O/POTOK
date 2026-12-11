@@ -1,0 +1,10 @@
+[Unit]
+Description=OpenObserve — доставка журналов служб Матрёшки-4 в поток m4_services
+After=network.target matryoshka4-observe.service
+Wants=matryoshka4-observe.service
+
+[Service]
+Type=oneshot
+Environment=M4_ROOT=/home/colo/opt/matryoshka4
+WorkingDirectory=/home/colo/opt/matryoshka4
+ExecStart=/home/colo/opt/matryoshka4/.venv-m4/bin/python /home/colo/opt/matryoshka4/runtime/scripts/feed_openobserve.py
