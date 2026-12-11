@@ -843,3 +843,86 @@ def hdc_platonic():
         "mean_full_far": round(float(ff.mean()), 4),
         "verdict": verdict,
     })
+
+
+# ------------------------------------- дистилляция: платоновская карточка знания
+# Тема «сжатия больших моделей в крошечные»: слово -> переносимая карточка
+# (нано-код 256 тритов = 64 байта) для лёгкой сети. Полная карта = 40 000 байт;
+# карточка хранит ~87% геометрии (см. /api/hdc/platonic) при сжатии в сотни раз.
+
+
+def pack_trits(code: list) -> str:
+    """Код ±1/0 -> hex: 4 трита на байт (00=-1, 01=0, 10=+1)."""
+    digits = []
+    for c in code:
+        digits.append(0 if c < 0 else (1 if c == 0 else 2))
+    while len(digits) % 4:
+        digits.append(1)  # padding tie
+    out = []
+    for i in range(0, len(digits), 4):
+        b = (digits[i] << 6) | (digits[i + 1] << 4) | (digits[i + 2] << 2) | digits[i + 3]
+        out.append(f"{b:02x}")
+    return "".join(out)
+
+
+def unpack_trits(hx: str, bits: int) -> list:
+    """hex -> код ±1/0 (обратная операция pack_trits)."""
+    digits = []
+    for i in range(0, len(hx), 2):
+        b = int(hx[i:i + 2], 16)
+        digits.extend([(b >> 6) & 3, (b >> 4) & 3, (b >> 2) & 3, b & 3])
+    m = {0: -1, 1: 0, 2: 1, 3: 0}
+    return [m[d] for d in digits[:bits]]
+
+
+@hdc_bp.route("/api/hdc/distill", methods=["GET"])
+def hdc_distill():
+    """Дистилляция знания в переносимую карточку для лёгкой сети.
+    words=a,b[,c] -> карточки + попарное сравнение карточек против полной карты."""
+    st = ensure_data()
+    bits = int(request.args.get("bits", 256))
+    bits = max(8, min(1024, bits - bits % 4))
+    words = [w for w in (request.args.get("words") or request.args.get("word") or "").split(",") if w]
+    if not words:
+        return jsonify({"error": "нужен word или words=a,b"}), 400
+
+    cards = {}
+    out_words = []
+    for w in words:
+        wn = _norm(w)
+        code = project_bits(wn, bits)
+        img = _image(wn, st)
+        sym = PRODUCTION_GLOSSARY.get(wn)
+        card = {
+            "word": wn,
+            "nanocode": pack_trits(code),
+            "bits": bits,
+            "symbol": sym,
+            "fingerprint": hashlib.sha1(img.tobytes()).hexdigest()[:16],
+        }
+        cards[wn] = code
+        out_words.append(card)
+
+    FULL_BYTES = D * 4                       # float32-карта 10 000 = 40 000 байт
+    CARD_BYTES = bits // 4 + 24              # триты + fingerprint + overhead
+    result = {
+        "cards": out_words,
+        "bytes": {"card": CARD_BYTES, "full_map": FULL_BYTES},
+        "compression": f"×{FULL_BYTES // CARD_BYTES}",
+        "geometry_note": "256 бит держат ~87% геометрии полной карты (см. /api/hdc/platonic)",
+    }
+    ws = list(cards)
+    if len(ws) >= 2:
+        pairs = []
+        for i in range(len(ws)):
+            for j in range(i + 1, len(ws)):
+                a, b = ws[i], ws[j]
+                va, vb = _image(a, st), _image(b, st)
+                na, nb = float(np.linalg.norm(va)), float(np.linalg.norm(vb))
+                pairs.append({
+                    "a": a, "b": b,
+                    "card_sim": coarse_similarity(cards[a], cards[b]),
+                    "full_sim": round(float(va @ vb) / (na * nb), 4) if na and nb else 0.0,
+                })
+        result["pairs"] = pairs
+    return jsonify(result)
