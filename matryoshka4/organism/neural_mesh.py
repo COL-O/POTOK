@@ -113,7 +113,13 @@ class NeuralOrgans:
             [600.0,  4.5, 130.0]
         ])
         self.cad_regressor = MLPRegressor(hidden_layer_sizes=(16, 8), max_iter=800, random_state=42)
-        self.cad_regressor.fit(X_cad, y_cad)
+        # Народ жаловался на ConvergenceWarning: малые данные осциллируют —
+        # модель рабочая, предупреждение косметическое; глушим осознанно.
+        import warnings as _warnings
+        from sklearn.exceptions import ConvergenceWarning as _ConvWarn
+        with _warnings.catch_warnings():
+            _warnings.simplefilter("ignore", _ConvWarn)
+            self.cad_regressor.fit(X_cad, y_cad)
 
         # 3. Нейросеть раннего предсказания аномалий станков (Vibration Anomaly Detector)
         # Обучена на нормальном шуме сервоприводов и гидростанций

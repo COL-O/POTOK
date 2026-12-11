@@ -727,12 +727,9 @@ def hdc_symbol():
     return jsonify(out)
 
 
-@hdc_bp.route("/api/hdc/context", methods=["GET"])
-def hdc_context():
-    """Образный контекст для языковой модели: готовый текстовый блок одним образом."""
-    word = _norm(request.args.get("word", ""))
-    if not word:
-        return jsonify({"error": "нет word"}), 400
+def build_context(word: str) -> dict:
+    """Ядро образного контекста — переиспользуемо другими модулями (решатель и др.)."""
+    word = _norm(word)
     st = ensure_data()
     _record_hot(word)
     found = word in st["index"]
@@ -756,4 +753,13 @@ def hdc_context():
     img = _image(word, st)
     lines.append("ОБРАЗ: fingerprint=%s intent=%s" % (
         hashlib.sha1(img.tobytes()).hexdigest()[:16], intent_hex(word)))
-    return jsonify({"word": word, "found": found, "context": "\n".join(lines)})
+    return {"word": word, "found": found, "context": "\n".join(lines)}
+
+
+@hdc_bp.route("/api/hdc/context", methods=["GET"])
+def hdc_context():
+    """Образный контекст для языковой модели: готовый текстовый блок одним образом."""
+    word = _norm(request.args.get("word", ""))
+    if not word:
+        return jsonify({"error": "нет word"}), 400
+    return jsonify(build_context(word))

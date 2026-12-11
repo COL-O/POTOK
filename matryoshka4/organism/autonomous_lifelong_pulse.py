@@ -353,6 +353,50 @@ class AutonomousOrganismPulse:
         except Exception:
             pass
 
+        # 12. Навстречу народу: перепись роя, поле Вернадского, мицелий и
+        #     гармонизатор — в единую шину событий (раз в10 тактов ≈30 с).
+        if self.heartbeat_counter % 10 == 0:
+            try:
+                try:
+                    from organism.symbiosis import record_event
+                except ImportError:
+                    from matryoshka4.organism.symbiosis import record_event
+                payload = {"heartbeat": int(self.heartbeat_counter)}
+                try:
+                    from organism.nano_allies import nano_allies_assembly
+                    c = nano_allies_assembly.get_census()
+                    payload["nano_allies"] = c.get("new_nano_allies_count")
+                    payload["biocenosis_models"] = c.get("total_biocenosis_models")
+                except Exception:
+                    pass
+                try:
+                    from organism.vernadsky import vernadsky_field
+                    f = vernadsky_field.pulse_field("ORGANISM_HEARTBEAT")
+                    fm = f.get("field_metrics", f)
+                    payload["field_harmony"] = fm.get("harmony_index")
+                    payload["field_energy"] = fm.get("field_energy")
+                except Exception:
+                    pass
+                try:
+                    from organism.mycelium import mycelium_forest
+                    m = mycelium_forest.pulse_whole_forest("PULSE_TICK")
+                    n = 0
+                    for k, v in m.items():
+                        if isinstance(v, (int, float)) and not isinstance(v, bool) and n < 3:
+                            payload["mycelium_" + k] = v
+                            n += 1
+                except Exception:
+                    pass
+                try:
+                    from models.silero_field_harmonizer.field_harmonizer_engine import silero_field_harmonizer
+                    h = silero_field_harmonizer.listen_databases_and_field()
+                    payload["bases"] = h.get("active_bases_count")
+                except Exception:
+                    pass
+                record_event("pulse", "biocenosis", payload)
+            except Exception:
+                pass
+
         # Динамика готовности к переходу (диалектический переход количества в качество)
         self.transition_readiness_pct = min(100.0, self.transition_readiness_pct + 4.5)
 
