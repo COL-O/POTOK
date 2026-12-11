@@ -120,16 +120,18 @@ class TestHdcSemanticSpace(unittest.TestCase):
         r = self.client.get(f"/api/hdc/similar?word={word}&k=5&limit=1500")
         self.assertEqual(r.status_code, 200)
         data = r.get_json()
-        self.assertIn(data["mode"], ("aura", "def"))
+        self.assertIn(data["mode"], ("aura", "synset"))
         self.assertLessEqual(len(data["neighbors"]), 5)
         for n in data["neighbors"]:
             self.assertNotEqual(n["lemma"], word)
 
     def test_nearest_route_with_limit(self):
-        r = self.client.get("/api/hdc/nearest?text=тёплый домашний очаг&k=5&limit=1500")
+        word = self._some_word()  # фраза из слова со связями -> режим aura-phrase
+        r = self.client.get(f"/api/hdc/nearest?text={word}&k=5&limit=1500")
         self.assertEqual(r.status_code, 200)
         data = r.get_json()
         self.assertEqual(len(data["nearest"]), 5)
+        self.assertIn(data["mode"], ("aura-phrase", "synset-phrase"))
 
     def test_nearest_requires_text(self):
         r = self.client.get("/api/hdc/nearest")

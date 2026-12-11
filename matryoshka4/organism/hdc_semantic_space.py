@@ -152,6 +152,12 @@ def ensure_data(force: bool = False) -> dict:
         if p.is_file():
             st["images"] = json.loads(p.read_text(encoding="utf-8"))
 
+        syn_members: dict = defaultdict(list)
+        for lg, sids in st["rwn"].items():
+            for sid in sids:
+                syn_members[sid].append(lg)
+        st["syn_members"] = syn_members
+
         lemmas = set(st["defs"]) | set(st["by_src"]) | set(st["rwn"])
         st["lemmas"] = sorted(lemmas)
         st["index"] = lemmas
@@ -302,8 +308,19 @@ def hdc_similar():
     query = _aura(word, st)
     mode = "aura"
     if query is None:
-        query = encode(st["defs"].get(word) or word)
-        mode = "def"
+        # синонимы из RuWordNet — та же кодовая книга, что у лемм
+        ms = [m for sid in st["rwn"].get(word, [])
+              for m in st.get("syn_members", {}).get(sid, []) if m != word]
+        if ms:
+            query = np.zeros(D, np.float32)
+            for m in ms:
+                query += hv_int8(m)
+            mode = "synset"
+        else:
+            return jsonify({"word": word, "mode": "no-links", "k": k,
+                            "limit": limit or "all", "scan_seconds": 0.0,
+                            "neighbors": [],
+                            "note": "нет ни ассоциаций, ни синсетов — связей не найдено"})
     res = _scan(query, k, limit, exclude=word)
     return jsonify({
         "word": word, "mode": mode, "k": k, "limit": limit or "all",
@@ -320,11 +337,38 @@ def hdc_nearest():
     limit = int(request.args.get("limit", 0))
     if not text.strip():
         return jsonify({"error": "нет text"}), 400
-    ensure_data()
+    st = ensure_data()
     t0 = time.time()
-    res = _scan(encode(text), k, limit)
+
+    tokens = [t for t in _TOKEN.findall(_norm(text))]
+    matched = [t for t in tokens if t in st["index"]]
+    query, mode = None, "aura-phrase"
+    acc = np.zeros(D, np.float32)
+    for t in matched:
+        a = _aura(t, st)
+        if a is not None:
+            acc += a
+    if float(np.abs(acc).sum()):
+        query = acc
+    else:
+        # синонимы слов фразы
+        for t in matched:
+            for sid in st["rwn"].get(t, []):
+                for m in st.get("syn_members", {}).get(sid, []):
+                    if m != t:
+                        acc += hv_int8(m)
+                        mode = "synset-phrase"
+        if float(np.abs(acc).sum()):
+            query = acc
+    if query is None:
+        return jsonify({"text": text, "k": k, "limit": limit or "all",
+                        "scan_seconds": 0.0, "nearest": [], "mode": "no-links",
+                        "matched_words": matched,
+                        "note": "слова фразы не имеют связей в словаре"})
+    res = _scan(query, k, limit)
     return jsonify({
-        "text": text, "k": k, "limit": limit or "all",
+        "text": text, "k": k, "limit": limit or "all", "mode": mode,
+        "matched_words": matched,
         "scan_seconds": round(time.time() - t0, 2),
         "nearest": [{"lemma": w, "score": round(s, 4)} for s, w in res],
     })
