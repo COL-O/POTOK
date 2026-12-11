@@ -30,6 +30,18 @@ WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(WORKSPACE_ROOT / "matryoshka4" / "models" / "tolmach_go"))
 
+def _common_intent(text: str) -> str:
+    """64-битный образ текста из ОБЩЕГО образного слоя (для всех моделей)."""
+    try:
+        try:
+            from organism.hdc_semantic_space import intent_hex
+        except ImportError:
+            from matryoshka4.organism.hdc_semantic_space import intent_hex
+        return intent_hex(text)
+    except Exception:
+        return hashlib.md5((text or "").encode("utf-8")).hexdigest()[:16]
+
+
 from nano_allies import nano_allies_assembly
 from evolutionary_engines import evolutionary_cadres
 from mycelium import mycelium_forest
@@ -133,6 +145,7 @@ class NanoKnowledgeTransductor:
                 "hdc_vsa": {
                     "dimensions": 10000,
                     "hypervector_density": float(np.count_nonzero(dense_hdc) / 10000.0),
+                    "semantic_intent": _common_intent(clean_text),
                     "interpretation": "10 000-мерный ассоциативный отпечаток связан с памятью общины"
                 },
                 "hopfield_ebm": {

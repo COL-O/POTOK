@@ -232,8 +232,8 @@ class GrandDrakon4DTree:
         # 2. Для Автоматов Цетлина: булево правило
         tsetlin_rule = f"IF node_{node_id}_trit == +1 AND Z_plane >= {z} THEN REWARD(+1) ELSE PENALIZE(-1)"
 
-        # 3. Для HDC: 10k-тритный гипервектор
-        hdc_hash = hashlib.sha256(f"NODE_{node_id}_{name}".encode('utf-8')).hexdigest()
+        # 3. Для HDC: образ узла из ОБЩЕГО образного слоя (не sha256-хеш)
+        hdc_hash = _node_intent(name)
 
         # 4. Для Курамото: фаза t * 2*pi
         kuramoto_phase = round(float(t) * 2.0 * math.pi, 4)
@@ -254,6 +254,18 @@ class GrandDrakon4DTree:
                 "bitnet_ternary": {"trit": "+1", "arithmetic": "Zero-Multiplication Additive"}
             }
         }
+
+
+def _node_intent(name: str) -> str:
+    """64-битный образ узла из ОБЩЕГО образного слоя — один язык для всех моделей."""
+    try:
+        try:
+            from organism.hdc_semantic_space import intent_hex
+        except ImportError:
+            from matryoshka4.organism.hdc_semantic_space import intent_hex
+        return intent_hex(name)
+    except Exception:
+        return hashlib.sha256(("NODE:" + name).encode("utf-8")).hexdigest()[:16]
 
 
 # Синглтон координатора 4D Д-РА-КОН
