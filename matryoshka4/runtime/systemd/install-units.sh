@@ -64,6 +64,15 @@ while IFS='|' read -r name desc port script after type; do
   echo "юнит: $name.service"
 done <<< "$SERVICES"
 
+# OpenObserve — доставка журналов служб в поток m4_services (таймер раз в минуту)
+for f in matryoshka4-observe-feed.service matryoshka4-observe-feed.timer; do
+  if [ -f "$M4_ROOT/runtime/systemd/$f" ]; then
+    sed "s#/home/colo/opt/matryoshka4#$M4_ROOT#g" \
+      "$M4_ROOT/runtime/systemd/$f" > "$UNIT_DIR/$f"
+    echo "юнит: $f"
+  fi
+done
+
 # Хаб — отдельный процесс с pid-файлом
 if [ -f "$M4_ROOT/runtime/systemd/matryoshka4-hub.service" ]; then
   sed "s#/home/colo/opt/matryoshka4#$M4_ROOT#g" \
