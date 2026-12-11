@@ -626,10 +626,19 @@ def hdc_stimulus():
 
 
 def _image(word: str, st: dict | None = None) -> np.ndarray:
-    """Семантический образ слова: аура связей (окружение), иначе одиночный hv."""
+    """Семантический образ: аура слова; для фраз — сумма образов входящих лемм."""
     st = st if st is not None else ensure_data()
-    a = _aura(_norm(word), st)
-    return a if a is not None else hv(word)
+    w = _norm(word)
+    a = _aura(w, st)
+    if a is not None:
+        return a
+    toks = [t for t in _TOKEN.findall(w) if t in st["index"]]
+    if toks:
+        v = np.zeros(D, np.float32)
+        for t in toks:
+            v += hv_int8(t)
+        return v
+    return hv(w)
 
 
 def project_bits(word_or_vec, bits: int = 64) -> list:
@@ -693,3 +702,58 @@ def hdc_project():
                 "full": round(cos, 4),
             })
     return jsonify(out)
+
+
+# ------------------------------------- закрепление: обратный мост и контекст LLM
+# Основа одна: образ и понимание образа — для всех моделей.
+
+
+@hdc_bp.route("/api/hdc/symbol", methods=["GET"])
+def hdc_symbol():
+    """Обратный мост: предметный символ ядра -> русские слова (понимание для человека)."""
+    sym = (request.args.get("sym") or "").strip().upper()
+    if not sym:
+        return jsonify({"error": "нет sym"}), 400
+    st = ensure_data()
+    words = [w for w, s in PRODUCTION_GLOSSARY.items() if s == sym]
+    out = {"symbol": sym, "found": bool(words), "words": []}
+    for w in words:
+        out["words"].append({
+            "word": w,
+            "definition": st["defs"].get(w) or None,
+            "hv_fingerprint": hashlib.sha1(_image(w, st).tobytes()).hexdigest()[:16],
+            "neighbors": (st["by_src"].get(w) or [])[:6],
+        })
+    return jsonify(out)
+
+
+@hdc_bp.route("/api/hdc/context", methods=["GET"])
+def hdc_context():
+    """Образный контекст для языковой модели: готовый текстовый блок одним образом."""
+    word = _norm(request.args.get("word", ""))
+    if not word:
+        return jsonify({"error": "нет word"}), 400
+    st = ensure_data()
+    _record_hot(word)
+    found = word in st["index"]
+    lines = [f"СЛОВО: {word}"]
+    if found:
+        d = st["defs"].get(word)
+        if d:
+            lines.append(f"ТОЛКОВАНИЕ: {d}")
+        syns = []
+        for sid in st["rwn"].get(word, [])[:5]:
+            meta = st["synsets"].get(sid, {})
+            if meta.get("name"):
+                syns.append(meta["name"])
+        if syns:
+            lines.append("СИНСЕТЫ: " + "; ".join(syns))
+        xs = st["by_src"].get(word) or []
+        if xs:
+            lines.append("СВЯЗИ: " + ", ".join(xs[:8]))
+    else:
+        lines.append("В СЛОВАРЕ: нет; контекст строится по ближайшим ассоциациям.")
+    img = _image(word, st)
+    lines.append("ОБРАЗ: fingerprint=%s intent=%s" % (
+        hashlib.sha1(img.tobytes()).hexdigest()[:16], intent_hex(word)))
+    return jsonify({"word": word, "found": found, "context": "\n".join(lines)})

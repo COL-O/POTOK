@@ -232,6 +232,27 @@ class TestHdcSemanticSpace(unittest.TestCase):
         # полная геометрия: река ближе к ручью, чем к яблоку
         self.assertGreater(near["full"], far["full"])
 
+    # -------- закрепление: обратный мост и контекст для LLM
+    def test_symbol_reverse_bridge(self):
+        r = self.client.get("/api/hdc/symbol?sym=ACT_WELD_SEAM")
+        data = r.get_json()
+        self.assertTrue(data["found"])
+        words = [w["word"] for w in data["words"]]
+        self.assertIn("сварка", words)
+        self.assertEqual(len(data["words"][0]["hv_fingerprint"]), 16)
+
+    def test_symbol_unknown(self):
+        r = self.client.get("/api/hdc/symbol?sym=NOPE_XYZ")
+        self.assertFalse(r.get_json()["found"])
+
+    def test_context_for_llm(self):
+        r = self.client.get("/api/hdc/context?word=%D0%B2%D0%BE%D0%B4%D0%B0")
+        data = r.get_json()
+        self.assertTrue(data["found"])
+        self.assertIn("СЛОВО: вода", data["context"])
+        self.assertIn("ТОЛКОВАНИЕ", data["context"])
+        self.assertIn("intent=", data["context"])
+
     def test_semantic_tick_has_intent(self):
         self.client.post("/api/hdc/stimulus", json={"word": "вода"})
         r = self.client.post("/api/hdc/pulse")
