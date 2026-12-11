@@ -109,7 +109,14 @@ class MultiDimensionalClickHouseEngine:
         self.mode = "duckdb"
         self.backend = "duckdb"
         duck_file = str(Path(self.data_path) / "duck_organism.db")
-        self.duck_conn = duckdb.connect(duck_file)
+        try:
+            self.duck_conn = duckdb.connect(duck_file)
+        except Exception as e:
+            # Файл уже занят живым процессом Организма (DuckDB держит эксклюзивную
+            # блокировку). Открываем изолированное зеркало в памяти, чтобы тесты и
+            # второй процесс не падали на блокировке и не портили боевые данные.
+            print(f"[ClickHouse OLAP] Файл гиперкуба занят ({e}); открываю изолированное зеркало в памяти.")
+            self.duck_conn = duckdb.connect(":memory:")
         with self._lock:
             self.duck_conn.execute("""
             CREATE TABLE IF NOT EXISTS organism_hypercube (
@@ -127,7 +134,9 @@ class MultiDimensionalClickHouseEngine:
                 hydraulic_pressure FLOAT,
                 cnc_vibration FLOAT,
                 temperature_c FLOAT,
-                swarm_iq FLOAT
+                swarm_iq FLOAT,
+                hypervector INTEGER[],
+                semantic_embedding DOUBLE[]
             )
             """)
             self.duck_conn.execute("""
@@ -223,11 +232,20 @@ class MultiDimensionalClickHouseEngine:
                 try:
                     # Адаптация диалекта: замена now64(3) на CURRENT_TIMESTAMP, убираем префикс potok.
                     clean_sql = sql_query.replace("potok.", "").replace("now64(3)", "CURRENT_TIMESTAMP")
+                    # ClickHouse count() без аргумента -> DuckDB count(*) с тем же именем колонки.
+                    clean_sql = clean_sql.replace("count()", 'count(*) AS "count()"')
+                    # ClickHouse cosineDistance(a, b) -> DuckDB list_cosine_similarity(a, b).
+                    import re as _re
+                    clean_sql = _re.sub(
+                        r"cosineDistance\(\s*semantic_embedding\s*,\s*(\[[^\]]*\])\s*\)",
+                        r"(1.0 - list_cosine_similarity(semantic_embedding, \1))",
+                        clean_sql,
+                    )
                     rel = self.duck_conn.execute(clean_sql)
                     if rel.description:
                         cols = [c[0] for c in rel.description]
                         rows = [dict(zip(cols, row)) for row in rel.fetchall()]
-                        return json.dumps({"data": rows, "rows": len(rows), "engine": "duckdb-embedded-10yr-compatible"})
+                        return json.dumps({"data": rows, "rows": len(rows), "engine": "duckdb-embedded-10yr-compatible"}, default=str)
                     else:
                         return json.dumps({"status": "OK", "engine": "duckdb-embedded-10yr-compatible"})
                 except Exception as e:
@@ -271,6 +289,9 @@ class MultiDimensionalClickHouseEngine:
     ):
         """Вставка точки данных в многомерный гиперкуб ClickHouse."""
         coords_str = f"({coords[0]:.2f}, {coords[1]:.2f}, {coords[2]:.2f})"
+        if self.mode == "duckdb":
+            # DuckDB хранит FLOAT[3] как список, а не Tuple.
+            coords_str = f"[{coords[0]:.2f}, {coords[1]:.2f}, {coords[2]:.2f}]"
         hvec_str = "[" + ",".join(str(x) for x in hypervector) + "]"
         sem_str = "[" + ",".join(f"{x:.4f}" for x in semantic_embedding) + "]"
 
@@ -377,6 +398,7 @@ class MultiDimensionalClickHouseEngine:
             timestamp, plan_id, guild_id, organ_id, phi_max, v_mem,
             round(cosineDistance(semantic_embedding, {vec_str}), 4) as cosine_distance
         FROM potok.organism_hypercube
+        WHERE length(semantic_embedding) = {len(target_vector)}
         ORDER BY cosine_distance ASC
         LIMIT {top_k}
         """

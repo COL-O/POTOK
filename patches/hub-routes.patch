@@ -1,0 +1,15 @@
+--- a/matryoshka4/core/hub/main.go
++++ b/matryoshka4/core/hub/main.go
+@@ -101,6 +101,13 @@
+ 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+ 		http.ServeFile(w, r, hubPath("hub.html"))
+ 	})
++	// Прямые адреса страницы узла: /hub.html и /hub (совместимость с health.sh и внешними ссылками).
++	for _, p := range []string{"GET /hub.html", "GET /hub"} {
++		mux.HandleFunc(p, func(w http.ResponseWriter, r *http.Request) {
++			http.ServeFile(w, r, hubPath("hub.html"))
++		})
++	}
+ 	mux.HandleFunc("GET /api/v3/status", func(w http.ResponseWriter, r *http.Request) {
+ 		hubMu.RLock()
+ 		list := make([]DeptState, 0, len(allDepts))

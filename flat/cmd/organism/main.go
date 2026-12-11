@@ -259,9 +259,16 @@ func main() {
 		&growth.TDMPC2Organ{BlendSteps: 4},
 	)
 
-	dashboard := NewDashboardServer(":8080", coreBus, registry, frontRouter, polygonRouter, growthRouter, memoryStore)
+	dashboardAddr := ":8080"
+	if p := os.Getenv("ORGANISM_PORT"); p != "" {
+		if p[0] != ':' {
+			p = ":" + p
+		}
+		dashboardAddr = p
+	}
+	dashboard := NewDashboardServer(dashboardAddr, coreBus, registry, frontRouter, polygonRouter, growthRouter, memoryStore)
 	if err := dashboard.Start(); err != nil {
-		log.Fatalf("Ошибка запуска HTTP-дашборда :8080: %v", err)
+		log.Fatalf("Ошибка запуска HTTP-дашборда %s: %v", dashboardAddr, err)
 	}
 	defer func() {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)

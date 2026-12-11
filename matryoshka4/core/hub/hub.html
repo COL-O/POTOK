@@ -5,20 +5,20 @@
   <title>МАТРЁШКА-4.0 // Единое Окно Узла</title>
   <style>
     :root {
-      --bg: #0f141c;
-      --card-bg: #18202c;
-      --border: #283548;
-      --text: #e1e7f0;
-      --muted: #8c9ba5;
-      --accent: #22c55e;
-      --accent-blue: #38bdf8;
-      --accent-amber: #f59e0b;
-      --danger: #ef4444;
+      --bg: #f4f7fb;
+      --card-bg: #ffffff;
+      --border: #dbe3ee;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #16a34a;
+      --accent-blue: #2563eb;
+      --accent-amber: #b45309;
+      --danger: #dc2626;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
     
-    header { background: #0b0f15; border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header { background: #ffffff; border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
     .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; }
     .brand span { background: var(--accent); color: #000; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; }
     .status-bar { display: flex; gap: 16px; font-size: 0.85rem; color: var(--muted); }
@@ -26,7 +26,7 @@
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
     .dot.warn { background: var(--accent-amber); }
 
-    nav { background: #131a24; border-bottom: 1px solid var(--border); display: flex; padding: 0 16px; gap: 4px; }
+    nav { background: #f8fafc; border-bottom: 1px solid var(--border); display: flex; padding: 0 16px; gap: 4px; }
     .tab-btn { background: none; border: none; color: var(--muted); padding: 12px 18px; font-size: 0.9rem; cursor: pointer; border-bottom: 2px solid transparent; transition: 0.2s; font-weight: 500; }
     .tab-btn:hover { color: var(--text); }
     .tab-btn.active { color: var(--accent-blue); border-bottom-color: var(--accent-blue); }
@@ -71,14 +71,14 @@
       <div class="status-pill"><div class="dot" id="dot-harmonizer"></div> Гармонизатор :8704</div>
       <div class="status-pill"><div class="dot" id="dot-vm"></div> VictoriaMetrics :8428</div>
       <div class="status-pill"><div class="dot warn" id="dot-lets"></div> LETS: <span id="lets-status">проверка...</span></div>
-      <a href="http://127.0.0.1:8003/self-help/" target="_blank" class="status-pill" style="text-decoration:none; color:#f43f5e; font-weight:700;"><div class="dot" style="background:#f43f5e; box-shadow:0 0 8px #f43f5e;"></div> 🚑 САМОПОМОЩЬ</a>
+      <a href="http://127.0.0.1:8003/self-help/" target="_blank" class="status-pill" style="text-decoration:none; color:#e11d48; font-weight:700;"><div class="dot" style="background:#e11d48; box-shadow:0 0 8px #e11d48;"></div> 🚑 САМОПОМОЩЬ</a>
     </div>
   </header>
 
   <nav>
     <button class="tab-btn active" onclick="switchTab('overview')">ОБЗОР И ПУЛЬС</button>
     <button class="tab-btn" onclick="switchTab('organism')">ЖИВОЙ ОРГАНИЗМ (:8003)</button>
-    <button class="tab-btn" onclick="switchTab('harmonizer')" style="color:#c084fc; font-weight:700;">🎵 СЛУШАТЕЛЬ БАЗ & WANN+FF (:8704)</button>
+    <button class="tab-btn" onclick="switchTab('harmonizer')" style="color:#7e22ce; font-weight:700;">🎵 СЛУШАТЕЛЬ БАЗ & WANN+FF (:8704)</button>
     <button class="tab-btn" onclick="switchTab('observe')">OPENOBSERVE O2 (:5080)</button>
     <button class="tab-btn" onclick="switchTab('robofactory')">РОБО-ЗАВОД (COZODB :8002)</button>
     <button class="tab-btn" onclick="switchTab('configurator')">КОНФИГУРАТОР (DUAL-BOM)</button>
@@ -88,128 +88,128 @@
     <button class="tab-btn" onclick="switchTab('odk')">ПОЛЕВОЙ СБОР (ODK)</button>
     <button class="tab-btn" onclick="switchTab('sync')">ФЕДЕРАЦИЯ & USB</button>
     <button class="tab-btn" onclick="switchTab('drakon')">🐉 4D ДРАКОН-СХЕМА</button>
-    <button class="tab-btn" onclick="switchTab('selfhelp')" style="color:#f43f5e; font-weight:700;">🚑 САМОПОМОЩЬ И ИСЦЕЛЕНИЕ</button>
+    <button class="tab-btn" onclick="switchTab('selfhelp')" style="color:#e11d48; font-weight:700;">🚑 САМОПОМОЩЬ И ИСЦЕЛЕНИЕ</button>
   </nav>
 
   <main>
     <!-- TAB 1: OVERVIEW -->
     <div id="tab-overview" class="tab-content active">
       <!-- ЕДИНЫЙ ЖИВОЙ ОРГАНИЗМ: СИНТЕЗ ВСЕХ ПРОЕКТОВ -->
-      <div class="card" style="border-color: #38bdf8; background: linear-gradient(180deg, #131d35 0%, #0f172a 100%);">
-        <div class="card-title" style="color: #38bdf8; font-size: 1.1rem;">
+      <div class="card" style="border-color: #0369a1; background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);">
+        <div class="card-title" style="color: #0369a1; font-size: 1.1rem;">
           <span>🌐 ЕДИНЫЙ ЖИВОЙ ОРГАНИЗМ // БИОЦЕНОЗ 620 000 НАНО-МОДЕЛЕЙ</span>
-          <span style="font-size: 0.85rem; color: #10b981; background: rgba(16,185,129,0.15); border: 1px solid #10b981; padding: 2px 8px; border-radius: 9999px;">ГАРМОНИЯ: 99.8% • 400 000 НАНО-СОРАТНИКОВ • 200 000 GOKAN</span>
+          <span style="font-size: 0.85rem; color: #059669; background: rgba(16,185,129,0.15); border: 1px solid #059669; padding: 2px 8px; border-radius: 9999px;">ГАРМОНИЯ: 99.8% • 400 000 НАНО-СОРАТНИКОВ • 200 000 GOKAN</span>
         </div>
-        <p style="font-size: 0.85rem; color: #94a3b8;">
+        <p style="font-size: 0.85rem; color: #475569;">
           Полное слияние всех программ и баз в единое живое поле энергии и информации (Ноосфера):
           <b>400 000 новых нано-соратников</b> (100k SpikeMamba SNN, 75k Un-0 Осцилляторы, 75k NCA Морфогенез, 50k Echo Резервуары, 50k BitNet b1.58 тернарных ядер, 50k HDC гипервекторов) + <b>200 000 сплайновых микро-моделей GoKAN</b>, <b>жидкая нейросеть CfC ODE</b> и <b>Silero v5.6 / Vosk STT</b>. Потребление памяти всего ансамбля: <b>&lt; 25 МБ ОЗУ</b> на обычном ноутбуке без GPU!
         </p>
 
         <!-- ПАНЕЛЬ 6 АРХИТЕКТУР НАНО-СОРАТНИКОВ -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 10px; margin-bottom: 12px;">
-          <div style="background:#091224; border:1px solid rgba(56,189,248,0.3); border-radius:6px; padding:8px;">
-            <div style="font-weight:700; color:#38bdf8; font-size:11px;">⚡ SpikeMamba SNN (100k)</div>
-            <div style="font-size:10px; color:#cbd5e1; margin-top:2px;">Сторожи-рецепторы: 0 тактов в покое, залп спайков при сбое складов или перекосе COL-A.</div>
+          <div style="background:#f8fafc; border:1px solid rgba(56,189,248,0.3); border-radius:6px; padding:8px;">
+            <div style="font-weight:700; color:#0369a1; font-size:11px;">⚡ SpikeMamba SNN (100k)</div>
+            <div style="font-size:10px; color:#334155; margin-top:2px;">Сторожи-рецепторы: 0 тактов в покое, залп спайков при сбое складов или перекосе COL-A.</div>
           </div>
-          <div style="background:#091224; border:1px solid rgba(16,185,129,0.3); border-radius:6px; padding:8px;">
-            <div style="font-weight:700; color:#10b981; font-size:11px;">🔄 Un-0 Осцилляторы (75k)</div>
-            <div style="font-size:10px; color:#cbd5e1; margin-top:2px;">Резонанс Курамото: физический поиск оптимального замкнутого кольца обмена в артелях.</div>
+          <div style="background:#f8fafc; border:1px solid rgba(16,185,129,0.3); border-radius:6px; padding:8px;">
+            <div style="font-weight:700; color:#059669; font-size:11px;">🔄 Un-0 Осцилляторы (75k)</div>
+            <div style="font-size:10px; color:#334155; margin-top:2px;">Резонанс Курамото: физический поиск оптимального замкнутого кольца обмена в артелях.</div>
           </div>
-          <div style="background:#091224; border:1px solid rgba(245,158,11,0.3); border-radius:6px; padding:8px;">
-            <div style="font-weight:700; color:#f59e0b; font-size:11px;">🌱 NCA Морфогенез (75k)</div>
-            <div style="font-size:10px; color:#cbd5e1; margin-top:2px;">Клеточные автоматы: автономный саморемонт графов CozoDB и разрывов связей без мастера.</div>
+          <div style="background:#f8fafc; border:1px solid rgba(245,158,11,0.3); border-radius:6px; padding:8px;">
+            <div style="font-weight:700; color:#b45309; font-size:11px;">🌱 NCA Морфогенез (75k)</div>
+            <div style="font-size:10px; color:#334155; margin-top:2px;">Клеточные автоматы: автономный саморемонт графов CozoDB и разрывов связей без мастера.</div>
           </div>
-          <div style="background:#091224; border:1px solid rgba(168,85,247,0.3); border-radius:6px; padding:8px;">
-            <div style="font-weight:700; color:#a855f7; font-size:11px;">🌊 Echo Резервуар (50k)</div>
-            <div style="font-size:10px; color:#cbd5e1; margin-top:2px;">ESN/LSM вычисления: круги на воде для мгновенного прогноза дефицита и аномалий в логах.</div>
+          <div style="background:#f8fafc; border:1px solid rgba(168,85,247,0.3); border-radius:6px; padding:8px;">
+            <div style="font-weight:700; color:#6d28d9; font-size:11px;">🌊 Echo Резервуар (50k)</div>
+            <div style="font-size:10px; color:#334155; margin-top:2px;">ESN/LSM вычисления: круги на воде для мгновенного прогноза дефицита и аномалий в логах.</div>
           </div>
-          <div style="background:#091224; border:1px solid rgba(244,63,94,0.3); border-radius:6px; padding:8px;">
-            <div style="font-weight:700; color:#f43f5e; font-size:11px;">🧱 BitNet b1.58 (50k)</div>
-            <div style="font-size:10px; color:#cbd5e1; margin-top:2px;">Тернарный кортекс {-1, 0, +1}: строгий вывод правил и кода со строго 0 умножений FP.</div>
+          <div style="background:#f8fafc; border:1px solid rgba(244,63,94,0.3); border-radius:6px; padding:8px;">
+            <div style="font-weight:700; color:#e11d48; font-size:11px;">🧱 BitNet b1.58 (50k)</div>
+            <div style="font-size:10px; color:#334155; margin-top:2px;">Тернарный кортекс {-1, 0, +1}: строгий вывод правил и кода со строго 0 умножений FP.</div>
           </div>
-          <div style="background:#091224; border:1px solid rgba(6,182,212,0.3); border-radius:6px; padding:8px;">
+          <div style="background:#f8fafc; border:1px solid rgba(6,182,212,0.3); border-radius:6px; padding:8px;">
             <div style="font-weight:700; color:#06b6d4; font-size:11px;">🧠 HDC Память (50k)</div>
-            <div style="font-size:10px; color:#cbd5e1; margin-top:2px;">10 000 бит VSA: голографическая память общины, связывающая навыки, чертежи OSE и тикеты.</div>
+            <div style="font-size:10px; color:#334155; margin-top:2px;">10 000 бит VSA: голографическая память общины, связывающая навыки, чертежи OSE и тикеты.</div>
           </div>
         </div>
 
         <!-- НАНО-СОТРУДНИКИ НОВОЙ ВОЛНЫ (TSETLIN, WANN, FORWARD-FORWARD, ACTIVE INFERENCE, HOPFIELD) -->
-        <div style="background: rgba(15,23,42,0.8); border: 1px solid rgba(139,92,246,0.3); border-radius: 6px; padding: 10px; margin-top: 10px;">
+        <div style="background: rgba(255,255,255,0.92); border: 1px solid rgba(139,92,246,0.3); border-radius: 6px; padding: 10px; margin-top: 10px;">
           <div style="font-size: 11px; font-weight: 700; color: #a78bfa; display: flex; justify-content: space-between;">
             <span>🔬 ЭВОЛЮЦИОННЫЕ НАНО-СОТРУДНИКИ (РЕНЕССАНС 2025–2026 БЕЗ BACKPROP И GPU)</span>
-            <span style="color:#10b981; font-family:monospace;">АКТИВНЫ В ОЗУ (~1.2 МБ)</span>
+            <span style="color:#059669; font-family:monospace;">АКТИВНЫ В ОЗУ (~1.2 МБ)</span>
           </div>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; margin-top: 6px; font-size: 10px;">
-            <div style="background:#050914; padding:6px; border-radius:4px; border-left:2px solid #38bdf8;">
-              <b style="color:#38bdf8;">Автоматы Цетлина (1960/2026)</b><br>
-              <span style="color:#94a3b8;">Побитовые правила И/ИЛИ/НЕ. В 30x меньше вычислений, 0 чисел с плавающей точкой.</span>
+            <div style="background:#f1f5f9; padding:6px; border-radius:4px; border-left:2px solid #0369a1;">
+              <b style="color:#0369a1;">Автоматы Цетлина (1960/2026)</b><br>
+              <span style="color:#475569;">Побитовые правила И/ИЛИ/НЕ. В 30x меньше вычислений, 0 чисел с плавающей точкой.</span>
             </div>
-            <div style="background:#050914; padding:6px; border-radius:4px; border-left:2px solid #10b981;">
-              <b style="color:#10b981;">WANN / NNiT (ICML 2026)</b><br>
-              <span style="color:#94a3b8;">Решение формой связей без обучения весов. Выращивание микро-контроллеров станков.</span>
+            <div style="background:#f1f5f9; padding:6px; border-radius:4px; border-left:2px solid #059669;">
+              <b style="color:#059669;">WANN / NNiT (ICML 2026)</b><br>
+              <span style="color:#475569;">Решение формой связей без обучения весов. Выращивание микро-контроллеров станков.</span>
             </div>
-            <div style="background:#050914; padding:6px; border-radius:4px; border-left:2px solid #f59e0b;">
-              <b style="color:#f59e0b;">Forward-Forward (Хинтон)</b><br>
-              <span style="color:#94a3b8;">Отказ от Backprop: послойное обучение через два прямых прохода на лету в ОЗУ.</span>
+            <div style="background:#f1f5f9; padding:6px; border-radius:4px; border-left:2px solid #b45309;">
+              <b style="color:#b45309;">Forward-Forward (Хинтон)</b><br>
+              <span style="color:#475569;">Отказ от Backprop: послойное обучение через два прямых прохода на лету в ОЗУ.</span>
             </div>
-            <div style="background:#050914; padding:6px; border-radius:4px; border-left:2px solid #ec4899;">
-              <b style="color:#ec4899;">Active Inference (Фристон)</b><br>
-              <span style="color:#94a3b8;">Минимизация удивления (VFE). Инстинкт самосохранения Организма без команд человека.</span>
+            <div style="background:#f1f5f9; padding:6px; border-radius:4px; border-left:2px solid #be185d;">
+              <b style="color:#be185d;">Active Inference (Фристон)</b><br>
+              <span style="color:#475569;">Минимизация удивления (VFE). Инстинкт самосохранения Организма без команд человека.</span>
             </div>
-            <div style="background:#050914; padding:6px; border-radius:4px; border-left:2px solid #8b5cf6;">
-              <b style="color:#8b5cf6;">Dense Hopfield EBM</b><br>
-              <span style="color:#94a3b8;">Термодинамическая релаксация к оптимуму прямого обмена ресурсами в артели.</span>
+            <div style="background:#f1f5f9; padding:6px; border-radius:4px; border-left:2px solid #6d28d9;">
+              <b style="color:#6d28d9;">Dense Hopfield EBM</b><br>
+              <span style="color:#475569;">Термодинамическая релаксация к оптимуму прямого обмена ресурсами в артели.</span>
             </div>
           </div>
         </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px;">
-          <a href="http://127.0.0.1:8003/" target="_blank" style="text-decoration:none; background:#070d1e; border:1px solid #1e293b; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
-            <div style="font-weight:700; color:#38bdf8;">🧠 Нервная Система (:8003)</div>
-            <div style="color:#94a3b8; font-size:11px;">Поле Вернадского, 200k KAN, 5 соратников</div>
+          <a href="http://127.0.0.1:8003/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
+            <div style="font-weight:700; color:#0369a1;">🧠 Нервная Система (:8003)</div>
+            <div style="color:#475569; font-size:11px;">Поле Вернадского, 200k KAN, 5 соратников</div>
           </a>
-          <a href="http://127.0.0.1:5080/" target="_blank" style="text-decoration:none; background:#070d1e; border:1px solid #1e293b; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
+          <a href="http://127.0.0.1:5080/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
             <div style="font-weight:700; color:#06b6d4;">👁️ OpenObserve (:5080)</div>
-            <div style="color:#94a3b8; font-size:11px;">OTLP трейсы, VRL, логи, метрики</div>
+            <div style="color:#475569; font-size:11px;">OTLP трейсы, VRL, логи, метрики</div>
           </a>
-          <a href="http://127.0.0.1:8002/" target="_blank" style="text-decoration:none; background:#070d1e; border:1px solid #1e293b; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
-            <div style="font-weight:700; color:#f59e0b;">🤖 Робо-Завод (:8002)</div>
-            <div style="color:#94a3b8; font-size:11px;">3 базы CozoDB, Unboxed сборка</div>
+          <a href="http://127.0.0.1:8002/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
+            <div style="font-weight:700; color:#b45309;">🤖 Робо-Завод (:8002)</div>
+            <div style="color:#475569; font-size:11px;">3 базы CozoDB, Unboxed сборка</div>
           </a>
-          <a href="http://localhost:8001/" target="_blank" style="text-decoration:none; background:#070d1e; border:1px solid #1e293b; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
-            <div style="font-weight:700; color:#10b981;">📦 InvenTree (:8001)</div>
-            <div style="color:#94a3b8; font-size:11px;">Склад деталей, партии, остатки</div>
+          <a href="http://localhost:8001/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
+            <div style="font-weight:700; color:#059669;">📦 InvenTree (:8001)</div>
+            <div style="color:#475569; font-size:11px;">Склад деталей, партии, остатки</div>
           </a>
-          <a href="http://127.0.0.1:3300/gitbuilding/" target="_blank" style="text-decoration:none; background:#070d1e; border:1px solid #1e293b; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
-            <div style="font-weight:700; color:#a855f7;">📖 GitBuilding (:3300)</div>
-            <div style="color:#94a3b8; font-size:11px;">Техкарта LifeTrac V1 и BOM</div>
+          <a href="http://127.0.0.1:3300/gitbuilding/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
+            <div style="font-weight:700; color:#6d28d9;">📖 GitBuilding (:3300)</div>
+            <div style="color:#475569; font-size:11px;">Техкарта LifeTrac V1 и BOM</div>
           </a>
         </div>
       </div>
 
       <!-- АРХИТЕКТУРА ПАМЯТИ ДЛЯ НОУТБУКОВ 10+ ЛЕТ -->
-      <div class="card" style="border-color: #10b981; background: linear-gradient(180deg, #06241b 0%, #03140e 100%);">
-        <div class="card-title" style="color: #34d399; font-size: 1.05rem;">
+      <div class="card" style="border-color: #059669; background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%);">
+        <div class="card-title" style="color: #059669; font-size: 1.05rem;">
           <span>⚡ АРХИТЕКТУРА ПАМЯТИ ДЛЯ НОУТБУКОВ 10+ ЛЕТ // ТРЁХКОНТУРНЫЙ СИМБИОЗ</span>
-          <span style="font-size: 0.8rem; color: #10b981; background: rgba(16,185,129,0.15); border: 1px solid #10b981; padding: 2px 8px; border-radius: 9999px;">ОЗУ В ПОКОЕ &lt; 200 МБ • БЕЗ AVX/SSE4.2</span>
+          <span style="font-size: 0.8rem; color: #059669; background: rgba(16,185,129,0.15); border: 1px solid #059669; padding: 2px 8px; border-radius: 9999px;">ОЗУ В ПОКОЕ &lt; 200 МБ • БЕЗ AVX/SSE4.2</span>
         </div>
-        <p style="font-size: 0.85rem; color: #cbd5e1; margin-top: 4px;">
+        <p style="font-size: 0.85rem; color: #334155; margin-top: 4px;">
           Замена тяжеловесного ClickHouse и прожорливых СУБД тремя специализированными легковесными отделами:
         </p>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px;">
-          <div style="background:#021c13; border:1px solid #059669; border-radius:6px; padding:10px;">
-            <div style="font-weight:700; color:#34d399; font-size:12px;">📈 1. VictoriaMetrics (:8428)</div>
-            <div style="font-size:11px; color:#e2e8f0; margin-top:3px;">Go-бинарник (~19 МБ), ОЗУ всего ~22 МБ. Потоковый кардиограф пульса (20 bpm), загрузки станков и спайков SNN.</div>
-            <div id="vm-status-metric" style="font-size:11px; color:#10b981; margin-top:4px; font-weight:600;">● Пульс активен (20 bpm)</div>
+          <div style="background:#ecfdf5; border:1px solid #059669; border-radius:6px; padding:10px;">
+            <div style="font-weight:700; color:#059669; font-size:12px;">📈 1. VictoriaMetrics (:8428)</div>
+            <div style="font-size:11px; color:#1e293b; margin-top:3px;">Go-бинарник (~19 МБ), ОЗУ всего ~22 МБ. Потоковый кардиограф пульса (20 bpm), загрузки станков и спайков SNN.</div>
+            <div id="vm-status-metric" style="font-size:11px; color:#059669; margin-top:4px; font-weight:600;">● Пульс активен (20 bpm)</div>
           </div>
-          <div style="background:#021c13; border:1px solid #3b82f6; border-radius:6px; padding:10px;">
-            <div style="font-weight:700; color:#60a5fa; font-size:12px;">🧠 2. CozoDB (:8002)</div>
-            <div style="font-size:11px; color:#e2e8f0; margin-top:3px;">Встраиваемый Datalog граф (~120 МБ ОЗУ). Карта смыслов, правила Цетлина, топология связей WANN.</div>
-            <div style="font-size:11px; color:#60a5fa; margin-top:4px; font-weight:600;">● Граф смыслов и HNSW активен</div>
+          <div style="background:#ecfdf5; border:1px solid #3b82f6; border-radius:6px; padding:10px;">
+            <div style="font-weight:700; color:#2563eb; font-size:12px;">🧠 2. CozoDB (:8002)</div>
+            <div style="font-size:11px; color:#1e293b; margin-top:3px;">Встраиваемый Datalog граф (~120 МБ ОЗУ). Карта смыслов, правила Цетлина, топология связей WANN.</div>
+            <div style="font-size:11px; color:#2563eb; margin-top:4px; font-weight:600;">● Граф смыслов и HNSW активен</div>
           </div>
-          <div style="background:#021c13; border:1px solid #a855f7; border-radius:6px; padding:10px;">
-            <div style="font-weight:700; color:#c084fc; font-size:12px;">📦 3. chDB + DuckDB (:8123)</div>
-            <div style="font-size:11px; color:#e2e8f0; margin-top:3px;">Встраиваемый OLAP архив текстов и логов. <b>0 МБ ОЗУ в покое!</b> На процессорах без SSE4.2/AVX автопереход на DuckDB.</div>
-            <div style="font-size:11px; color:#c084fc; margin-top:4px; font-weight:600;">● Сжатый диск-архив (0 МБ в покое)</div>
+          <div style="background:#ecfdf5; border:1px solid #6d28d9; border-radius:6px; padding:10px;">
+            <div style="font-weight:700; color:#7e22ce; font-size:12px;">📦 3. chDB + DuckDB (:8123)</div>
+            <div style="font-size:11px; color:#1e293b; margin-top:3px;">Встраиваемый OLAP архив текстов и логов. <b>0 МБ ОЗУ в покое!</b> На процессорах без SSE4.2/AVX автопереход на DuckDB.</div>
+            <div style="font-size:11px; color:#7e22ce; margin-top:4px; font-weight:600;">● Сжатый диск-архив (0 МБ в покое)</div>
           </div>
         </div>
       </div>
@@ -233,32 +233,32 @@
       </div>
 
       <!-- КОГНИТИВНЫЙ КОРТЕКС: ДИАЛОГ С ЖИВЫМ ОРГАНИЗМОМ -->
-      <div class="card" style="border-color: rgba(56,189,248,0.4); background: linear-gradient(180deg, #131d35 0%, #070e1e 100%);">
-        <div class="card-title" style="color: #38bdf8;">
+      <div class="card" style="border-color: rgba(56,189,248,0.4); background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);">
+        <div class="card-title" style="color: #0369a1;">
           <span>🧠 СМЫСЛОВОЙ ДИАЛОГ С ОРГАНИЗМОМ (200 000 НАНО-МОДЕЛЕЙ • 0 УМНОЖЕНИЙ)</span>
-          <span style="font-size: 0.8rem; background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid #10b981; padding: 2px 8px; border-radius: 4px;">HDC + SHEAF + THOUSAND BRAINS</span>
+          <span style="font-size: 0.8rem; background: rgba(16,185,129,0.15); color: #059669; border: 1px solid #059669; padding: 2px 8px; border-radius: 4px;">HDC + SHEAF + THOUSAND BRAINS</span>
         </div>
-        <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 10px;">
+        <p style="font-size: 0.85rem; color: #475569; margin-bottom: 10px;">
           Задайте вопрос организму на чистом русском языке. Рой малых моделей, кортикальные колонки Monty и топологический пучок Лапласиана синтезируют доказательный ответ за 2 миллисекунды.
         </p>
         <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-          <input type="text" id="hub-cortex-query" value="Каково текущее состояние завода и биогармония?" style="flex:1; background:#040814; border:1px solid #334155; color:#fff; padding:8px 12px; border-radius:6px; font-size:13px;">
-          <button class="btn" style="background:#10b981; color:#022c22; font-weight:700;" onclick="hubAskCortex()">Спросить Организм</button>
+          <input type="text" id="hub-cortex-query" value="Каково текущее состояние завода и биогармония?" style="flex:1; background:#ffffff; border:1px solid #cbd5e1; color:#0f172a; padding:8px 12px; border-radius:6px; font-size:13px;">
+          <button class="btn" style="background:#059669; color:#ffffff; font-weight:700;" onclick="hubAskCortex()">Спросить Организм</button>
         </div>
         <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
-          <button style="font-size:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#38bdf8; padding:3px 8px; border-radius:4px; cursor:pointer;" onclick="hubQuickAsk('Каково текущее состояние завода и биогармония?')">🏥 Состояние завода</button>
-          <button style="font-size:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#38bdf8; padding:3px 8px; border-radius:4px; cursor:pointer;" onclick="hubQuickAsk('Как собрать мини-трактор LifeTrac V1 при дефиците деталей?')">🚜 Сборка LifeTrac V1</button>
-          <button style="font-size:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#38bdf8; padding:3px 8px; border-radius:4px; cursor:pointer;" onclick="hubQuickAsk('Проверь согласованность баз через пучок Лапласиана')">🕸️ Пучок баз (Sheaf)</button>
-          <button style="font-size:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#38bdf8; padding:3px 8px; border-radius:4px; cursor:pointer;" onclick="hubQuickAsk('Какова свободная энергия организма?')">⚡ Свободная энергия (FEP)</button>
-          <button style="font-size:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#38bdf8; padding:3px 8px; border-radius:4px; cursor:pointer;" onclick="hubQuickAsk('Объясни смысл биоценоза Поля Вернадского')">🌍 Поле Вернадского</button>
+          <button style="font-size:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#0369a1; padding:3px 8px; border-radius:4px; cursor:pointer;" onclick="hubQuickAsk('Каково текущее состояние завода и биогармония?')">🏥 Состояние завода</button>
+          <button style="font-size:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#0369a1; padding:3px 8px; border-radius:4px; cursor:pointer;" onclick="hubQuickAsk('Как собрать мини-трактор LifeTrac V1 при дефиците деталей?')">🚜 Сборка LifeTrac V1</button>
+          <button style="font-size:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#0369a1; padding:3px 8px; border-radius:4px; cursor:pointer;" onclick="hubQuickAsk('Проверь согласованность баз через пучок Лапласиана')">🕸️ Пучок баз (Sheaf)</button>
+          <button style="font-size:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#0369a1; padding:3px 8px; border-radius:4px; cursor:pointer;" onclick="hubQuickAsk('Какова свободная энергия организма?')">⚡ Свободная энергия (FEP)</button>
+          <button style="font-size:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#0369a1; padding:3px 8px; border-radius:4px; cursor:pointer;" onclick="hubQuickAsk('Объясни смысл биоценоза Поля Вернадского')">🌍 Поле Вернадского</button>
         </div>
-        <div id="hub-cortex-response" style="background:#030712; border:1px solid #1e293b; border-radius:8px; padding:12px; font-size:13px; line-height:1.6; color:#e2e8f0; min-height:60px;">
-          <span style="color:#64748b; font-style:italic;">Нажмите «Спросить Организм» для диалога со смысловым кортексом...</span>
+        <div id="hub-cortex-response" style="background:#ffffff; border:1px solid #dbe3ee; border-radius:8px; padding:12px; font-size:13px; line-height:1.6; color:#1e293b; min-height:60px;">
+          <span style="color:#475569; font-style:italic;">Нажмите «Спросить Организм» для диалога со смысловым кортексом...</span>
         </div>
-        <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:11px; color:#64748b;">
-          <span>Пучок Лапласиана: <b id="hub-sheaf-text" style="color:#10b981;">100% Согласовано</b></span>
-          <span>Кортикальный консенсус: <b id="hub-cmp-text" style="color:#38bdf8;">1000 колонок (LifeTrac V1)</b></span>
-          <span>Энергия Фристона: <b id="hub-vfe-text" style="color:#f59e0b;">VFE = 2.31</b></span>
+        <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:11px; color:#475569;">
+          <span>Пучок Лапласиана: <b id="hub-sheaf-text" style="color:#059669;">100% Согласовано</b></span>
+          <span>Кортикальный консенсус: <b id="hub-cmp-text" style="color:#0369a1;">1000 колонок (LifeTrac V1)</b></span>
+          <span>Энергия Фристона: <b id="hub-vfe-text" style="color:#b45309;">VFE = 2.31</b></span>
         </div>
       </div>
 
@@ -282,13 +282,13 @@
           Сформулируйте свои пожелания к машине (текстом или параметрами). Система построит <b>Эталонный образ (Ideal BOM)</b>, сличит его с <b>фактическим наличием на складе и во дворах (Stock BOM)</b> и рассчитает необходимые переходные адаптеры.
         </p>
         <div style="display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap;">
-          <input type="text" id="cfg-text" placeholder="Например: Тяжёлый дизельный трактор 30 л.с. для вспашки целины с фронтальным куном" style="flex: 2; min-width: 280px; padding: 10px; background: #131a24; border: 1px solid #283548; color: #fff; border-radius: 4px;">
-          <select id="cfg-role" style="padding: 10px; background: #131a24; border: 1px solid #283548; color: #fff; border-radius: 4px;">
+          <input type="text" id="cfg-text" placeholder="Например: Тяжёлый дизельный трактор 30 л.с. для вспашки целины с фронтальным куном" style="flex: 2; min-width: 280px; padding: 10px; background: #f8fafc; border: 1px solid #dbe3ee; color: #fff; border-radius: 4px;">
+          <select id="cfg-role" style="padding: 10px; background: #f8fafc; border: 1px solid #dbe3ee; color: #fff; border-radius: 4px;">
             <option value="пахота">Назначение: Пахота / Земледелие</option>
             <option value="погрузка">Назначение: Погрузка / Манипуляции</option>
             <option value="строительство">Назначение: Строительство (CEB-пресс)</option>
           </select>
-          <input type="number" id="cfg-power" value="30" placeholder="Мощность (л.с.)" style="width: 120px; padding: 10px; background: #131a24; border: 1px solid #283548; color: #fff; border-radius: 4px;">
+          <input type="number" id="cfg-power" value="30" placeholder="Мощность (л.с.)" style="width: 120px; padding: 10px; background: #f8fafc; border: 1px solid #dbe3ee; color: #fff; border-radius: 4px;">
           <button class="btn" onclick="runDualBOM()">Собрать образ и сличить</button>
         </div>
 
@@ -366,67 +366,67 @@
     <!-- TAB: HARMONIZER & WANN+FF SYMBIOSIS -->
     <div id="tab-harmonizer" class="tab-content">
       <!-- 1. SILERO FIELD HARMONIZER -->
-      <div class="card" style="border-color: #a855f7; background: linear-gradient(180deg, #1c1335 0%, #0f0a21 100%);">
-        <div class="card-title" style="color: #c084fc; font-size: 1.15rem;">
+      <div class="card" style="border-color: #6d28d9; background: linear-gradient(180deg, #f5f3ff 0%, #ede9fe 100%);">
+        <div class="card-title" style="color: #7e22ce; font-size: 1.15rem;">
           <span>🎵 СЛУШАТЕЛЬ ПРОСТРАНСТВА И ПОЛЯ ВЕРНАДСКОГО // SILERO FIELD HARMONIZER (:8704)</span>
-          <span id="field-coherence-badge" style="font-size: 0.85rem; color: #10b981; background: rgba(16,185,129,0.15); border: 1px solid #10b981; padding: 2px 8px; border-radius: 9999px;">КОГЕРЕНТНОСТЬ: 99.8% • ШУМАН 7.83 Гц</span>
+          <span id="field-coherence-badge" style="font-size: 0.85rem; color: #059669; background: rgba(16,185,129,0.15); border: 1px solid #059669; padding: 2px 8px; border-radius: 9999px;">КОГЕРЕНТНОСТЬ: 99.8% • ШУМАН 7.83 Гц</span>
         </div>
-        <p style="font-size: 0.85rem; color: #cbd5e1; margin-top: 4px;">
+        <p style="font-size: 0.85rem; color: #334155; margin-top: 4px;">
           Выделенная служба Silero на порту <b>:8704</b> непрерывно слушает квантовую когерентность транзакций непосредственно на 5 базах комплекса (CozoDB :8002, ClickHouse :8123, InvenTree :8001, COL-A :9067, OpenObserve :5080). Преобразует состояние баз в акустическую сонификацию на несущей частоте Шумана <b>7.83 Гц</b> и целебном резонансе сольфеджио <b>432 Гц</b>, а также синтезирует живые голосовые доклады через нейромодель Silero.
         </p>
 
         <!-- МАТРИЦА 5 БАЗ ДАННЫХ -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; margin-bottom: 12px;">
-          <div style="background:#110b24; border:1px solid #7c3aed; border-radius:8px; padding:10px;">
-            <div style="font-weight:700; color:#c084fc; font-size:12px;">🧠 CozoDB :8002</div>
-            <div style="font-size:11px; color:#e2e8f0; margin-top:2px;">Datalog / HNSW / Граф</div>
-            <div id="harm-cozo-status" style="font-size:11px; color:#10b981; font-weight:600; margin-top:4px;">● В СТРОЮ (0 блокировок)</div>
+          <div style="background:#f5f3ff; border:1px solid #6d28d9; border-radius:8px; padding:10px;">
+            <div style="font-weight:700; color:#7e22ce; font-size:12px;">🧠 CozoDB :8002</div>
+            <div style="font-size:11px; color:#1e293b; margin-top:2px;">Datalog / HNSW / Граф</div>
+            <div id="harm-cozo-status" style="font-size:11px; color:#059669; font-weight:600; margin-top:4px;">● В СТРОЮ (0 блокировок)</div>
           </div>
-          <div style="background:#110b24; border:1px solid #38bdf8; border-radius:8px; padding:10px;">
-            <div style="font-weight:700; color:#38bdf8; font-size:12px;">📊 ClickHouse :8123</div>
-            <div style="font-size:11px; color:#e2e8f0; margin-top:2px;">Гиперкуб OLAP / chdb v26.11</div>
-            <div id="harm-ch-status" style="font-size:11px; color:#10b981; font-weight:600; margin-top:4px;">● В СТРОЮ (12 срезов)</div>
+          <div style="background:#f5f3ff; border:1px solid #0369a1; border-radius:8px; padding:10px;">
+            <div style="font-weight:700; color:#0369a1; font-size:12px;">📊 ClickHouse :8123</div>
+            <div style="font-size:11px; color:#1e293b; margin-top:2px;">Гиперкуб OLAP / chdb v26.11</div>
+            <div id="harm-ch-status" style="font-size:11px; color:#059669; font-weight:600; margin-top:4px;">● В СТРОЮ (12 срезов)</div>
           </div>
-          <div style="background:#110b24; border:1px solid #10b981; border-radius:8px; padding:10px;">
-            <div style="font-weight:700; color:#10b981; font-size:12px;">📦 InvenTree :8001</div>
-            <div style="font-size:11px; color:#e2e8f0; margin-top:2px;">BOM Склад / WMS</div>
-            <div id="harm-inv-status" style="font-size:11px; color:#10b981; font-weight:600; margin-top:4px;">● В СТРОЮ (0 дефицита)</div>
+          <div style="background:#f5f3ff; border:1px solid #059669; border-radius:8px; padding:10px;">
+            <div style="font-weight:700; color:#059669; font-size:12px;">📦 InvenTree :8001</div>
+            <div style="font-size:11px; color:#1e293b; margin-top:2px;">BOM Склад / WMS</div>
+            <div id="harm-inv-status" style="font-size:11px; color:#059669; font-weight:600; margin-top:4px;">● В СТРОЮ (0 дефицита)</div>
           </div>
-          <div style="background:#110b24; border:1px solid #f59e0b; border-radius:8px; padding:10px;">
-            <div style="font-weight:700; color:#f59e0b; font-size:12px;">🏛️ COL-A :9067</div>
-            <div style="font-size:11px; color:#e2e8f0; margin-top:2px;">Реестр Вклада & Нотариат</div>
-            <div id="harm-cola-status" style="font-size:11px; color:#10b981; font-weight:600; margin-top:4px;">● В СТРОЮ (LTC = 1.0)</div>
+          <div style="background:#f5f3ff; border:1px solid #b45309; border-radius:8px; padding:10px;">
+            <div style="font-weight:700; color:#b45309; font-size:12px;">🏛️ COL-A :9067</div>
+            <div style="font-size:11px; color:#1e293b; margin-top:2px;">Реестр Вклада & Нотариат</div>
+            <div id="harm-cola-status" style="font-size:11px; color:#059669; font-weight:600; margin-top:4px;">● В СТРОЮ (LTC = 1.0)</div>
           </div>
-          <div style="background:#110b24; border:1px solid #f43f5e; border-radius:8px; padding:10px;">
-            <div style="font-weight:700; color:#f43f5e; font-size:12px;">👁️ OpenObserve :5080</div>
-            <div style="font-size:11px; color:#e2e8f0; margin-top:2px;">Зрение / Телеметрия O2</div>
-            <div id="harm-o2-status" style="font-size:11px; color:#10b981; font-weight:600; margin-top:4px;">● В СТРОЮ (Здоровье 100%)</div>
+          <div style="background:#f5f3ff; border:1px solid #e11d48; border-radius:8px; padding:10px;">
+            <div style="font-weight:700; color:#e11d48; font-size:12px;">👁️ OpenObserve :5080</div>
+            <div style="font-size:11px; color:#1e293b; margin-top:2px;">Зрение / Телеметрия O2</div>
+            <div id="harm-o2-status" style="font-size:11px; color:#059669; font-weight:600; margin-top:4px;">● В СТРОЮ (Здоровье 100%)</div>
           </div>
         </div>
 
         <!-- УПРАВЛЕНИЕ АКУСТИКОЙ И ГОЛОСОМ -->
-        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; background:#120c29; padding:12px; border-radius:8px; border:1px solid #3b1d6e;">
-          <button class="btn" style="background:#8b5cf6; color:#fff;" onclick="playFieldSonification()">
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; background:#f5f3ff; padding:12px; border-radius:8px; border:1px solid #3b1d6e;">
+          <button class="btn" style="background:#6d28d9; color:#fff;" onclick="playFieldSonification()">
             ▶ Послушать Сонификацию Поля (432 Гц)
           </button>
-          <button class="btn" style="background:#0284c7; color:#fff;" onclick="playFieldVoiceReport()">
+          <button class="btn" style="background:#0369a1; color:#fff;" onclick="playFieldVoiceReport()">
             🗣 Озвучить Отчёт Silero (Baya)
           </button>
           <button class="btn btn-outline" onclick="loadHarmonizer()">
             🔄 Опросить Гармонию
           </button>
           <audio id="harmonizer-audio" controls style="height:36px; display:none;"></audio>
-          <span id="harm-playback-status" style="font-size:12px; color:#cbd5e1;"></span>
+          <span id="harm-playback-status" style="font-size:12px; color:#334155;"></span>
         </div>
       </div>
 
       <!-- 2. ДВУХСТУПЕНЧАТАЯ СХЕМА: WANN (ИНСТИНКТ) + FORWARD-FORWARD (ОПЫТ) -->
-      <div class="card" style="border-color: #0284c7; background: linear-gradient(180deg, #0d1b31 0%, #07101f 100%); margin-top:16px;">
-        <div class="card-title" style="color: #38bdf8; font-size: 1.15rem;">
+      <div class="card" style="border-color: #0369a1; background: linear-gradient(180deg, #f8fafc 0%, #eef3f9 100%); margin-top:16px;">
+        <div class="card-title" style="color: #0369a1; font-size: 1.15rem;">
           <span>⚡ ПРАКТИЧЕСКАЯ ДВУХСТУПЕНЧАТАЯ СХЕМА НА БАЗАХ: WANN (ИНСТИНКТ) + FORWARD-FORWARD (ОПЫТ)</span>
-          <span style="font-size: 0.85rem; color: #38bdf8; background: rgba(56,189,248,0.15); border: 1px solid #38bdf8; padding: 2px 8px; border-radius: 9999px;">42 УЗЛА WANN • 3 СЛОЯ SCFF • &lt; 0.2 мс ТАКТ</span>
+          <span style="font-size: 0.85rem; color: #0369a1; background: rgba(56,189,248,0.15); border: 1px solid #0369a1; padding: 2px 8px; border-radius: 9999px;">42 УЗЛА WANN • 3 СЛОЯ SCFF • &lt; 0.2 мс ТАКТ</span>
         </div>
-        <p style="font-size: 0.85rem; color: #cbd5e1; margin-top: 4px;">
+        <p style="font-size: 0.85rem; color: #334155; margin-top: 4px;">
           Революционное разделение логики кооператива на две взаимодополняющие ступени:
           <br>
           <b>Шаг 1: Врождённый инстинкт WANN (42 узла)</b> — фундаментальная логика зашита в саму топологию связей и не требует обучения весов (<i>W = 1.0</i>). Инвариантно гарантирует закон артели: <i>«Задача закрыта &rarr; Начислить трудовой пай &rarr; Проверить остаток склада &rarr; Дать отмашку роботу CozoDB»</i>.
@@ -435,37 +435,37 @@
         </p>
 
         <!-- СИМУЛЯТОР ТРАНЗАКЦИЙ БАЗ -->
-        <div style="background:#081324; border:1px solid #1e3a8a; border-radius:8px; padding:14px; margin-top:12px;">
-          <div style="font-weight:700; color:#38bdf8; margin-bottom:8px;">Интерактивная Проводка Транзакции через Базы:</div>
+        <div style="background:#f1f5f9; border:1px solid #dbeafe; border-radius:8px; padding:14px; margin-top:12px;">
+          <div style="font-weight:700; color:#0369a1; margin-bottom:8px;">Интерактивная Проводка Транзакции через Базы:</div>
           <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
-            <label style="font-size:12px; color:#cbd5e1;">
+            <label style="font-size:12px; color:#334155;">
               Задача закрыта:
-              <select id="symb-task-closed" style="width:100%; padding:6px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:4px; margin-top:3px;">
+              <select id="symb-task-closed" style="width:100%; padding:6px; background:#ffffff; border:1px solid #cbd5e1; color:#0f172a; border-radius:4px; margin-top:3px;">
                 <option value="true" selected>Да (Выполнено)</option>
                 <option value="false">Нет (В процессе / Срыв)</option>
               </select>
             </label>
-            <label style="font-size:12px; color:#cbd5e1;">
+            <label style="font-size:12px; color:#334155;">
               Вклад участника (LTC):
-              <input type="number" id="symb-partner-contrib" value="1.5" step="0.1" min="0" style="width:100%; padding:6px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:4px; margin-top:3px;">
+              <input type="number" id="symb-partner-contrib" value="1.5" step="0.1" min="0" style="width:100%; padding:6px; background:#ffffff; border:1px solid #cbd5e1; color:#0f172a; border-radius:4px; margin-top:3px;">
             </label>
-            <label style="font-size:12px; color:#cbd5e1;">
+            <label style="font-size:12px; color:#334155;">
               Склад InvenTree в норме:
-              <select id="symb-stock-ok" style="width:100%; padding:6px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:4px; margin-top:3px;">
+              <select id="symb-stock-ok" style="width:100%; padding:6px; background:#ffffff; border:1px solid #cbd5e1; color:#0f172a; border-radius:4px; margin-top:3px;">
                 <option value="true" selected>Да (Детали в наличии)</option>
                 <option value="false">Нет (Дефицит узлов)</option>
               </select>
             </label>
-            <label style="font-size:12px; color:#cbd5e1;">
+            <label style="font-size:12px; color:#334155;">
               Паспорт Catena-X сверен:
-              <select id="symb-catena-ok" style="width:100%; padding:6px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:4px; margin-top:3px;">
+              <select id="symb-catena-ok" style="width:100%; padding:6px; background:#ffffff; border:1px solid #cbd5e1; color:#0f172a; border-radius:4px; margin-top:3px;">
                 <option value="true" selected>Да (AAS валиден)</option>
                 <option value="false">Нет (Подделка / Сбой)</option>
               </select>
             </label>
-            <label style="font-size:12px; color:#cbd5e1;">
+            <label style="font-size:12px; color:#334155;">
               CozoDB без блокировок:
-              <select id="symb-cozo-ok" style="width:100%; padding:6px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:4px; margin-top:3px;">
+              <select id="symb-cozo-ok" style="width:100%; padding:6px; background:#ffffff; border:1px solid #cbd5e1; color:#0f172a; border-radius:4px; margin-top:3px;">
                 <option value="true" selected>Да (Lock-free)</option>
                 <option value="false">Нет (Конфликт локов)</option>
               </select>
@@ -473,14 +473,14 @@
           </div>
 
           <div style="margin-top:12px; display:flex; gap:10px; align-items:center;">
-            <button class="btn" style="background:#0284c7; color:#fff; font-weight:700;" onclick="runSymbiosisSimulation()">
+            <button class="btn" style="background:#0369a1; color:#fff; font-weight:700;" onclick="runSymbiosisSimulation()">
               ⚡ Провести Транзакцию через Инстинкт и Опыт
             </button>
-            <span id="symb-sim-latency" style="font-size:12px; color:#10b981;"></span>
+            <span id="symb-sim-latency" style="font-size:12px; color:#059669;"></span>
           </div>
 
           <!-- РЕЗУЛЬТАТ СИМУЛЯЦИИ -->
-          <div id="symb-result-box" style="margin-top:12px; display:none; background:#030712; border:1px solid #1e293b; border-radius:6px; padding:12px; font-size:12px; line-height:1.6;"></div>
+          <div id="symb-result-box" style="margin-top:12px; display:none; background:#ffffff; border:1px solid #dbe3ee; border-radius:6px; padding:12px; font-size:12px; line-height:1.6;"></div>
         </div>
       </div>
     </div>
@@ -534,14 +534,14 @@
 
     <!-- TAB 7: DRAKON 4D -->
     <div id="tab-drakon" class="tab-content">
-      <div class="card" style="padding:0; overflow:hidden; border-color:#38bdf8;">
-        <div style="padding:12px 16px; background:#070d1e; border-bottom:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center;">
+      <div class="card" style="padding:0; overflow:hidden; border-color:#0369a1;">
+        <div style="padding:12px 16px; background:#f1f5f9; border-bottom:1px solid #dbe3ee; display:flex; justify-content:space-between; align-items:center;">
           <div>
-            <b style="color:#38bdf8; font-size:1.05rem;">🐉 4D ДРАКОН // ТРОИЧНЫЙ РЕДАКТОР СМЫСЛОВ И ПРОИЗВОДСТВА</b>
-            <span style="font-size:0.8rem; color:#94a3b8; margin-left:10px;">Язык космического челнока «Буран» • Троичные Сети {-1, 0, +1} • 4D Проекция (X, Y, Z, t)</span>
+            <b style="color:#0369a1; font-size:1.05rem;">🐉 4D ДРАКОН // ТРОИЧНЫЙ РЕДАКТОР СМЫСЛОВ И ПРОИЗВОДСТВА</b>
+            <span style="font-size:0.8rem; color:#475569; margin-left:10px;">Язык космического челнока «Буран» • Троичные Сети {-1, 0, +1} • 4D Проекция (X, Y, Z, t)</span>
           </div>
           <div style="display:flex; gap:8px;">
-            <a class="btn" style="background:#f59e0b; color:#000;" href="http://localhost:8003/drakon4d/editor.html" target="_blank">Открыть Редактор 4D &nearr;</a>
+            <a class="btn" style="background:#b45309; color:#000;" href="http://localhost:8003/drakon4d/editor.html" target="_blank">Открыть Редактор 4D &nearr;</a>
             <a class="btn" href="drakon_4d.html" target="_blank">3D Визуализатор &nearr;</a>
           </div>
         </div>
@@ -553,14 +553,14 @@
 
     <!-- TAB 8: SELF-HELP & AUTO-HEALING -->
     <div id="tab-selfhelp" class="tab-content">
-      <div class="card" style="padding:0; overflow:hidden; border-color:#f43f5e;">
-        <div style="padding:12px 16px; background:#070d1e; border-bottom:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center;">
+      <div class="card" style="padding:0; overflow:hidden; border-color:#e11d48;">
+        <div style="padding:12px 16px; background:#f1f5f9; border-bottom:1px solid #dbe3ee; display:flex; justify-content:space-between; align-items:center;">
           <div>
-            <b style="color:#f43f5e; font-size:1.05rem;">🚑 ШТАБ САМОПОМОЩИ И ИММУННОГО ИСЦЕЛЕНИЯ ОРГАНИЗМА</b>
-            <span style="font-size:0.8rem; color:#94a3b8; margin-left:10px;">Автоматический разбор ошибок • Диагностика 30 портов • Рецепты починки • GitHub Issues</span>
+            <b style="color:#e11d48; font-size:1.05rem;">🚑 ШТАБ САМОПОМОЩИ И ИММУННОГО ИСЦЕЛЕНИЯ ОРГАНИЗМА</b>
+            <span style="font-size:0.8rem; color:#475569; margin-left:10px;">Автоматический разбор ошибок • Диагностика 30 портов • Рецепты починки • GitHub Issues</span>
           </div>
           <div style="display:flex; gap:8px;">
-            <a class="btn" style="background:#f43f5e; color:#fff;" href="http://127.0.0.1:8003/self-help/" target="_blank">Открыть в отдельном окне &nearr;</a>
+            <a class="btn" style="background:#e11d48; color:#fff;" href="http://127.0.0.1:8003/self-help/" target="_blank">Открыть в отдельном окне &nearr;</a>
           </div>
         </div>
         <div style="height: 750px;">
@@ -577,7 +577,7 @@
       const query = qInput.value.trim();
       if (!query) return;
 
-      resBox.innerHTML = '<span style="color:#38bdf8;">🧠 Мышление... HDC связывание ролей, сенсомоторный консенсус колонок Monty и сверка пучка баз...</span>';
+      resBox.innerHTML = '<span style="color:#0369a1;">🧠 Мышление... HDC связывание ролей, сенсомоторный консенсус колонок Monty и сверка пучка баз...</span>';
       try {
         const res = await fetch('http://127.0.0.1:8003/api/organism/cortex/ask', {
           method: 'POST',
@@ -587,18 +587,18 @@
         const data = await res.json();
         resBox.innerHTML = `
           <div style="color:#f8fafc; margin-bottom:6px;">${data.answer}</div>
-          <div style="font-size:11px; color:#64748b; border-top:1px solid #1e293b; padding-top:4px; display:flex; gap:14px; flex-wrap:wrap;">
-            <span>⏱️ Время: <b style="color:#10b981;">${data.response_time_ms} мс</b></span>
-            <span>⚡ Умножений: <b style="color:#38bdf8;">0 (BitNet b1.58)</b></span>
-            <span>🕸️ Гармония пучка: <b style="color:#a855f7;">${(data.sheaf_laplacian.harmonic_consistency * 100).toFixed(1)}%</b></span>
-            <span>🎯 Консенсус: <b style="color:#f59e0b;">${data.cmp_consensus.consensus_object}</b></span>
+          <div style="font-size:11px; color:#475569; border-top:1px solid #dbe3ee; padding-top:4px; display:flex; gap:14px; flex-wrap:wrap;">
+            <span>⏱️ Время: <b style="color:#059669;">${data.response_time_ms} мс</b></span>
+            <span>⚡ Умножений: <b style="color:#0369a1;">0 (BitNet b1.58)</b></span>
+            <span>🕸️ Гармония пучка: <b style="color:#6d28d9;">${(data.sheaf_laplacian.harmonic_consistency * 100).toFixed(1)}%</b></span>
+            <span>🎯 Консенсус: <b style="color:#b45309;">${data.cmp_consensus.consensus_object}</b></span>
           </div>
         `;
         document.getElementById('hub-sheaf-text').innerText = data.sheaf_laplacian.status;
         document.getElementById('hub-cmp-text').innerText = `${data.cmp_consensus.swarm_size} колонок (${data.cmp_consensus.consensus_object})`;
         document.getElementById('hub-vfe-text').innerText = `VFE = ${data.active_inference.variational_free_energy}`;
       } catch (e) {
-        resBox.innerHTML = `<span style="color:#f43f5e;">Ошибка кортекса: ${e.message}</span>`;
+        resBox.innerHTML = `<span style="color:#e11d48;">Ошибка кортекса: ${e.message}</span>`;
       }
     }
 
@@ -624,8 +624,8 @@
         if (res.ok) {
           const dot = document.getElementById('dot-harmonizer');
           if (dot) {
-            dot.style.background = '#10b981';
-            dot.style.boxShadow = '0 0 8px #10b981';
+            dot.style.background = '#059669';
+            dot.style.boxShadow = '0 0 8px #059669';
           }
         }
       } catch (e) {
@@ -641,8 +641,8 @@
         if (res.ok) {
           const dot = document.getElementById('dot-vm');
           if (dot) {
-            dot.style.background = '#10b981';
-            dot.style.boxShadow = '0 0 8px #10b981';
+            dot.style.background = '#059669';
+            dot.style.boxShadow = '0 0 8px #059669';
           }
         }
       } catch (e) {
@@ -719,7 +719,7 @@
 
       const box = document.getElementById('symb-result-box');
       box.style.display = 'block';
-      box.innerHTML = '<span style="color:#38bdf8;">⚡ Анализ топологией WANN и послойный проход Forward-Forward...</span>';
+      box.innerHTML = '<span style="color:#0369a1;">⚡ Анализ топологией WANN и послойный проход Forward-Forward...</span>';
 
       try {
         const res = await fetch('http://127.0.0.1:8003/api/organism/symbiosis/transaction', {
@@ -743,34 +743,34 @@
 
         box.innerHTML = `
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
-            <div style="background:#091224; border:1px solid #1e3a8a; border-radius:6px; padding:10px;">
-              <b style="color:#38bdf8;">🧠 Ступень 1: Инстинкт WANN (42 узла, W=1.0)</b>
-              <div style="margin-top:6px; font-size:11px; color:#cbd5e1;">
-                <div>COL-A Пай: <b style="color:${inst.col_a_credit > 0.5 ? '#10b981':'#ef4444'}">${(inst.col_a_credit*100).toFixed(1)}%</b></div>
-                <div>Бронь деталей: <b style="color:#10b981">${(inst.reserve_parts*100).toFixed(1)}%</b></div>
-                <div>Старт сборки Cozo: <b style="color:${inst.trigger_assembly > 0.5 ? '#10b981':'#ef4444'}">${(inst.trigger_assembly*100).toFixed(1)}%</b></div>
-                <div>Иммунный статус: <b style="color:#10b981">${(inst.immune_health*100).toFixed(1)}%</b></div>
+            <div style="background:#f8fafc; border:1px solid #dbeafe; border-radius:6px; padding:10px;">
+              <b style="color:#0369a1;">🧠 Ступень 1: Инстинкт WANN (42 узла, W=1.0)</b>
+              <div style="margin-top:6px; font-size:11px; color:#334155;">
+                <div>COL-A Пай: <b style="color:${inst.col_a_credit > 0.5 ? '#059669':'#dc2626'}">${(inst.col_a_credit*100).toFixed(1)}%</b></div>
+                <div>Бронь деталей: <b style="color:#059669">${(inst.reserve_parts*100).toFixed(1)}%</b></div>
+                <div>Старт сборки Cozo: <b style="color:${inst.trigger_assembly > 0.5 ? '#059669':'#dc2626'}">${(inst.trigger_assembly*100).toFixed(1)}%</b></div>
+                <div>Иммунный статус: <b style="color:#059669">${(inst.immune_health*100).toFixed(1)}%</b></div>
               </div>
             </div>
-            <div style="background:#091224; border:1px solid #7c3aed; border-radius:6px; padding:10px;">
-              <b style="color:#c084fc;">⚡ Ступень 2: Живой Опыт Forward-Forward</b>
-              <div style="margin-top:6px; font-size:11px; color:#cbd5e1;">
-                <div>Добротность Goodness: <b style="color:#10b981">${exp.total_goodness.toFixed(3)}</b></div>
-                <div>Уверенность опыта: <b style="color:#38bdf8">${(exp.experience_confidence*100).toFixed(1)}%</b></div>
-                <div>Транзакция надёжна: <b style="color:${exp.is_trustworthy_transaction ? '#10b981':'#f59e0b'}">${exp.is_trustworthy_transaction ? 'ДА' : 'ПРОВЕРЯЕТСЯ'}</b></div>
-                <div>Гармония симбиоза: <b style="color:#10b981">${(data.symbiosis_harmony*100).toFixed(1)}%</b></div>
+            <div style="background:#f8fafc; border:1px solid #6d28d9; border-radius:6px; padding:10px;">
+              <b style="color:#7e22ce;">⚡ Ступень 2: Живой Опыт Forward-Forward</b>
+              <div style="margin-top:6px; font-size:11px; color:#334155;">
+                <div>Добротность Goodness: <b style="color:#059669">${exp.total_goodness.toFixed(3)}</b></div>
+                <div>Уверенность опыта: <b style="color:#0369a1">${(exp.experience_confidence*100).toFixed(1)}%</b></div>
+                <div>Транзакция надёжна: <b style="color:${exp.is_trustworthy_transaction ? '#059669':'#b45309'}">${exp.is_trustworthy_transaction ? 'ДА' : 'ПРОВЕРЯЕТСЯ'}</b></div>
+                <div>Гармония симбиоза: <b style="color:#059669">${(data.symbiosis_harmony*100).toFixed(1)}%</b></div>
               </div>
             </div>
           </div>
-          <div style="margin-top:10px; padding:8px; background:#0f172a; border-radius:4px; border-left:3px solid #10b981;">
+          <div style="margin-top:10px; padding:8px; background:#f8fafc; border-radius:4px; border-left:3px solid #059669;">
             <b>Итоговые Решения Симбиоза:</b>
-            <span style="margin-left:10px; color:${dec.col_a_credit_approved ? '#10b981':'#ef4444'}">Начисление в COL-A: ${dec.col_a_credit_approved ? '✔ ОДОБРЕНО':'✖ ОТКЛОНЕНО'}</span> |
-            <span style="margin-left:8px; color:${dec.assembly_start_approved ? '#10b981':'#ef4444'}">Сборка: ${dec.assembly_start_approved ? '✔ РАЗРЕШЕНА':'✖ ОЖИДАЕТ'}</span> |
-            <span style="margin-left:8px; color:#38bdf8">Склад: ${dec.parts_reservation}</span>
+            <span style="margin-left:10px; color:${dec.col_a_credit_approved ? '#059669':'#dc2626'}">Начисление в COL-A: ${dec.col_a_credit_approved ? '✔ ОДОБРЕНО':'✖ ОТКЛОНЕНО'}</span> |
+            <span style="margin-left:8px; color:${dec.assembly_start_approved ? '#059669':'#dc2626'}">Сборка: ${dec.assembly_start_approved ? '✔ РАЗРЕШЕНА':'✖ ОЖИДАЕТ'}</span> |
+            <span style="margin-left:8px; color:#0369a1">Склад: ${dec.parts_reservation}</span>
           </div>
         `;
       } catch (e) {
-        box.innerHTML = '<span style="color:#ef4444;">Ошибка симбиоза: ' + e + '</span>';
+        box.innerHTML = '<span style="color:#dc2626;">Ошибка симбиоза: ' + e + '</span>';
       }
     }
 
@@ -785,7 +785,7 @@
             <td>${r.category}</td>
             <td>${r.available}</td>
             <td>${r.needed}</td>
-            <td>${r.is_deficit ? '<span class="badge" style="background:#ef4444; color:#fff;">ДЕФИЦИТ</span>' : '<span class="badge badge-reman">ЗАКРЫТ</span>'}</td>
+            <td>${r.is_deficit ? '<span class="badge" style="background:#dc2626; color:#fff;">ДЕФИЦИТ</span>' : '<span class="badge badge-reman">ЗАКРЫТ</span>'}</td>
           </tr>`;
         });
         html += '</tbody></table>';
@@ -823,7 +823,7 @@
       try {
         const res = await fetch('http://127.0.0.1:3300/api/v1/ofact/plan?model=GVCS-LIFETRAC-V1', { method: 'POST' });
         const plan = await res.json();
-        let html = `<div style="background:#131a24; padding:12px; border-radius:6px; border:1px solid #283548;">
+        let html = `<div style="background:#f8fafc; padding:12px; border-radius:6px; border:1px solid #dbe3ee;">
           <p><b>ПЛАН:</b> ${plan.plan_id} | <b>ОЦЕНКА OFacT:</b> ${plan.total_score} | <b>ТРУДОЕМКОСТЬ REMAN:</b> ${plan.total_reman_hours} ч</p>
           <p><b>ДЕФИЦИТНЫЕ СЛОТЫ:</b> ${plan.deficit_slots.join(', ') || 'нет'}</p>
           <p style="margin-top:8px;"><a class="btn btn-outline" href="http://127.0.0.1:3300/api/v1/print/waybill/${plan.plan_id}" target="_blank">Открыть путевой лист сборки A4</a></p>
@@ -845,7 +845,7 @@
           html += `<tr>
             <td><b>${m.name}</b> (<code>${m.member_id}</code>)</td>
             <td>${m.node_id}</td>
-            <td style="color:${m.lets_balance >= 0 ? '#22c55e' : '#f59e0b'}; font-weight:600;">${m.lets_balance > 0 ? '+' : ''}${m.lets_balance}</td>
+            <td style="color:${m.lets_balance >= 0 ? '#16a34a' : '#b45309'}; font-weight:600;">${m.lets_balance > 0 ? '+' : ''}${m.lets_balance}</td>
             <td>${m.timebank_hours} ч</td>
             <td>${m.karma_points}</td>
             <td>${m.shares_count}</td>
@@ -869,11 +869,11 @@
         const plan = await res.json();
 
         let html = `
-          <div style="background:#0f1622; padding:16px; border-radius:6px; border:1px solid #283548; margin-bottom:16px;">
+          <div style="background:#f1f5f9; padding:16px; border-radius:6px; border:1px solid #dbe3ee; margin-bottom:16px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <div>
-                <span class="badge" style="background:#0284c7; color:#fff;">МОДЕЛЬ: ${plan.machine_model}</span>
-                <span style="margin-left:12px; font-size:0.9rem; color:#e2e8f0;">Готовность к сборке сегодня: <b style="color:#22c55e;">${plan.ready_percentage}%</b></span>
+                <span class="badge" style="background:#0369a1; color:#fff;">МОДЕЛЬ: ${plan.machine_model}</span>
+                <span style="margin-left:12px; font-size:0.9rem; color:#1e293b;">Готовность к сборке сегодня: <b style="color:#16a34a;">${plan.ready_percentage}%</b></span>
               </div>
               <a class="btn btn-outline" style="font-size:0.8rem;" href="/guide" target="_blank">Интерактивная техкарта сборки &rarr;</a>
             </div>
@@ -903,22 +903,22 @@
               <a class="btn" style="padding:2px 6px; font-size:0.75rem;" href="/api/v1/adapters/cad?engine=LIFAN_2V78_CRANK&pump=GOST_NSH_32&format=dxf" download>DXF для плазмы</a>
             </div>`;
           } else {
-            badge = '<span class="badge" style="background:#ef4444; color:#fff;">ДЕФИЦИТ</span>';
+            badge = '<span class="badge" style="background:#dc2626; color:#fff;">ДЕФИЦИТ</span>';
           }
 
           html += `<tr>
             <td><b>${it.slot_name}</b><br><small style="color:var(--muted);">${it.category}</small></td>
             <td><b>${it.ideal_part_name}</b><br><small style="color:var(--muted);">${it.ideal_spec}</small></td>
-            <td>${it.stock_part_name ? `<b>${it.stock_part_name}</b><br><small style="color:var(--muted);">${it.stock_location} | ${it.stock_condition} (${it.stock_wear_percent}%)</small>` : '<i style="color:#ef4444;">Отсутствует</i>'}</td>
+            <td>${it.stock_part_name ? `<b>${it.stock_part_name}</b><br><small style="color:var(--muted);">${it.stock_location} | ${it.stock_condition} (${it.stock_wear_percent}%)</small>` : '<i style="color:#dc2626;">Отсутствует</i>'}</td>
             <td>${badge}</td>
-            <td>${it.adapter_required ? `<span style="color:#38bdf8;">${it.adapter_required}</span>` : ''}${adapterBtns}<small style="color:var(--muted);">${it.compromise_notes}</small></td>
+            <td>${it.adapter_required ? `<span style="color:#0369a1;">${it.adapter_required}</span>` : ''}${adapterBtns}<small style="color:var(--muted);">${it.compromise_notes}</small></td>
           </tr>`;
         });
 
         html += `</tbody></table>
-          <div style="margin-top:16px; background:#131a24; padding:14px; border-radius:6px; border:1px solid #283548;">
-            <b style="color:#38bdf8;">Технологический маршрут сборки (Routing Operations):</b>
-            <ol style="margin-top:8px; padding-left:20px; font-size:0.85rem; color:#cbd5e1;">
+          <div style="margin-top:16px; background:#f8fafc; padding:14px; border-radius:6px; border:1px solid #dbe3ee;">
+            <b style="color:#0369a1;">Технологический маршрут сборки (Routing Operations):</b>
+            <ol style="margin-top:8px; padding-left:20px; font-size:0.85rem; color:#334155;">
               ${plan.assembly_routing.map(r => `<li style="padding:2px 0;">${r}</li>`).join('')}
             </ol>
           </div>`;
