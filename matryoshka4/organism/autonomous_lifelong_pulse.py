@@ -343,6 +343,7 @@ class AutonomousOrganismPulse:
                     "ticks": sem["ticks"],
                     "top": [t["lemma"] for t in sem["top"][:5]],
                     "hot": sem["hot"][:5],
+                    "intent": sem.get("intent", ""),
                 }
                 _url = ("http://127.0.0.1:%s/api/default/semantic_pulse/_json"
                         % _os.environ.get("M4_PORT_OBSERVE", "5080"))

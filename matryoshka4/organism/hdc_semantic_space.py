@@ -502,7 +502,7 @@ def hdc_bridge():
 
 _HOT_MAX = 100
 _hot: "OrderedDict[str, float]" = OrderedDict()   # слово -> время запроса
-_act_lock = threading.Lock()
+_act_lock = threading.RLock()
 _act = {"vec": None, "ticks": 0, "energy": 0.0, "top": [], "edges": None}
 
 
@@ -561,8 +561,7 @@ def semantic_tick(decay: float = 0.72) -> dict:
                 act[i] = weight
 
         if float(act.sum()) <= 1e-9:
-            with _act_lock:
-                _act["ticks"] += 1
+            _act["ticks"] += 1
             return {"ticks": _act["ticks"], "energy": 0.0, "top": [],
                     "hot": list(_hot)[-10:], "changed": False, "decay": decay}
 
@@ -585,8 +584,10 @@ def semantic_tick(decay: float = 0.72) -> dict:
         )
         _act.update({"vec": new_act, "ticks": _act["ticks"] + 1,
                      "energy": energy, "top": top, "changed_last": changed})
+        intent = intent_hex(top[0]["lemma"]) if top else ""
         return {"ticks": _act["ticks"], "energy": round(energy, 4), "top": top,
-                "hot": list(_hot)[-10:], "changed": changed, "decay": decay}
+                "hot": list(_hot)[-10:], "changed": changed, "decay": decay,
+                "intent": intent}
 
 
 @hdc_bp.route("/api/hdc/pulse", methods=["GET"])
@@ -615,3 +616,80 @@ def hdc_stimulus():
     _record_hot(word)
     return jsonify({"stimulus": word, "hot": list(_hot)[-10:],
                     "in_dictionary": word in _STATE["index"]})
+
+
+# ------------------------------------- проекция: общий язык сетей разного калибра
+# «Нано-сеть описывает образ8 числами, большая —4096»: обе привязаны к одной
+# карте. Проекция = блочный sign-mean пулинг10k -> k бит: узкая сеть несёт
+# крошечный нано-код, полная карта остаётся10 000 — и это ОДНА геометрия
+# (единая образная координатная мерность, shared latent space).
+
+
+def _image(word: str, st: dict | None = None) -> np.ndarray:
+    """Семантический образ слова: аура связей (окружение), иначе одиночный hv."""
+    st = st if st is not None else ensure_data()
+    a = _aura(_norm(word), st)
+    return a if a is not None else hv(word)
+
+
+def project_bits(word_or_vec, bits: int = 64) -> list:
+    """Проекция гипервектора в k-битный нано-код (±1). Переводчик размеров."""
+    vec = _image(word_or_vec) if isinstance(word_or_vec, str) else np.asarray(word_or_vec)
+    bits = int(min(max(bits, 8), 1024))
+    blocks = np.array_split(vec, bits)
+    code = []
+    for b in blocks:
+        m = float(b.mean())
+        code.append(1 if m >= 0 else -1)
+    return code
+
+
+def coarse_similarity(code_a: list, code_b: list) -> float:
+    """Похожесть в нано-пространстве: доля совпадающих бит (0..1)."""
+    n = min(len(code_a), len(code_b))
+    if n == 0:
+        return 0.0
+    same = sum(1 for i in range(n) if code_a[i] == code_b[i])
+    return round(same / n, 4)
+
+
+def intent_hex(word: str, bits: int = 64) -> str:
+    """Короткий вектор намерения (hex) — пакет для обмена между сетями."""
+    code = project_bits(word, bits)
+    bits_str = "".join("1" if c > 0 else "0" for c in code)
+    return hex(int(bits_str, 2))[2:].rjust(bits // 4, "0")
+
+
+@hdc_bp.route("/api/hdc/project", methods=["GET"])
+def hdc_project():
+    """Проекция слова в нано-код: words=a,b,c -> попарно coarse+full."""
+    st = ensure_data()
+    bits = int(request.args.get("bits", 64))
+    words = [w for w in (request.args.get("words") or "").split(",") if w]
+    if len(words) < 2:
+        w = _norm(words[0] if words else request.args.get("word") or "")
+        if not w:
+            return jsonify({"error": "нужен word или words=a,b"}), 400
+        code = project_bits(w, bits)
+        return jsonify({"word": w, "bits": len(code),
+                        "code_hex": intent_hex(w, len(code)),
+                        "hv_fingerprint": hashlib.sha1(
+                            _image(w, st).tobytes()).hexdigest()[:16]})
+    out = {"bits": bits, "comparisons": []}
+    codes = {}
+    for w in words:
+        wn = _norm(w)
+        codes[wn] = project_bits(wn, bits)
+    ws = list(codes)
+    for i in range(len(ws)):
+        for j in range(i + 1, len(ws)):
+            a, b = ws[i], ws[j]
+            va, vb = _image(a, st), _image(b, st)
+            na, nb = float(np.linalg.norm(va)), float(np.linalg.norm(vb))
+            cos = float(va @ vb) / (na * nb) if na and nb else 0.0
+            out["comparisons"].append({
+                "a": a, "b": b,
+                "coarse": coarse_similarity(codes[a], codes[b]),
+                "full": round(cos, 4),
+            })
+    return jsonify(out)

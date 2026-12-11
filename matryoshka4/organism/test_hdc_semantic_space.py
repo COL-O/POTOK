@@ -209,6 +209,37 @@ class TestHdcSemanticSpace(unittest.TestCase):
         r = self.client.post("/api/hdc/stimulus", json={})
         self.assertEqual(r.status_code, 400)
 
+    # -------- проекция: общий язык сетей разного калибра
+    def test_project_deterministic(self):
+        r1 = self.client.get("/api/hdc/project?word=%D1%80%D0%B5%D0%BA%D0%B0")
+        r2 = self.client.get("/api/hdc/project?word=%D1%80%D0%B5%D0%BA%D0%B0")
+        d1, d2 = r1.get_json(), r2.get_json()
+        self.assertEqual(d1["code_hex"], d2["code_hex"])
+        self.assertEqual(d1["bits"], 64)
+        self.assertEqual(len(d1["code_hex"]), 16)  # 64 бита = 16 hex
+
+    def test_project_comparison_coarse_vs_full(self):
+        r = self.client.get(
+            "/api/hdc/project?words=%D1%80%D0%B5%D0%BA%D0%B0,%D1%80%D1%83%D1%87%D0%B5%D0%B9,%D1%8F%D0%B1%D0%BB%D0%BE%D0%BA%D0%BE")
+        data = r.get_json()
+        pairs = {(c["a"], c["b"]): c for c in data["comparisons"]}
+        near = pairs[("река", "ручей")]
+        far = pairs[("река", "яблоко")]
+        for c in (near, far):
+            self.assertGreaterEqual(c["coarse"], 0.0)
+            self.assertLessEqual(c["coarse"], 1.0)
+        self.assertLessEqual(far["coarse"], 1.0)
+        # полная геометрия: река ближе к ручью, чем к яблоку
+        self.assertGreater(near["full"], far["full"])
+
+    def test_semantic_tick_has_intent(self):
+        self.client.post("/api/hdc/stimulus", json={"word": "вода"})
+        r = self.client.post("/api/hdc/pulse")
+        data = r.get_json()
+        self.assertIn("intent", data)
+        if data["top"]:
+            self.assertEqual(len(data["intent"]), 16)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
