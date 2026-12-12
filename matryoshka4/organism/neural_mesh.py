@@ -52,6 +52,7 @@ from organism.cheatsheet import cheatsheet_bp
 from organism.gmdh_formula import gmdh_bp
 from organism.local_ai_pipeline import pipeline_bp
 from organism.nano_chat import chat_bp
+from organism.daisy_chat import daisy_bp
 from organism.nano_model_store import store_bp
 from organism.sleep_consolidator import sleep_bp
 from organism.chamomile import chamomile_bp
@@ -80,6 +81,7 @@ app.register_blueprint(cheatsheet_bp)
 app.register_blueprint(gmdh_bp)
 app.register_blueprint(pipeline_bp)
 app.register_blueprint(chat_bp)
+app.register_blueprint(daisy_bp)
 app.register_blueprint(store_bp)
 app.register_blueprint(sleep_bp)
 app.register_blueprint(chamomile_bp)
