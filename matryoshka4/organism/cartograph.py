@@ -22,10 +22,18 @@ lat/lon, а у организма абстрактное поле ±1 000 000 ш
 настоящие геокоординаты (тогда OSRM — маршруты, Valhalla — грузовики).
 """
 
+import hashlib
+import json
 import threading
 
 import networkx as nx
+import numpy as np
 from flask import Blueprint, jsonify, request
+
+try:
+    from organism.hdc_semantic_space import pack_trits
+except ImportError:
+    from hdc_semantic_space import pack_trits
 
 try:
     from organism.space4d import _OBJECTS as _S4D_OBJECTS
@@ -194,6 +202,92 @@ def logistics(stops: list, g: nx.Graph | None = None) -> dict:
             "matrix": [[round(x, 1) for x in row] for row in matrix]}
 
 
+# ------------------------------------------------- карта-карточка (текст 5)
+def map_card(g: nx.Graph | None = None) -> dict:
+    """Сверхсжатая карта для передачи по радиоканалу (Collaborative SLAM).
+
+    Вместо «сырой» карты (полные объекты с плавающими точками, метками
+    времени) — компактный JSON (целые координаты, индексы рёбер) плюс
+    отпечаток карты в нано-коде: SHA-256 компакта -> 64 трита -> hex
+    (32 байта) через pack_trits. Два дрона с одним местом получают
+    одинаковый отпечаток — «визуальное совпадение» для стыковки.
+    """
+    g = g if g is not None else get_map()
+    nodes = sorted(g.nodes())
+    idx = {n: i for i, n in enumerate(nodes)}
+
+    full_objs = [dict(_S4D_OBJECTS[n]) for n in nodes if n in _S4D_OBJECTS]
+    raw = json.dumps(full_objs, ensure_ascii=False, sort_keys=True,
+                     default=str)
+
+    compact_payload = {
+        "n": [[n, int(g.nodes[n]["x"]), int(g.nodes[n]["y"]),
+               int(g.nodes[n]["z"])] for n in nodes],
+        "e": [[idx[u], idx[v], int(d["weight"])]
+              for u, v, d in sorted(g.edges(data=True),
+                                    key=lambda e: (idx[e[0]], idx[e[1]]))],
+    }
+    compact = json.dumps(compact_payload, ensure_ascii=False,
+                         separators=(",", ":"), sort_keys=True)
+
+    digest = hashlib.sha256(compact.encode("utf-8")).digest()
+    bits = []
+    for byte in digest[:8]:                 # 64 бита -> 64 трита
+        for k in range(8):
+            bits.append(1 if (byte >> k) & 1 else -1)
+    card = pack_trits(bits)                 # 64 трита -> 32 hex
+
+    return {
+        "card": card, "card_bytes": len(card),
+        "json_full_bytes": len(raw.encode("utf-8")),
+        "json_compact_bytes": len(compact.encode("utf-8")),
+        "nodes": len(nodes), "edges": g.number_of_edges(),
+        "compact": compact,
+    }
+
+
+# ------------------------------------------- стыковка карт (loop closure)
+def stitch(pairs: list, tol: float = 10.0) -> dict:
+    """Межроботное замыкание петли: локальные координаты -> глобальные.
+
+    pairs = [{"local": [x,y,z], "global": [x,y,z]}, ...] — опорные
+    совпадения (узнанное общее место). Решение: жёсткая трансформация
+    Kabsch (поворот R + смещение t) по методу наименьших квадратов.
+
+    Защита от ложных сшивок (текст 5, RANSAC-идея):
+    - меньше 3 опор — отказ (один предмет не доказывает совпадение);
+    - после наилучшего наложения остаток (rms) больше tol или
+      внутренних точек меньше 3 — отказ (две одинаковые комнаты
+      не склеиваются).
+    """
+    if len(pairs) < 3:
+        raise ValueError(
+            f"ложная сшивка: {len(pairs)} опор(а) — нужно ≥3 "
+            "(один предмет не доказывает совпадение мест)")
+    L = np.array([p["local"] for p in pairs], dtype=float)
+    G = np.array([p["global"] for p in pairs], dtype=float)
+
+    lc, gc = L.mean(axis=0), G.mean(axis=0)
+    H = (L - lc).T @ (G - gc)
+    U, _S, Vt = np.linalg.svd(H)
+    d = np.linalg.det(Vt.T @ U.T)
+    R = Vt.T @ np.diag([1.0, 1.0, d]) @ U.T      # корректный поворот
+    t = gc - R @ lc
+
+    residual = np.linalg.norm((L @ R.T + t) - G, axis=1)
+    rms = float(np.sqrt(np.mean(residual ** 2)))
+    inliers = int((residual <= tol).sum())
+    if rms > tol or inliers < 3:
+        raise ValueError(
+            f"ложная сшивка: остаток {rms:.2f} шагов > tol {tol} "
+            f"(внутренних {inliers}/{len(pairs)}) — совпадение мнимое")
+
+    return {"rotation": [[round(x, 6) for x in row] for row in R.tolist()],
+            "translation": [round(x, 3) for x in t.tolist()],
+            "rms": round(rms, 4), "inliers": inliers,
+            "pairs": len(pairs), "tol": tol}
+
+
 # ------------------------------------------------------------------ маршруты
 @cartograph_bp.route("/api/route/map", methods=["GET"])
 def route_map():
@@ -247,4 +341,48 @@ def route_logistics():
         return jsonify({"error": str(e)}), 404
     except nx.NetworkXNoPath as e:
         return jsonify({"error": f"нет пути: {e}"}), 404
+    return jsonify({"ok": True, **result})
+
+
+@cartograph_bp.route("/api/route/map-card", methods=["GET"])
+def route_map_card():
+    """Карта-карточка: компактный JSON + отпечаток в нано-коде (32 байта)."""
+    g = get_map()
+    card = map_card(g)
+    ratio = (card["json_full_bytes"] / card["json_compact_bytes"]
+             if card["json_compact_bytes"] else 0)
+    return jsonify({k: v for k, v in card.items() if k != "compact"} | {
+        "ok": True,
+        "compression_ratio": round(ratio, 2),
+        "note": "card = SHA-256 компакта в нано-коде (64 трита): "
+                "узнавание общего места без передачи самой карты",
+    })
+
+
+@cartograph_bp.route("/api/route/stitch", methods=["POST"])
+def route_stitch():
+    """Сшивка фрагмента карты второго дрона с глобальной системой.
+
+    Body: {"pairs": [{"local": [x,y,z], "global": [x,y,z]}, ...],
+           "tol": 10.0, "fragment": [[x,y,z], ...] (опционально)}
+    """
+    data = request.get_json(silent=True) or {}
+    pairs = data.get("pairs") or []
+    if not isinstance(pairs, list) or not all(
+            isinstance(p, dict) and "local" in p and "global" in p
+            for p in pairs):
+        return jsonify({"error": "нужен список pairs "
+                                 "[{local:[x,y,z], global:[x,y,z]}]"}), 400
+    try:
+        tol = float(data.get("tol", 10.0))
+        result = stitch(pairs, tol=tol)
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)}), 422
+    frag = data.get("fragment")
+    if isinstance(frag, list) and frag:
+        R = np.array(result["rotation"])
+        t = np.array(result["translation"])
+        pts = np.array(frag, dtype=float)
+        result["fragment_global"] = [
+            [round(x, 2) for x in p] for p in (pts @ R.T + t)]
     return jsonify({"ok": True, **result})
