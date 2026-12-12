@@ -195,6 +195,10 @@
         <button class="nav-item" data-tab="chat">💬 Чат <span class="port">без ЛЛМ</span></button>
         <button class="nav-item music" data-tab="harmonizer">🎵 Слушатель баз &amp; WANN+FF <span class="port">:8704</span></button>
         <button class="nav-item" data-tab="drakon">🐉 4D Дракон-схема</button>
+        <a class="nav-item" href="/ui/col" target="_blank" style="text-decoration:none;">🧬 Коллекция COL 4D &nearr;</a>
+        <a class="nav-item" href="/ui/world4d" target="_blank" style="text-decoration:none;">🌐 Мир 4D &nearr;</a>
+        <a class="nav-item" href="/ui/workshops" target="_blank" style="text-decoration:none;">🏭 Цеха и смены &nearr;</a>
+        <a class="nav-item" href="/ui/observe" target="_blank" style="text-decoration:none;">📈 Наблюдаемость v3 &nearr;</a>
       </nav>
       <nav class="nav-group">
         <div class="nav-label">Службы</div>
@@ -815,12 +819,12 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      document.querySelectorAll('.nav-item[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
       const va = document.getElementById('hub-voice-auto');
       if (va) va.checked = localStorage.getItem('hubVoiceAuto') === '1';
     });
     // клики возможны и до DOMContentLoaded (скрипт в конце body)
-    document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.querySelectorAll('.nav-item[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 
     function switchTab(id) {
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
