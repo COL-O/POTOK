@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪆</text></svg>">
   <title>МАТРЁШКА-4.0 // Единое Окно Узла</title>
   <style>
     /* ============================================================
@@ -274,23 +275,23 @@
           </div>
         </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px;">
-          <a href="http://127.0.0.1:8003/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
+          <a href="http://127.0.0.1:8003/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#0f172a;">
             <div style="font-weight:700; color:#0369a1;">🧠 Нервная Система (:8003)</div>
             <div style="color:#475569; font-size:11px;">Поле Вернадского, 200k KAN, 5 соратников</div>
           </a>
-          <a href="http://127.0.0.1:5080/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
+          <a href="http://127.0.0.1:5080/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#0f172a;">
             <div style="font-weight:700; color:#06b6d4;">👁️ OpenObserve (:5080)</div>
             <div style="color:#475569; font-size:11px;">OTLP трейсы, VRL, логи, метрики</div>
           </a>
-          <a href="http://127.0.0.1:8002/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
+          <a href="http://127.0.0.1:8002/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#0f172a;">
             <div style="font-weight:700; color:#b45309;">🤖 Робо-Завод (:8002)</div>
             <div style="color:#475569; font-size:11px;">3 базы CozoDB, Unboxed сборка</div>
           </a>
-          <a href="http://localhost:8001/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
+          <a href="http://localhost:8001/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#0f172a;">
             <div style="font-weight:700; color:#059669;">📦 InvenTree (:8001)</div>
             <div style="color:#475569; font-size:11px;">Склад деталей, партии, остатки</div>
           </a>
-          <a href="http://127.0.0.1:3300/gitbuilding/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
+          <a href="http://127.0.0.1:3300/gitbuilding/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#0f172a;">
             <div style="font-weight:700; color:#6d28d9;">📖 GitBuilding (:3300)</div>
             <div style="color:#475569; font-size:11px;">Техкарта LifeTrac V1 и BOM</div>
           </a>
@@ -366,6 +367,13 @@
         <div id="hub-cortex-response" style="background:#ffffff; border:1px solid #dbe3ee; border-radius:8px; padding:12px; font-size:13px; line-height:1.6; color:#1e293b; min-height:60px;">
           <span style="color:#475569; font-style:italic;">Нажмите «Спросить Организм» для диалога со смысловым кортексом...</span>
         </div>
+        <div style="display:flex; align-items:center; gap:10px; margin-top:8px; flex-wrap:wrap;">
+          <button class="btn" style="background:#0369a1; color:#fff;" onclick="hubSpeakLast()">🔊 Озвучить ответ</button>
+          <label style="font-size:12px; color:#475569; display:flex; align-items:center; gap:5px; cursor:pointer;">
+            <input type="checkbox" id="hub-voice-auto" onchange="hubVoiceAutoToggle()"> озвучивать автоматически
+          </label>
+          <span id="hub-voice-state" style="font-size:11px; color:#475569;"></span>
+        </div>
         <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:11px; color:#475569;">
           <span>Пучок Лапласиана: <b id="hub-sheaf-text" style="color:#059669;">100% Согласовано</b></span>
           <span>Кортикальный консенсус: <b id="hub-cmp-text" style="color:#0369a1;">1000 колонок (LifeTrac V1)</b></span>
@@ -393,13 +401,13 @@
           Сформулируйте свои пожелания к машине (текстом или параметрами). Система построит <b>Эталонный образ (Ideal BOM)</b>, сличит его с <b>фактическим наличием на складе и во дворах (Stock BOM)</b> и рассчитает необходимые переходные адаптеры.
         </p>
         <div style="display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap;">
-          <input type="text" id="cfg-text" placeholder="Например: Тяжёлый дизельный трактор 30 л.с. для вспашки целины с фронтальным куном" style="flex: 2; min-width: 280px; padding: 10px; background: #f8fafc; border: 1px solid #dbe3ee; color: #fff; border-radius: 4px;">
-          <select id="cfg-role" style="padding: 10px; background: #f8fafc; border: 1px solid #dbe3ee; color: #fff; border-radius: 4px;">
+          <input type="text" id="cfg-text" placeholder="Например: Тяжёлый дизельный трактор 30 л.с. для вспашки целины с фронтальным куном" style="flex: 2; min-width: 280px; padding: 10px; background: #f8fafc; border: 1px solid #dbe3ee; color: #0f172a; border-radius: 4px;">
+          <select id="cfg-role" style="padding: 10px; background: #f8fafc; border: 1px solid #dbe3ee; color: #0f172a; border-radius: 4px;">
             <option value="пахота">Назначение: Пахота / Земледелие</option>
             <option value="погрузка">Назначение: Погрузка / Манипуляции</option>
             <option value="строительство">Назначение: Строительство (CEB-пресс)</option>
           </select>
-          <input type="number" id="cfg-power" value="30" placeholder="Мощность (л.с.)" style="width: 120px; padding: 10px; background: #f8fafc; border: 1px solid #dbe3ee; color: #fff; border-radius: 4px;">
+          <input type="number" id="cfg-power" value="30" placeholder="Мощность (л.с.)" style="width: 120px; padding: 10px; background: #f8fafc; border: 1px solid #dbe3ee; color: #0f172a; border-radius: 4px;">
           <button class="btn" onclick="runDualBOM()">Собрать образ и сличить</button>
         </div>
 
@@ -741,14 +749,14 @@
 
       resBox.innerHTML = '<span style="color:#0369a1;">🧠 Мышление... HDC связывание ролей, сенсомоторный консенсус колонок Monty и сверка пучка баз...</span>';
       try {
-        const res = await fetch('http://127.0.0.1:8003/api/organism/cortex/ask', {
+        const res = await fetch('/m4/organism/api/organism/cortex/ask', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({query: query})
         });
         const data = await res.json();
         resBox.innerHTML = `
-          <div style="color:#f8fafc; margin-bottom:6px;">${data.answer}</div>
+          <div style="color:#0f172a; margin-bottom:6px;">${data.answer}</div>
           <div style="font-size:11px; color:#475569; border-top:1px solid #dbe3ee; padding-top:4px; display:flex; gap:14px; flex-wrap:wrap;">
             <span>⏱️ Время: <b style="color:#059669;">${data.response_time_ms} мс</b></span>
             <span>⚡ Умножений: <b style="color:#0369a1;">0 (BitNet b1.58)</b></span>
@@ -759,10 +767,47 @@
         document.getElementById('hub-sheaf-text').innerText = data.sheaf_laplacian.status;
         document.getElementById('hub-cmp-text').innerText = `${data.cmp_consensus.swarm_size} колонок (${data.cmp_consensus.consensus_object})`;
         document.getElementById('hub-vfe-text').innerText = `VFE = ${data.active_inference.variational_free_energy}`;
+        lastHubAnswer = data.answer || '';
+        // чат-контур: ответ кортекса → речь Silero :8700 (канон: слух и речь — два направления)
+        if (document.getElementById('hub-voice-auto') && document.getElementById('hub-voice-auto').checked) {
+          hubSpeak(lastHubAnswer);
+        }
       } catch (e) {
         resBox.innerHTML = `<span style="color:#e11d48;">Ошибка кортекса: ${e.message}</span>`;
       }
     }
+
+    // ── ЧАТ-КОНТУР: озвучка ответа через единый узел Silero (:8700) ──
+    let lastHubAnswer = '';
+    function hubVoiceAutoToggle() {
+      const on = document.getElementById('hub-voice-auto').checked;
+      localStorage.setItem('hubVoiceAuto', on ? '1' : '0');
+    }
+    function hubSpeak(text) {
+      const t = (text || '').trim();
+      if (!t) return;
+      const st = document.getElementById('hub-voice-state');
+      if (st) st.textContent = '🔊 синтез...';
+      fetch('/api/voice/synthesize', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          text: t.slice(0, 900),
+          speaker: localStorage.getItem('hubVoiceSpeaker') || 'baya',
+          emotion: localStorage.getItem('hubVoiceEmotion') || 'neutral'
+        })
+      })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+      .then(b => {
+        const url = URL.createObjectURL(b);
+        const au = new Audio(url);
+        au.onended = () => { URL.revokeObjectURL(url); if (st) st.textContent = ''; };
+        au.play();
+        if (st) st.textContent = '🔊 говорит';
+      })
+      .catch(e => { if (st) st.textContent = 'озвучка: ' + e.message; });
+    }
+    function hubSpeakLast() { hubSpeak(lastHubAnswer); }
 
     function hubQuickAsk(text) {
       document.getElementById('hub-cortex-query').value = text;
@@ -771,6 +816,8 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      const va = document.getElementById('hub-voice-auto');
+      if (va) va.checked = localStorage.getItem('hubVoiceAuto') === '1';
     });
     // клики возможны и до DOMContentLoaded (скрипт в конце body)
     document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
@@ -787,7 +834,7 @@
 
     async function checkHarmonizerDot() {
       try {
-        const res = await fetch('http://127.0.0.1:8704/health');
+        const res = await fetch('/m4/harmonizer/health');
         if (res.ok) {
           const dot = document.getElementById('dot-harmonizer');
           if (dot) {
@@ -804,7 +851,7 @@
 
     async function checkVmDot() {
       try {
-        const res = await fetch('http://127.0.0.1:8428/health');
+        const res = await fetch('/m4/vm/health');
         if (res.ok) {
           const dot = document.getElementById('dot-vm');
           if (dot) {
@@ -821,7 +868,7 @@
 
     async function loadHarmonizer() {
       try {
-        const res = await fetch('http://127.0.0.1:8003/api/organism/field/harmony');
+        const res = await fetch('/m4/organism/api/organism/field/harmony');
         const d = await res.json();
         const score = Math.round(d.field_harmony_score * 1000) / 10;
         const badge = document.getElementById('field-coherence-badge');
@@ -889,7 +936,7 @@
       box.innerHTML = '<span style="color:#0369a1;">⚡ Анализ топологией WANN и послойный проход Forward-Forward...</span>';
 
       try {
-        const res = await fetch('http://127.0.0.1:8003/api/organism/symbiosis/transaction', {
+        const res = await fetch('/m4/organism/api/organism/symbiosis/transaction', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({
@@ -943,7 +990,7 @@
 
     async function loadDeficit() {
       try {
-        const res = await fetch('http://127.0.0.1:3300/api/v1/ofact/deficit');
+        const res = await fetch('/m4/tb/api/v1/ofact/deficit');
         const data = await res.json();
         let html = '<table><thead><tr><th>Слот сборки</th><th>Категория</th><th>На складе</th><th>Требуется</th><th>Статус</th></tr></thead><tbody>';
         data.deficit_report.forEach(r => {
@@ -964,7 +1011,7 @@
 
     async function loadPassports() {
       try {
-        const res = await fetch('http://127.0.0.1:3300/api/v1/passports');
+        const res = await fetch('/m4/tb/api/v1/passports');
         const data = await res.json();
         document.getElementById('stat-passports').innerText = data.count;
         let html = '<table><thead><tr><th>Catena-ID</th><th>Наименование</th><th>Категория</th><th>Состояние</th><th>Плечо</th><th>Reman</th><th>Бирка</th></tr></thead><tbody>';
@@ -988,7 +1035,7 @@
 
     async function runOFacT() {
       try {
-        const res = await fetch('http://127.0.0.1:3300/api/v1/ofact/plan?model=GVCS-LIFETRAC-V1', { method: 'POST' });
+        const res = await fetch('/m4/tb/api/v1/ofact/plan?model=GVCS-LIFETRAC-V1', { method: 'POST' });
         const plan = await res.json();
         let html = `<div style="background:#f8fafc; padding:12px; border-radius:6px; border:1px solid #dbe3ee;">
           <p><b>ПЛАН:</b> ${plan.plan_id} | <b>ОЦЕНКА OFacT:</b> ${plan.total_score} | <b>ТРУДОЕМКОСТЬ REMAN:</b> ${plan.total_reman_hours} ч</p>
@@ -1003,7 +1050,7 @@
 
     async function loadCoop() {
       try {
-        const res = await fetch('http://127.0.0.1:3300/api/v1/coop/balances');
+        const res = await fetch('/m4/tb/api/v1/coop/balances');
         const data = await res.json();
         document.getElementById('stat-repair').innerText = data.repair_fund_h + ' ч';
         document.getElementById('lets-status').innerText = data.is_zero_sum ? 'СУММА = 0 (ОК)' : 'ОШИБКА';
@@ -1032,7 +1079,7 @@
       document.getElementById('cfg-result-box').innerHTML = 'Синтез эталонного образа и сканирование склада...';
 
       try {
-        const res = await fetch(`http://127.0.0.1:3300/api/v1/configurator/build?text=${text}&role=${role}&power=${power}`);
+        const res = await fetch(`/m4/tb/api/v1/configurator/build?text=${text}&role=${role}&power=${power}`);
         const plan = await res.json();
 
         let html = `
@@ -1153,7 +1200,7 @@
     }
 
     // ===== НАСТРОЙКИ: схема отдела (settings_department) =====
-    const SETTINGS_SCHEMA = [{"key": "general.viz_profile", "group": "general", "label": "Профиль визуализации", "type": "str", "access": "rw", "default": "auto", "options": ["auto", "simple", "normal"], "help": "auto — по числу ядер; simple — лёгкий режим; normal — полный.", "unit": ""}, {"key": "general.test_threshold_profile", "group": "general", "label": "Профиль порогов тестов", "type": "str", "access": "rw", "default": "formula", "options": ["formula", "low_end"], "help": "formula — канон 50+15×(4−nproc); low_end — ручной override.", "unit": ""}, {"key": "general.language", "group": "general", "label": "Язык интерфейса", "type": "str", "access": "ro", "value": "ru", "help": "Только русский — канон дома.", "unit": ""}, {"key": "general.theme", "group": "general", "label": "Тема", "type": "str", "access": "ro", "value": "light", "help": "Только светлая (канон OpenObserve).", "unit": ""}, {"key": "nanonet.pulse_interval_sec", "group": "nanonet", "label": "Такт пульса", "type": "float", "access": "rw", "default": 3.0, "min": 0.5, "max": 60.0, "unit": "с", "help": "Интервал сердцебиения организма. 3.0 с = 20 bpm. Применяется без перезапуска."}, {"key": "nanonet.hdc_dim", "group": "nanonet", "label": "Размер образа HDC", "type": "int", "access": "ro", "value": 10000, "unit": "элементов", "help": "Один образ для всех сетей проекта. Смена требует пересчёта словаря."}, {"key": "nanonet.hdc_seed", "group": "nanonet", "label": "Зерно HDC", "type": "int", "access": "ro", "value": 42, "unit": "", "help": "Кодовая книга образов должна совпадать у всех сетей."}, {"key": "canon.family_size", "group": "nanonet", "label": "Размер семейства (канон)", "type": "int", "access": "ro", "value": 400000, "unit": "нейронов", "help": "КАНОН: 12 семейств × 400 000 = 4 800 000. Индивидуально не меняется."}, {"key": "voice.speaker", "group": "voice", "label": "Голос озвучки", "type": "str", "access": "rw", "default": "baya", "options": ["baya", "aidar", "kseniya", "xenia", "eugene", "random"], "help": "Диктор Silero. Baya — диспетчер цеха, Aidar — наставник-бас.", "unit": ""}, {"key": "voice.emotion", "group": "voice", "label": "Эмоция", "type": "str", "access": "rw", "default": "neutral", "options": ["neutral", "cheerful", "serious", "calm"], "help": "Окраска речи Silero v5.6.", "unit": ""}, {"key": "voice.muted", "group": "voice", "label": "Озвучка выключена", "type": "bool", "access": "rw", "default": false, "help": "Тишина в интерфейсе, пока не включат обратно.", "unit": ""}, {"key": "voice.tts_url", "group": "voice", "label": "Сервер озвучки", "type": "str", "access": "ro", "value": "http://127.0.0.1:8700", "help": "Единый голосовой узел корпорации (Silero).", "unit": ""}, {"key": "voice.stt_url", "group": "voice", "label": "Сервер слуха", "type": "str", "access": "ro", "value": "http://127.0.0.1:8702", "help": "Vosk small-ru: распознавание русской речи.", "unit": ""}, {"key": "system.port.hub", "group": "system", "label": "Хаб", "type": "int", "access": "ro", "value": 8200, "unit": "порт", "help": "Светлый Хаб и живые экраны."}, {"key": "system.port.organism", "group": "system", "label": "Организм", "type": "int", "access": "ro", "value": 8003, "unit": "порт", "help": "Flask-ядро: пульс, HDC, пространство 4D."}, {"key": "system.port.core_bus", "group": "system", "label": "Go Core", "type": "int", "access": "ro", "value": 8085, "unit": "порт", "help": "Шина событий и решатель."}, {"key": "system.port.observe", "group": "system", "label": "OpenObserve", "type": "int", "access": "ro", "value": 5080, "unit": "порт", "help": "Наблюдаемость (Rust v0.14.5)."}, {"key": "system.port.iota", "group": "system", "label": "IOTA", "type": "int", "access": "ro", "value": 8081, "unit": "порт", "help": "Узел IOTA."}, {"key": "system.port.tb", "group": "system", "label": "tb-core", "type": "int", "access": "ro", "value": 3300, "unit": "порт", "help": "Технологическая база."}, {"key": "system.port.odk", "group": "system", "label": "ODK", "type": "int", "access": "ro", "value": 8383, "unit": "порт", "help": "Производственный контур ODK."}, {"key": "system.port.cola_rest", "group": "system", "label": "COL-A REST", "type": "int", "access": "ro", "value": 9067, "unit": "порт", "help": "Нотариус COL-A."}, {"key": "system.port.tts", "group": "system", "label": "Голос (TTS)", "type": "int", "access": "ro", "value": 8700, "unit": "порт", "help": "Синтез речи Silero."}, {"key": "system.port.stt", "group": "system", "label": "Слух (STT)", "type": "int", "access": "ro", "value": 8702, "unit": "порт", "help": "Распознавание речи Vosk."}, {"key": "observe.victoria_url", "group": "observe", "label": "VictoriaMetrics", "type": "str", "access": "ro", "value": "http://127.0.0.1:8428", "help": "Адрес хранилища метрик.", "unit": ""}, {"key": "observe.health_url", "group": "observe", "label": "health.sh", "type": "str", "access": "ro", "value": "runtime/health.sh", "help": "58 проверок дома; запуск — вручную из терминала.", "unit": ""}];
+    const SETTINGS_SCHEMA = [{"key": "general.viz_profile", "group": "general", "label": "Профиль визуализации", "type": "str", "access": "rw", "default": "auto", "options": ["auto", "simple", "normal"], "help": "auto — по числу ядер; simple — лёгкий режим; normal — полный.", "unit": ""}, {"key": "general.test_threshold_profile", "group": "general", "label": "Профиль порогов тестов", "type": "str", "access": "rw", "default": "formula", "options": ["formula", "low_end"], "help": "formula — канон 50+15×(4−nproc); low_end — ручной override.", "unit": ""}, {"key": "general.language", "group": "general", "label": "Язык интерфейса", "type": "str", "access": "ro", "value": "ru", "help": "Только русский — канон дома.", "unit": ""}, {"key": "general.theme", "group": "general", "label": "Тема", "type": "str", "access": "ro", "value": "light", "help": "Только светлая (канон OpenObserve).", "unit": ""}, {"key": "nanonet.pulse_interval_sec", "group": "nanonet", "label": "Такт пульса", "type": "float", "access": "rw", "default": 3.0, "min": 0.5, "max": 60.0, "unit": "с", "help": "Интервал сердцебиения организма. 3.0 с = 20 bpm. Применяется без перезапуска."}, {"key": "nanonet.hdc_dim", "group": "nanonet", "label": "Размер образа HDC", "type": "int", "access": "ro", "value": 10000, "unit": "элементов", "help": "Один образ для всех сетей проекта. Смена требует пересчёта словаря."}, {"key": "nanonet.hdc_seed", "group": "nanonet", "label": "Зерно HDC", "type": "int", "access": "ro", "value": 42, "unit": "", "help": "Кодовая книга образов должна совпадать у всех сетей."}, {"key": "canon.family_size", "group": "nanonet", "label": "Размер семейства (канон)", "type": "int", "access": "ro", "value": 400000, "unit": "нейронов", "help": "КАНОН: 12 семейств × 400 000 = 4 800 000. Индивидуально не меняется."}, {"key": "voice.speaker", "group": "voice", "label": "Голос озвучки", "type": "str", "access": "rw", "default": "baya", "options": ["baya", "aidar", "kseniya", "xenia", "eugene", "random"], "help": "Диктор Silero. Baya — диспетчер цеха, Aidar — наставник-бас.", "unit": ""}, {"key": "voice.emotion", "group": "voice", "label": "Эмоция", "type": "str", "access": "rw", "default": "neutral", "options": ["neutral", "cheerful", "serious", "calm"], "help": "Окраска речи Silero v5.6.", "unit": ""}, {"key": "voice.muted", "group": "voice", "label": "Озвучка выключена", "type": "bool", "access": "rw", "default": false, "help": "Тишина в интерфейсе, пока не включат обратно.", "unit": ""}, {"key": "voice.tts_url", "group": "voice", "label": "Сервер озвучки", "type": "str", "access": "ro", "value": "http://127.0.0.1:8700", "help": "Единый голосовой узел корпорации (Silero).", "unit": ""}, {"key": "voice.stt_url", "group": "voice", "label": "Сервер слуха", "type": "str", "access": "ro", "value": "http://127.0.0.1:8702", "help": "Vosk small-ru: распознавание русской речи.", "unit": ""}, {"key": "system.port.hub", "group": "system", "label": "Хаб", "type": "int", "access": "ro", "value": 8200, "unit": "порт", "help": "Светлый Хаб и живые экраны."}, {"key": "system.port.organism", "group": "system", "label": "Организм", "type": "int", "access": "ro", "value": 8003, "unit": "порт", "help": "Flask-ядро: пульс, HDC, пространство 4D."}, {"key": "system.port.core_bus", "group": "system", "label": "Go Core", "type": "int", "access": "ro", "value": 8085, "unit": "порт", "help": "Шина событий и решатель."}, {"key": "system.port.observe", "group": "system", "label": "OpenObserve", "type": "int", "access": "ro", "value": 5080, "unit": "порт", "help": "Наблюдаемость (Rust v0.14.5)."}, {"key": "system.port.iota", "group": "system", "label": "IOTA", "type": "int", "access": "ro", "value": 8081, "unit": "порт", "help": "Узел IOTA."}, {"key": "system.port.tb", "group": "system", "label": "tb-core", "type": "int", "access": "ro", "value": 3300, "unit": "порт", "help": "Технологическая база."}, {"key": "system.port.odk", "group": "system", "label": "ODK", "type": "int", "access": "ro", "value": 8383, "unit": "порт", "help": "Производственный контур ODK."}, {"key": "system.port.cola_rest", "group": "system", "label": "COL-A REST", "type": "int", "access": "ro", "value": 9067, "unit": "порт", "help": "Нотариус COL-A."}, {"key": "system.port.tts", "group": "system", "label": "Голос (TTS)", "type": "int", "access": "ro", "value": 8700, "unit": "порт", "help": "Синтез речи Silero."}, {"key": "system.port.stt", "group": "system", "label": "Слух (STT)", "type": "int", "access": "ro", "value": 8702, "unit": "порт", "help": "Распознавание речи Vosk."}, {"key": "observe.victoria_url", "group": "observe", "label": "VictoriaMetrics", "type": "str", "access": "ro", "value": "http://127.0.0.1:8428", "help": "Адрес хранилища метрик.", "unit": ""}, {"key": "observe.health_url", "group": "observe", "label": "health.sh", "type": "str", "access": "ro", "value": "runtime/health.sh", "help": "62 проверки дома; запуск — вручную из терминала.", "unit": ""}];
     const SETTINGS_GROUPS = [{"key": "general", "label": "Общие", "description": "Профиль визуализации, язык, тема."}, {"key": "nanonet", "label": "Нейросети Организма", "description": "Пульс, образный слой HDC, канон паритета семейств."}, {"key": "voice", "label": "Голос", "description": "Озвучка Silero и слух Vosk: диктор, эмоция, тишина."}, {"key": "system", "label": "Система", "description": "Порты служб — только просмотр: меняются через env.sh и перезапуск."}, {"key": "observe", "label": "Наблюдаемость", "description": "Метрики и проверки здоровья дома."}];
     const SETTINGS_VALUES = {};
     SETTINGS_SCHEMA.forEach(s => { SETTINGS_VALUES[s.key] = (s.access === 'rw') ? s.default : s.value; });
@@ -1167,7 +1214,7 @@
           `<button data-g="${g.key}" onclick="selectSettingsGroup('${g.key}')">${g.label}</button>`).join('');
       }
       try {
-        const res = await fetch('http://127.0.0.1:8003/api/organism/settings');
+        const res = await fetch('/m4/organism/api/organism/settings');
         if (res.ok) {
           const data = await res.json();
           const vals = data.values || data.settings || {};
@@ -1227,7 +1274,7 @@
       });
       if (!Object.keys(patch).length) { toast('Изменений нет'); return; }
       try {
-        const res = await fetch('http://127.0.0.1:8003/api/organism/settings', {
+        const res = await fetch('/m4/organism/api/organism/settings', {
           method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(patch)
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
