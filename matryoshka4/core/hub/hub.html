@@ -132,6 +132,18 @@
     .rules b { color: var(--text-heading); }
     .settings-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
     .api-note { font-size: 12px; color: var(--text-muted); margin-right: auto; }
+    /* ── Чат ── */
+    .chat-msgs { height: 430px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: var(--surface-panel); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 16px; }
+    .chat-msg { display: flex; flex-direction: column; max-width: 78%; }
+    .chat-msg.user { align-self: flex-end; align-items: flex-end; }
+    .chat-msg.bot { align-self: flex-start; align-items: flex-start; }
+    .chat-bubble { padding: 10px 14px; border-radius: 10px; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+    .chat-msg.user .chat-bubble { background: var(--primary-600); color: #fff; border-bottom-right-radius: 4px; }
+    .chat-msg.bot .chat-bubble { background: var(--surface-base); color: var(--text-body); border: 1px solid var(--border-default); border-bottom-left-radius: 4px; }
+    .chat-meta { font-size: 10.5px; color: var(--text-muted); margin-top: 4px; font-family: var(--font-mono); }
+    .chat-input-row { display: flex; gap: 10px; align-items: center; }
+    .chat-input-row input[type="text"], .chat-input-row > input { flex: 1; padding: 9px 12px; font-size: 13.5px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--surface-base); color: var(--text-heading); }
+    .chat-speak { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; cursor: pointer; }
     .toast { position: fixed; bottom: 20px; right: 20px; background: var(--grey-900); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 99; }
     .toast.show { opacity: 1; }
   </style>
@@ -179,6 +191,7 @@
       </nav>
       <nav class="nav-group">
         <div class="nav-label">Интеллект</div>
+        <button class="nav-item" data-tab="chat">💬 Чат <span class="port">без ЛЛМ</span></button>
         <button class="nav-item music" data-tab="harmonizer">🎵 Слушатель баз &amp; WANN+FF <span class="port">:8704</span></button>
         <button class="nav-item" data-tab="drakon">🐉 4D Дракон-схема</button>
       </nav>
@@ -667,6 +680,31 @@
       </div>
     </div>
 
+    <!-- TAB: ЧАТ БОЛЬШИХ НЕЙРОСЕТЕЙ -->
+    <div id="tab-chat" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          <span>💬 Чат организма — ответы без больших нейросетей</span>
+          <span class="badge badge-ro">правила · кортекс HDC · NanoLingua</span>
+        </div>
+        <div id="chat-msgs" class="chat-msgs">
+          <div class="chat-msg bot">
+            <div class="chat-bubble">Здравствуйте! Я отвечаю из наших словарей и обработок — без LLM. Спросите «помощь», «статус портов», «как работает голос» или спрашивайте о чём угодно: непонятное уйдёт в кортекс (HDC) и нано-словари.</div>
+            <div class="chat-meta">nano_chat · старт</div>
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <input id="chat-input" placeholder="Например: статус портов · как работает голос · что такое МГУА"
+                 onkeydown="if(event.key==='Enter'){sendChat();}">
+          <label class="chat-speak" title="Ответ прозвучит через /api/voice/synthesize → Silero :8700">
+            <input type="checkbox" id="chat-autospeak" checked> 🔊 озвучивать
+          </label>
+          <button class="btn" onclick="sendChat()">Отправить</button>
+        </div>
+        <div class="set-help">Источники ответа: правила/словаря → кортекс <code>/api/organism/cortex/ask</code> → нано-транслятор <code>nano_lingua</code> → честный фолбэк. Озвучка: <code>/api/voice/synthesize</code> → Толмач-Go → Silero TTS <b>:8700</b>.</div>
+      </div>
+    </div>
+
     <!-- TAB: НАСТРОЙКИ -->
     <div id="tab-settings" class="tab-content">
       <div class="settings-wrap">
@@ -1061,6 +1099,58 @@
     // Первичный запуск
     loadDeficit();
     loadCoop();
+
+    // ===== ЧАТ: ответы без больших НС + озвучка =====
+    function addChatMsg(who, text, meta) {
+      const box = document.getElementById('chat-msgs');
+      const el = document.createElement('div');
+      el.className = 'chat-msg ' + who;
+      const bubble = document.createElement('div');
+      bubble.className = 'chat-bubble';
+      bubble.textContent = text;
+      const m = document.createElement('div');
+      m.className = 'chat-meta';
+      m.textContent = meta || '';
+      el.appendChild(bubble); el.appendChild(m);
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+      return el;
+    }
+
+    function speakChatText(text) {
+      const audio = new Audio('http://127.0.0.1:8003/api/voice/synthesize?text=' + encodeURIComponent(text.slice(0, 400)));
+      audio.play().catch(e => console.warn('озвучка:', e.message));
+      return audio;
+    }
+
+    async function sendChat() {
+      const input = document.getElementById('chat-input');
+      const msg = (input.value || '').trim();
+      if (!msg) return;
+      input.value = '';
+      addChatMsg('user', msg, 'вы');
+      const pending = addChatMsg('bot', '…думаю', 'nano_chat');
+      const bubble = pending.querySelector('.chat-bubble');
+      const meta = pending.querySelector('.chat-meta');
+      try {
+        const res = await fetch('http://127.0.0.1:8003/api/nano/chat', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({message: msg})
+        });
+        const data = await res.json();
+        bubble.textContent = data.answer;
+        let metaText = data.source + ' · ' + data.ms + ' мс';
+        if (document.getElementById('chat-autospeak').checked && data.speak_url) {
+          speakChatText(data.answer);
+          metaText += ' · 🔊';
+        }
+        meta.textContent = metaText;
+      } catch (e) {
+        bubble.textContent = 'Организм :8003 не отвечает (' + e.message + '). Проверьте, запущен ли нервный узел.';
+        meta.textContent = 'ошибка связи';
+      }
+    }
 
     // ===== НАСТРОЙКИ: схема отдела (settings_department) =====
     const SETTINGS_SCHEMA = [{"key": "general.viz_profile", "group": "general", "label": "Профиль визуализации", "type": "str", "access": "rw", "default": "auto", "options": ["auto", "simple", "normal"], "help": "auto — по числу ядер; simple — лёгкий режим; normal — полный.", "unit": ""}, {"key": "general.test_threshold_profile", "group": "general", "label": "Профиль порогов тестов", "type": "str", "access": "rw", "default": "formula", "options": ["formula", "low_end"], "help": "formula — канон 50+15×(4−nproc); low_end — ручной override.", "unit": ""}, {"key": "general.language", "group": "general", "label": "Язык интерфейса", "type": "str", "access": "ro", "value": "ru", "help": "Только русский — канон дома.", "unit": ""}, {"key": "general.theme", "group": "general", "label": "Тема", "type": "str", "access": "ro", "value": "light", "help": "Только светлая (канон OpenObserve).", "unit": ""}, {"key": "nanonet.pulse_interval_sec", "group": "nanonet", "label": "Такт пульса", "type": "float", "access": "rw", "default": 3.0, "min": 0.5, "max": 60.0, "unit": "с", "help": "Интервал сердцебиения организма. 3.0 с = 20 bpm. Применяется без перезапуска."}, {"key": "nanonet.hdc_dim", "group": "nanonet", "label": "Размер образа HDC", "type": "int", "access": "ro", "value": 10000, "unit": "элементов", "help": "Один образ для всех сетей проекта. Смена требует пересчёта словаря."}, {"key": "nanonet.hdc_seed", "group": "nanonet", "label": "Зерно HDC", "type": "int", "access": "ro", "value": 42, "unit": "", "help": "Кодовая книга образов должна совпадать у всех сетей."}, {"key": "canon.family_size", "group": "nanonet", "label": "Размер семейства (канон)", "type": "int", "access": "ro", "value": 400000, "unit": "нейронов", "help": "КАНОН: 12 семейств × 400 000 = 4 800 000. Индивидуально не меняется."}, {"key": "voice.speaker", "group": "voice", "label": "Голос озвучки", "type": "str", "access": "rw", "default": "baya", "options": ["baya", "aidar", "kseniya", "xenia", "eugene", "random"], "help": "Диктор Silero. Baya — диспетчер цеха, Aidar — наставник-бас.", "unit": ""}, {"key": "voice.emotion", "group": "voice", "label": "Эмоция", "type": "str", "access": "rw", "default": "neutral", "options": ["neutral", "cheerful", "serious", "calm"], "help": "Окраска речи Silero v5.6.", "unit": ""}, {"key": "voice.muted", "group": "voice", "label": "Озвучка выключена", "type": "bool", "access": "rw", "default": false, "help": "Тишина в интерфейсе, пока не включат обратно.", "unit": ""}, {"key": "voice.tts_url", "group": "voice", "label": "Сервер озвучки", "type": "str", "access": "ro", "value": "http://127.0.0.1:8700", "help": "Единый голосовой узел корпорации (Silero).", "unit": ""}, {"key": "voice.stt_url", "group": "voice", "label": "Сервер слуха", "type": "str", "access": "ro", "value": "http://127.0.0.1:8702", "help": "Vosk small-ru: распознавание русской речи.", "unit": ""}, {"key": "system.port.hub", "group": "system", "label": "Хаб", "type": "int", "access": "ro", "value": 8200, "unit": "порт", "help": "Светлый Хаб и живые экраны."}, {"key": "system.port.organism", "group": "system", "label": "Организм", "type": "int", "access": "ro", "value": 8003, "unit": "порт", "help": "Flask-ядро: пульс, HDC, пространство 4D."}, {"key": "system.port.core_bus", "group": "system", "label": "Go Core", "type": "int", "access": "ro", "value": 8085, "unit": "порт", "help": "Шина событий и решатель."}, {"key": "system.port.observe", "group": "system", "label": "OpenObserve", "type": "int", "access": "ro", "value": 5080, "unit": "порт", "help": "Наблюдаемость (Rust v0.14.5)."}, {"key": "system.port.iota", "group": "system", "label": "IOTA", "type": "int", "access": "ro", "value": 8081, "unit": "порт", "help": "Узел IOTA."}, {"key": "system.port.tb", "group": "system", "label": "tb-core", "type": "int", "access": "ro", "value": 3300, "unit": "порт", "help": "Технологическая база."}, {"key": "system.port.odk", "group": "system", "label": "ODK", "type": "int", "access": "ro", "value": 8383, "unit": "порт", "help": "Производственный контур ODK."}, {"key": "system.port.cola_rest", "group": "system", "label": "COL-A REST", "type": "int", "access": "ro", "value": 9067, "unit": "порт", "help": "Нотариус COL-A."}, {"key": "system.port.tts", "group": "system", "label": "Голос (TTS)", "type": "int", "access": "ro", "value": 8700, "unit": "порт", "help": "Синтез речи Silero."}, {"key": "system.port.stt", "group": "system", "label": "Слух (STT)", "type": "int", "access": "ro", "value": 8702, "unit": "порт", "help": "Распознавание речи Vosk."}, {"key": "observe.victoria_url", "group": "observe", "label": "VictoriaMetrics", "type": "str", "access": "ro", "value": "http://127.0.0.1:8428", "help": "Адрес хранилища метрик.", "unit": ""}, {"key": "observe.health_url", "group": "observe", "label": "health.sh", "type": "str", "access": "ro", "value": "runtime/health.sh", "help": "58 проверок дома; запуск — вручную из терминала.", "unit": ""}];
