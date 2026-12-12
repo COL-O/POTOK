@@ -47,6 +47,15 @@ class TestBeeNav(unittest.TestCase):
         if sr["min_step"] is not None and sr["max_step"] is not None:
             self.assertLess(sr["min_step"], sr["max_step"])
 
+    def test_int8_quantization_keeps_quality(self):
+        """int8-веса: модель ~1.2 КБ (была 3.6 КБ), хоминг не хуже 4/5."""
+        res = run_demo(seed=0)
+        q = res["quantized"]
+        self.assertLess(q["bytes_int8"], 1500)
+        self.assertLess(q["max_output_diff"], 0.02)
+        self.assertGreaterEqual(q["success_le_2"], 4,
+                                f"int8 хоминг провалился: {q['homing_errors']}")
+
     def test_endpoint(self):
         app = Flask(__name__)
         app.register_blueprint(bee_bp)

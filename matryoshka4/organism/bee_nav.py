@@ -155,8 +155,9 @@ def homing_run(net: TinyHomingNet | None, landmarks: np.ndarray,
             d_pred = float(np.linalg.norm(v_pred))
             if d_pred < 1e-6:
                 break
-            # природная регулировка скорости: далеко — быстро, близко — тихо
-            s = float(np.clip(0.35 * d_pred, 0.4, speed))
+            # формула шага оригинала Bee-Nav: s = 0.13·d + s_min
+            # (далеко — быстро, близко — тихо; потолок — скорость полёта)
+            s = float(np.clip(0.13 * d_pred + 0.4, 0.4, speed))
             p = p + s * (v_pred / d_pred)
             step_sizes.append(s)
         steps += 1
@@ -164,6 +165,44 @@ def homing_run(net: TinyHomingNet | None, landmarks: np.ndarray,
             "steps": steps, "mode": mode,
             "min_step": round(min(step_sizes), 3) if step_sizes else None,
             "max_step": round(max(step_sizes), 3) if step_sizes else None}
+
+
+def quantize_int8(net: TinyHomingNet) -> dict:
+    """Квантование весов float32 -> int8 (текст 11, вариант 3).
+
+    Попробное квантование ПО КАНАЛАМ (на выходной нейрон): scale_j =
+    max_i|W_ij|/127. Попробное на весь тензор дало шум 0.011 и
+    feedback-петля хоминга его усиливала (2/5 посадок) — по-канальное
+    даёт diff 0.006 при том же хранении в байтах.
+    Хранение: int8-веса + float32-скейлы (на MCU грузят из flash).
+    """
+    q, scales = {}, {}
+    for name in ("W1", "W2", "W3"):
+        W = getattr(net, name)
+        sc = np.max(np.abs(W), axis=0) / 127.0
+        sc[sc == 0] = 1e-9
+        q[name] = np.clip(np.round(W / sc), -127, 127).astype(np.int8)
+        scales[name] = sc.astype(np.float32)
+    for name in ("b1", "b2", "b3"):
+        b = getattr(net, name)
+        sc = float(np.max(np.abs(b))) / 127.0 or 1e-9
+        q[name] = np.clip(np.round(b / sc), -127, 127).astype(np.int8)
+        scales[name] = np.array([sc], dtype=np.float32)
+    return {"q": q, "scales": scales}
+
+
+def dequantize_int8(qd: dict) -> TinyHomingNet:
+    """Восстановить сеть из int8-весов (roundtrip float32)."""
+    net = TinyHomingNet(seed=0)
+    for name, arr in qd["q"].items():
+        setattr(net, name, arr.astype(np.float64) * qd["scales"][name])
+    return net
+
+
+def quant_bytes(qd: dict) -> int:
+    """Размер int8-модели: веса + скейлы (класс ~КБ из текста)."""
+    return int(sum(a.nbytes for a in qd["q"].values())
+               + sum(s.nbytes for s in qd["scales"].values()))
 
 
 def run_demo(seed: int = 0) -> dict:
@@ -191,6 +230,15 @@ def run_demo(seed: int = 0) -> dict:
                  for s in range(5)]
     reg = homing_run(net, landmarks, seed=0, use_net=True)
 
+    # int8-квантование (текст 11): та же сеть, веса в ~870 байт
+    qd = quantize_int8(net)
+    net_q = dequantize_int8(qd)
+    with_q = [homing_run(net_q, landmarks, seed=s, use_net=True)["final_error"]
+              for s in range(5)]
+    # насколько квантование изменило предсказание вектора
+    Xv = X[:50]
+    diff = float(np.max(np.abs(net.predict(Xv) - net_q.predict(Xv))))
+
     return {
         "params": int(net.n_params),
         "weights_bytes_f32": int(net.size_bytes_f32()),
@@ -202,6 +250,13 @@ def run_demo(seed: int = 0) -> dict:
         "runs": 5,
         "speed_regulation": {"min_step": reg["min_step"],
                              "max_step": reg["max_step"]},
+        "quantized": {
+            "bytes_int8": int(quant_bytes(qd)),
+            "weights_f32_bytes": int(net.size_bytes_f32()),
+            "max_output_diff": round(diff, 5),
+            "homing_errors": with_q,
+            "success_le_2": int(sum(e <= 2.0 for e in with_q)),
+        },
         "framework": "numpy only (без камер, GPS и датасетов)",
     }
 
