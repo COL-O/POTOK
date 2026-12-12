@@ -82,9 +82,12 @@ class TestMergers(unittest.TestCase):
 class TestConsolidation(unittest.TestCase):
     def setUp(self):
         from matryoshka4.organism.nano_model_store import NanoModelStore
+        from matryoshka4.organism.chamomile import ChamomileStore
 
         self.st = NanoModelStore(db_path=tempfile.mktemp(suffix=".db"), ring_cap=100)
-        self.sc = SleepConsolidator(self.st)
+        # цикл «сна» трогает и Ромашки — изолируем от реальной базы
+        self.ch = ChamomileStore(db_path=tempfile.mktemp(suffix=".db"))
+        self.sc = SleepConsolidator(self.st, chamomile_store=self.ch)
 
     def test_twins_merge_into_one(self):
         base = _pas(5)

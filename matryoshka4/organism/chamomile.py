@@ -101,26 +101,30 @@ class PetalFrame:
 
 
 # ── контейнер Ромашки ──────────────────────────────────────────────────
-def _pack_slots(slots: List[bytes]) -> bytes:
+def _pack_slots(slots: List["Slot"]) -> bytes:
+    """Контейнер v2: <H len><B arch_code><blob> — архитектура едет с весами
+    (без неё ночи неизвестно, что кросс-опылять и чем менять «садовнику»)."""
     out = bytearray()
-    for blob in slots:
-        if len(blob) > 0xFFFF:
+    for s in slots:
+        if len(s.blob) > 0xFFFF:
             raise ValueError("слот больше 64 КБ — не Ромашка, а дуб")
-        out += struct.pack("<H", len(blob))
-        out += blob
+        code = ROLE_CODES.get(s.arch, ROLE_CODES["generic"])
+        out += struct.pack("<HB", len(s.blob), code)
+        out += s.blob
     return bytes(out)
 
 
-def _unpack_slots(raw: bytes, count: int) -> List[bytes]:
+def _unpack_slots(raw: bytes, count: int) -> List["Slot"]:
     slots, pos = [], 0
     for _ in range(count):
-        if pos + 2 > len(raw):
+        if pos + 3 > len(raw):
             raise ValueError("контейнер оборван")
-        (ln,) = struct.unpack_from("<H", raw, pos)
-        pos += 2
+        ln, code = struct.unpack_from("<HB", raw, pos)
+        pos += 3
         if pos + ln > len(raw):
             raise ValueError("контейнер оборван (длина слота)")
-        slots.append(raw[pos:pos + ln])
+        arch = ROLE_NAMES.get(code, "generic")
+        slots.append(Slot(arch=arch, blob=raw[pos:pos + ln]))
         pos += ln
     if pos != len(raw):
         raise ValueError("лишние байты в контейнере")
@@ -158,8 +162,8 @@ class Chamomile:
         return mask
 
     def pack(self, stride: int = STRIDE_PAGE) -> Dict[str, Any]:
-        core_blob = _pack_slots([s.blob for s in self.core])
-        petals_blob = _pack_slots([s.blob for s in self.petals])
+        core_blob = _pack_slots(self.core)
+        petals_blob = _pack_slots(self.petals)
         total = FRAME_SIZE + len(core_blob) + len(petals_blob) + 24
         # +24: служебная шапка кластера (id, маска, resonance — грубо)
         return {
@@ -181,13 +185,7 @@ class Chamomile:
     ) -> "Chamomile":
         cores = _unpack_slots(core_blob, CORE_SLOTS)
         petals = _unpack_slots(petals_blob, PETAL_SLOTS)
-        ac = arches_core or ["generic"] * CORE_SLOTS
-        ap = arches_petals or ["generic"] * PETAL_SLOTS
-        return cls(
-            cluster_id=cluster_id,
-            core=[Slot(arch=a, blob=b) for a, b in zip(ac, cores)],
-            petals=[Slot(arch=a, blob=b) for a, b in zip(ap, petals)],
-        )
+        return cls(cluster_id=cluster_id, core=cores, petals=petals)
 
 
 # ── агрегатор: консенсус «разных языков» ───────────────────────────────
@@ -241,8 +239,20 @@ class ChamomileStore:
             )
         except Exception:
             pass
+        # группы: «мета-Ромашки» (свёртка10→1) и статистика лепестков
+        try:
+            self.client.run(
+                ":create chamomile_groups {group_id: String => kind: String, "
+                "level: Int, member_ids: String, core_hdc: Bytes, "
+                "petal_stats: String, resonance: Float, created_at: Float}"
+            )
+        except Exception:
+            pass
 
     def put(self, ch: Chamomile, core_hdc: bytes = b"") -> None:
+        if not core_hdc:
+            core_hdc = next(
+                (s.blob for s in ch.core if s.arch == "hdc"), b"")
         packed = ch.pack()
         with self._lock:
             self.client.run(
@@ -281,6 +291,64 @@ class ChamomileStore:
             "?[cluster_id] := *chamomile_clusters{cluster_id}"
         )
         return len(res["rows"])
+
+    # ── группы: мета-Ромашки и статистика «садовника» ──────────────────
+    def put_group(self, group_id: str, kind: str, level: int = 0,
+                  member_ids: Optional[List[str]] = None,
+                  core_hdc: bytes = b"", petal_stats: str = "[]",
+                  resonance: float = 0.0) -> None:
+        with self._lock:
+            self.client.run(
+                "?[group_id, kind, level, member_ids, core_hdc, petal_stats, "
+                "resonance, created_at] <- $data :put chamomile_groups "
+                "{group_id, kind, level, member_ids, core_hdc, petal_stats, "
+                "resonance, created_at}",
+                {"data": [[group_id, kind, level,
+                           json.dumps(member_ids or []), core_hdc,
+                           petal_stats, float(resonance), time.time()]]},
+            )
+
+    def get_group(self, group_id: str) -> Optional[Dict[str, Any]]:
+        res = self.client.run(
+            "?[kind, level, member_ids, core_hdc, petal_stats, resonance, "
+            "created_at] := *chamomile_groups{group_id: $gid, group_id, kind, "
+            "level, member_ids, core_hdc, petal_stats, resonance, created_at}, "
+            "group_id == $gid",
+            {"gid": group_id},
+        )
+        if not res["rows"]:
+            return None
+        kind, level, members, hdc, pstats, reso, created = res["rows"][0]
+        return {
+            "group_id": group_id, "kind": kind, "level": level,
+            "member_ids": json.loads(members), "core_hdc": hdc,
+            "petal_stats": json.loads(pstats), "resonance": reso,
+            "created_at": created,
+        }
+
+    def list_groups(self, kind: Optional[str] = None) -> List[Dict[str, Any]]:
+        res = self.client.run(
+            "?[group_id, kind] := *chamomile_groups{group_id, kind}"
+        )
+        out = []
+        for gid, k in res["rows"]:
+            if kind is None or k == kind:
+                g = self.get_group(gid)
+                if g:
+                    out.append(g)
+        return out
+
+    def put_daisy_stats(self, cluster_id: str,
+                        petal_stats: List[Dict[str, Any]]) -> None:
+        """Статистика лепестков (usage/confidence) для «садовника»."""
+        self.put_group(cluster_id, kind="daisy_stats", level=1,
+                       petal_stats=json.dumps(petal_stats))
+
+    def get_daisy_stats(self, cluster_id: str) -> Optional[List[Dict[str, Any]]]:
+        g = self.get_group(cluster_id)
+        if g is None or g["kind"] != "daisy_stats":
+            return None
+        return g["petal_stats"]
 
 
 # ── живая сборка из реальных модулей проекта ───────────────────────────
