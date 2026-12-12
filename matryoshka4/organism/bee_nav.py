@@ -107,13 +107,14 @@ class TinyHomingNet:
 
 
 def make_training_set(landmarks: np.ndarray, n: int = 600,
-                      seed: int = 0, odo_noise: float = 0.8):
+                      seed: int = 0, odo_noise: float = 0.8,
+                      r_max: float = 70.0):
     """Шаги 1–2: облет по петлям + разметка шумной одометрией."""
     rng = np.random.default_rng(seed + 7)
     X, Y = [], []
     for _ in range(n):
         ang = rng.uniform(0, 2 * np.pi)
-        r = rng.uniform(10.0, 70.0)            # петли облета
+        r = rng.uniform(10.0, r_max)            # петли облета
         p = r * np.array([np.cos(ang), np.sin(ang)])
         v_true = -p                             # home = 0
         v_odo = v_true + rng.normal(0, odo_noise, 2)   # «одометрия врёт»
