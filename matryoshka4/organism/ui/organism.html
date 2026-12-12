@@ -6,16 +6,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
     :root {
-      --bg: #070a13;
-      --card-bg: #0f172a;
-      --card-border: #1e293b;
-      --cyan: #38bdf8;
-      --emerald: #10b981;
-      --amber: #f59e0b;
-      --rose: #f43f5e;
-      --purple: #a855f7;
-      --text: #f8fafc;
-      --text-dim: #94a3b8;
+      --bg: #f5f7f8;
+      --card-bg: #ffffff;
+      --card-border: #d4d4d4;
+      --cyan: #0369a1;
+      --emerald: #059669;
+      --amber: #b45309;
+      --rose: #e11d48;
+      --purple: #7c3aed;
+      --text: #262626;
+      --text-dim: #5f5f5f;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
@@ -32,32 +32,32 @@
     .card h2 { font-size: 16px; margin-bottom: 12px; color: var(--cyan); display: flex; justify-content: space-between; align-items: center; }
 
     /* Холст организма */
-    #organism-canvas { width: 100%; height: 380px; background: #030712; border-radius: 8px; border: 1px solid #1e293b; display: block; }
+    #organism-canvas { width: 100%; height: 380px; background: #ffffff; border-radius: 8px; border: 1px solid #d4d4d4; display: block; }
 
     /* Человечки */
     .helpers-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-    .helper-card { background: #131d35; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; transition: 0.2s; }
+    .helper-card { background: #fafafa; border: 1px solid #d4d4d4; border-radius: 8px; padding: 12px; transition: 0.2s; }
     .helper-card:hover { border-color: var(--cyan); box-shadow: 0 0 12px rgba(56,189,248,0.15); }
     .helper-header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
     .helper-avatar { font-size: 22px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; background: rgba(56,189,248,0.1); border-radius: 50%; }
-    .helper-thought { font-size: 12px; color: #cbd5e1; background: rgba(15,23,42,0.8); border-left: 3px solid var(--amber); padding: 6px 8px; border-radius: 0 4px 4px 0; margin-top: 8px; font-style: italic; }
+    .helper-thought { font-size: 12px; color: #a3a3a3; background: rgba(15,23,42,0.8); border-left: 3px solid var(--amber); padding: 6px 8px; border-radius: 0 4px 4px 0; margin-top: 8px; font-style: italic; }
 
     /* Ромашки и Облачка */
-    .daisy-box { background: #0b1329; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
-    .daisy-title { font-weight: 700; font-size: 14px; color: #f8fafc; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .daisy-box { background: #fafafa; border: 1px solid #d4d4d4; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+    .daisy-title { font-weight: 700; font-size: 14px; color: #262626; margin-bottom: 4px; display: flex; justify-content: space-between; }
     .daisy-petals { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .petal-chip { font-size: 11px; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.3); color: var(--cyan); padding: 3px 8px; border-radius: 4px; }
 
     /* Поток сознания */
-    .stream-box { background: #040814; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; font-family: ui-monospace, monospace; font-size: 12px; height: 260px; overflow-y: auto; color: #a5f3fc; }
+    .stream-box { background: #ffffff; border: 1px solid #d4d4d4; border-radius: 8px; padding: 12px; font-family: ui-monospace, monospace; font-size: 12px; height: 260px; overflow-y: auto; color: #0e7490; }
     .thought-line { margin-bottom: 6px; }
-    .thought-time { color: #64748b; }
-    .thought-author { color: #fbbf24; font-weight: 600; }
+    .thought-time { color: #5f5f5f; }
+    .thought-author { color: #b45309; font-weight: 600; }
 
     /* Кнопки */
     .btn { background: #2563eb; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 13px; }
     .btn:hover { background: #1d4ed8; }
-    .btn-emerald { background: var(--emerald); color: #022c22; }
+    .btn-emerald { background: var(--emerald); color: #ffffff; }
     .btn-emerald:hover { background: #059669; }
   </style>
 </head>
@@ -71,36 +71,36 @@
     <div style="display: flex; gap: 10px;">
       <button class="btn" style="background:#0284c7;" onclick="triggerMyceliumWave()">🌊 Пульс мицелия (200k GoKAN)</button>
       <button class="btn btn-emerald" onclick="synthesizeUsefulAssembly()">✨ Синтезировать полезную сборку (BOM)</button>
-      <a href="/self-help/" target="_blank" class="btn" style="background:#f43f5e; color:#fff; text-decoration:none;">🚑 Штаб Самопомощи</a>
+      <a href="/self-help/" target="_blank" class="btn" style="background:#e11d48; color:#fff; text-decoration:none;">🚑 Штаб Самопомощи</a>
     </div>
   </header>
 
   <!-- СТАТУС ЖИВОГО КОВРА НЕЙРОСЕТЕЙ GOKAN И ПОЛЯ ВЕРНАДСКОГО -->
   <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 20px;">
-    <div style="background:#0f172a; border:1px solid #1e293b; padding:10px; border-radius:8px; text-align:center;">
-      <div style="font-size:10px; color:#94a3b8; text-transform:uppercase;">Ковёр GoKAN</div>
-      <div style="font-size:22px; font-weight:800; color:#38bdf8;" id="kpi-gokan-total">200,000</div>
-      <div style="font-size:10px; color:#10b981;">по 40 000 на 5 баз</div>
+    <div style="background:#ffffff; border:1px solid #d4d4d4; padding:10px; border-radius:8px; text-align:center;">
+      <div style="font-size:10px; color:#5f5f5f; text-transform:uppercase;">Ковёр GoKAN</div>
+      <div style="font-size:22px; font-weight:800; color:#0369a1;" id="kpi-gokan-total">200,000</div>
+      <div style="font-size:10px; color:#059669;">по 40 000 на 5 баз</div>
     </div>
-    <div style="background:#0f172a; border:1px solid #1e293b; padding:10px; border-radius:8px; text-align:center;">
-      <div style="font-size:10px; color:#94a3b8; text-transform:uppercase;">Такт Биоценоза</div>
-      <div style="font-size:22px; font-weight:800; color:#10b981;" id="kpi-gokan-time">~7.2 мс</div>
-      <div style="font-size:10px; color:#94a3b8;">5 гильдий нейросетей</div>
+    <div style="background:#ffffff; border:1px solid #d4d4d4; padding:10px; border-radius:8px; text-align:center;">
+      <div style="font-size:10px; color:#5f5f5f; text-transform:uppercase;">Такт Биоценоза</div>
+      <div style="font-size:22px; font-weight:800; color:#059669;" id="kpi-gokan-time">~7.2 мс</div>
+      <div style="font-size:10px; color:#5f5f5f;">5 гильдий нейросетей</div>
     </div>
-    <div style="background:#0f172a; border:1px solid #1e293b; padding:10px; border-radius:8px; text-align:center;">
-      <div style="font-size:10px; color:#94a3b8; text-transform:uppercase;">Энергия Поля $E$</div>
-      <div style="font-size:22px; font-weight:800; color:#f59e0b;" id="kpi-field-energy">98.4</div>
-      <div style="font-size:10px; color:#94a3b8;">биогеохимический поток</div>
+    <div style="background:#ffffff; border:1px solid #d4d4d4; padding:10px; border-radius:8px; text-align:center;">
+      <div style="font-size:10px; color:#5f5f5f; text-transform:uppercase;">Энергия Поля $E$</div>
+      <div style="font-size:22px; font-weight:800; color:#b45309;" id="kpi-field-energy">98.4</div>
+      <div style="font-size:10px; color:#5f5f5f;">биогеохимический поток</div>
     </div>
-    <div style="background:#0f172a; border:1px solid #1e293b; padding:10px; border-radius:8px; text-align:center;">
-      <div style="font-size:10px; color:#94a3b8; text-transform:uppercase;">Негэнтропия Информации</div>
-      <div style="font-size:22px; font-weight:800; color:#a855f7;" id="kpi-field-negentropy">99.8%</div>
-      <div style="font-size:10px; color:#10b981;">HDC 10k + Hopfield + Цетлин</div>
+    <div style="background:#ffffff; border:1px solid #d4d4d4; padding:10px; border-radius:8px; text-align:center;">
+      <div style="font-size:10px; color:#5f5f5f; text-transform:uppercase;">Негэнтропия Информации</div>
+      <div style="font-size:22px; font-weight:800; color:#7c3aed;" id="kpi-field-negentropy">99.8%</div>
+      <div style="font-size:10px; color:#059669;">HDC 10k + Hopfield + Цетлин</div>
     </div>
-    <div style="background:#0f172a; border:1px solid #1e293b; padding:10px; border-radius:8px; text-align:center;">
-      <div style="font-size:10px; color:#94a3b8; text-transform:uppercase;">Гармония Ноосферы</div>
-      <div style="font-size:22px; font-weight:800; color:#ec4899;" id="kpi-forest-harmony">99.4%</div>
-      <div style="font-size:10px; color:#10b981;">Поле Вернадского активно</div>
+    <div style="background:#ffffff; border:1px solid #d4d4d4; padding:10px; border-radius:8px; text-align:center;">
+      <div style="font-size:10px; color:#5f5f5f; text-transform:uppercase;">Гармония Ноосферы</div>
+      <div style="font-size:22px; font-weight:800; color:#be185d;" id="kpi-forest-harmony">99.4%</div>
+      <div style="font-size:10px; color:#059669;">Поле Вернадского активно</div>
     </div>
   </div>
 
@@ -108,37 +108,37 @@
   <div class="card" style="margin-bottom: 20px;">
     <h2>
       <span>🌐 Биоценоз Пространства Проекта: Поле Вернадского</span>
-      <span style="font-size: 12px; color: #38bdf8;">5 симбиотических гильдий нано-сетей во всех программах</span>
+      <span style="font-size: 12px; color: #0369a1;">5 симбиотических гильдий нано-сетей во всех программах</span>
     </h2>
     <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 10px;">
-      <div style="background:#030712; border:1px solid #1f2937; padding:10px; border-radius:6px; font-size:12px;">
-        <div style="font-weight:700; color:#38bdf8; margin-bottom:4px;">👁️ I. Восприятие</div>
-        <div style="color:#9ca3af; font-size:11px;">SNN (10k LIF) + WNN (Вейвлеты Морле) + MatrixProfile</div>
-        <div style="color:#10b981; font-size:11px; margin-top:4px;" id="guild-perception-status">Спайки: 0 | WNN: активен</div>
+      <div style="background:#ffffff; border:1px solid #d4d4d4; padding:10px; border-radius:6px; font-size:12px;">
+        <div style="font-weight:700; color:#0369a1; margin-bottom:4px;">👁️ I. Восприятие</div>
+        <div style="color:#737373; font-size:11px;">SNN (10k LIF) + WNN (Вейвлеты Морле) + MatrixProfile</div>
+        <div style="color:#059669; font-size:11px; margin-top:4px;" id="guild-perception-status">Спайки: 0 | WNN: активен</div>
       </div>
-      <div style="background:#030712; border:1px solid #1f2937; padding:10px; border-radius:6px; font-size:12px;">
-        <div style="font-weight:700; color:#10b981; margin-bottom:4px;">⚖️ II. Логика & FEP</div>
-        <div style="color:#9ca3af; font-size:11px;">Автоматы Цетлина + Active Inference + Datalog CozoDB</div>
-        <div style="color:#10b981; font-size:11px; margin-top:4px;" id="guild-logic-status">FEP: 0.076 | Вето: нет</div>
+      <div style="background:#ffffff; border:1px solid #d4d4d4; padding:10px; border-radius:6px; font-size:12px;">
+        <div style="font-weight:700; color:#059669; margin-bottom:4px;">⚖️ II. Логика & FEP</div>
+        <div style="color:#737373; font-size:11px;">Автоматы Цетлина + Active Inference + Datalog CozoDB</div>
+        <div style="color:#059669; font-size:11px; margin-top:4px;" id="guild-logic-status">FEP: 0.076 | Вето: нет</div>
       </div>
-      <div style="background:#030712; border:1px solid #1f2937; padding:10px; border-radius:6px; font-size:12px;">
-        <div style="font-weight:700; color:#f59e0b; margin-bottom:4px;">🌊 III. Проводимость</div>
-        <div style="color:#9ca3af; font-size:11px;">200 000 GoKAN B-сплайнов + Жидкая сеть CfC ODE</div>
-        <div style="color:#10b981; font-size:11px; margin-top:4px;" id="guild-conn-status">5 баз сплошь | Такт: 6.0 мс</div>
+      <div style="background:#ffffff; border:1px solid #d4d4d4; padding:10px; border-radius:6px; font-size:12px;">
+        <div style="font-weight:700; color:#b45309; margin-bottom:4px;">🌊 III. Проводимость</div>
+        <div style="color:#737373; font-size:11px;">200 000 GoKAN B-сплайнов + Жидкая сеть CfC ODE</div>
+        <div style="color:#059669; font-size:11px; margin-top:4px;" id="guild-conn-status">5 баз сплошь | Такт: 6.0 мс</div>
       </div>
-      <div style="background:#030712; border:1px solid #1f2937; padding:10px; border-radius:6px; font-size:12px;">
-        <div style="font-weight:700; color:#a855f7; margin-bottom:4px;">🧠 IV. Память & NCA</div>
-        <div style="color:#9ca3af; font-size:11px;">HDC (10 240-бит) + Хопфилд + NCA Клетки (4096)</div>
-        <div style="color:#10b981; font-size:11px; margin-top:4px;" id="guild-memory-status">Хопфилд: 100% | NCA: 0.995</div>
+      <div style="background:#ffffff; border:1px solid #d4d4d4; padding:10px; border-radius:6px; font-size:12px;">
+        <div style="font-weight:700; color:#7c3aed; margin-bottom:4px;">🧠 IV. Память & NCA</div>
+        <div style="color:#737373; font-size:11px;">HDC (10 240-бит) + Хопфилд + NCA Клетки (4096)</div>
+        <div style="color:#059669; font-size:11px; margin-top:4px;" id="guild-memory-status">Хопфилд: 100% | NCA: 0.995</div>
       </div>
-      <div style="background:#030712; border:1px solid #1f2937; padding:10px; border-radius:6px; font-size:12px;">
-        <div style="font-weight:700; color:#ec4899; margin-bottom:4px;">⚙️ V. Физика PINN</div>
-        <div style="color:#9ca3af; font-size:11px;">PINN (Навье-Стокс, Гук) + SINDy + CAD ezdxf</div>
-        <div style="color:#10b981; font-size:11px; margin-top:4px;" id="guild-physics-status">Запас n=9.74 | Звучность: OK</div>
+      <div style="background:#ffffff; border:1px solid #d4d4d4; padding:10px; border-radius:6px; font-size:12px;">
+        <div style="font-weight:700; color:#be185d; margin-bottom:4px;">⚙️ V. Физика PINN</div>
+        <div style="color:#737373; font-size:11px;">PINN (Навье-Стокс, Гук) + SINDy + CAD ezdxf</div>
+        <div style="color:#059669; font-size:11px; margin-top:4px;" id="guild-physics-status">Запас n=9.74 | Звучность: OK</div>
       </div>
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
-      <span style="font-size:12px; color:#64748b;">Программы в поле: InvenTree • tb-core • RoboFactory CozoDB • OpenObserve • ezdxf • GitBuilding</span>
+      <span style="font-size:12px; color:#5f5f5f;">Программы в поле: InvenTree • tb-core • RoboFactory CozoDB • OpenObserve • ezdxf • GitBuilding</span>
       <button class="btn btn-emerald" onclick="actuateFieldProgram('InvenTree', 'STOCK_INOCULATE', {pressure_bar: 0.0, power_kw: 22.1})">🌿 Оживить InvenTree в Поле</button>
       <button class="btn" style="background:#4f46e5;" onclick="actuateFieldProgram('RoboFactory_CozoDB', 'HYDROTEST_CELL', {pressure_bar: 180.0})">⚡ Оживить CozoDB (180 бар)</button>
     </div>
@@ -169,16 +169,16 @@
 
       <!-- ИНТЕРАКТИВНОЕ СЛИЧЕНИЕ ДОНОРА С ОРИГИНАЛОМ -->
       <!-- КОГНИТИВНЫЙ КОРТЕКС: СМЫСЛОВОЙ ИНТЕЛЛЕКТ ОРГАНИЗМА -->
-      <div class="card" style="border-color: rgba(56,189,248,0.4); background: linear-gradient(180deg, #0f172a 0%, #070e1e 100%);">
+      <div class="card" style="border-color: rgba(56,189,248,0.4); background: linear-gradient(180deg, #ffffff 0%, #e2ebef 100%);">
         <h2>
           <span>🧠 Смысловой Когнитивный Кортекс (Thousand Brains + HDC + Sheaf)</span>
-          <span style="font-size: 11px; background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid #10b981; padding: 2px 8px; border-radius: 4px;">0 УМНОЖЕНИЙ • 200k НАНО-СЕТЕЙ</span>
+          <span style="font-size: 11px; background: rgba(16,185,129,0.15); color: #059669; border: 1px solid #059669; padding: 2px 8px; border-radius: 4px;">0 УМНОЖЕНИЙ • 200k НАНО-СЕТЕЙ</span>
         </h2>
         <p style="font-size: 12px; color: var(--text-dim); margin-bottom: 12px;">
           Смысловое понимание через 10 000-бит троичные гипервекторы HDC {-1, 0, +1}, рой кортикальных колонок Monty в 4D-системах отсчёта и топологический пучок Лапласиана, гарантирующий отсутствие галлюцинаций.
         </p>
         <div style="display: flex; gap: 8px; margin-bottom: 10px;">
-          <input type="text" id="cortex-query" value="Каково текущее состояние завода и биогармония?" style="flex:1; background:#040814; border:1px solid #334155; color:#fff; padding:8px 12px; border-radius:6px; font-size:13px;">
+          <input type="text" id="cortex-query" value="Каково текущее состояние завода и биогармония?" style="flex:1; background:#ffffff; border:1px solid #8a8a8a; color:#262626; padding:8px 12px; border-radius:6px; font-size:13px;">
           <button class="btn btn-emerald" onclick="askCortex()">Спросить Организм</button>
         </div>
         <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
@@ -188,25 +188,27 @@
           <button class="petal-chip" style="cursor:pointer;" onclick="setQueryAndAsk('Какова свободная энергия организма?')">⚡ Свободная энергия (FEP)</button>
           <button class="petal-chip" style="cursor:pointer;" onclick="setQueryAndAsk('Объясни смысл биоценоза Поля Вернадского')">🌍 Поле Вернадского</button>
         </div>
-        <div id="cortex-response-box" style="background:#030712; border:1px solid #1e293b; border-radius:8px; padding:14px; font-size:13px; line-height:1.6; color:#e2e8f0; min-height:80px;">
-          <span style="color:#64748b; font-style:italic;">Задайте вопрос — 200 000 малых моделей синтезируют доказательный ответ за миллисекунды...</span>
+        <div id="cortex-response-box" style="background:#ffffff; border:1px solid #d4d4d4; border-radius:8px; padding:14px; font-size:13px; line-height:1.6; color:#e2e8f0; min-height:80px;">
+          <span style="color:#5f5f5f; font-style:italic;">Задайте вопрос — 200 000 малых моделей синтезируют доказательный ответ за миллисекунды...</span>
         </div>
-        <div id="cortex-metrics-bar" style="display:flex; justify-content:space-between; margin-top:8px; font-size:11px; color:#64748b;">
-          <span>Топологический пучок: <b id="sheaf-status-text" style="color:#10b981;">100% Согласовано</b></span>
-          <span>Thousand Brains: <b id="cmp-consensus-text" style="color:#38bdf8;">1000 колонок (100% консенсус)</b></span>
-          <span>Свободная энергия: <b id="vfe-text" style="color:#f59e0b;">VFE = 2.31</b></span>
+        <div id="cortex-metrics-bar" style="display:flex; justify-content:space-between; margin-top:8px; font-size:11px; color:#5f5f5f;">
+          <span>Топологический пучок: <b id="sheaf-status-text" style="color:#059669;">100% Согласовано</b></span>
+          <span>Thousand Brains: <b id="cmp-consensus-text" style="color:#0369a1;">1000 колонок (100% консенсус)</b></span>
+          <span>Свободная энергия: <b id="vfe-text" style="color:#b45309;">VFE = 2.31</b></span>
         </div>
       </div>
 
       <!-- НЕЙРОСЕТЕВОЕ СЛИЧЕНИЕ ДОНОРА -->
       <div class="card">
-          <span style="font-size: 12px; color: var(--text-dim);">Модель Левши (Random Forest On-Device)</span>
+        <h2 style="font-size: 16px; margin-bottom: 10px; color: var(--text-heading, #262626); display: flex; justify-content: space-between; align-items: center;">
+          <span>Нейросетевое слияние донора</span>
+          <span style="font-size: 12px; color: var(--text-dim); font-weight: 400;">Модель Левши (Random Forest On-Device)</span>
         </h2>
         <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-          <input type="text" id="donor-input-name" value="ДВС Lifan 2V78F (30 л.с.) со двора №2" style="flex:1; background:#070a14; border:1px solid #334155; color:#fff; padding:6px 10px; border-radius:4px; font-size:13px;">
+          <input type="text" id="donor-input-name" value="ДВС Lifan 2V78F (30 л.с.) со двора №2" style="flex:1; background:#ffffff; border:1px solid #8a8a8a; color:#262626; padding:6px 10px; border-radius:4px; font-size:13px;">
           <button class="btn" onclick="testNeuralAffinity()">Сверить нейросетью</button>
         </div>
-        <div id="affinity-result-box" style="font-size: 13px; color: #cbd5e1; background: #070a14; padding: 10px; border-radius: 6px; border: 1px solid #1e293b;">
+        <div id="affinity-result-box" style="font-size: 13px; color: #a3a3a3; background: #f5f7f8; padding: 10px; border-radius: 6px; border: 1px solid #d4d4d4;">
           Нажмите «Сверить нейросетью», чтобы Левша сопоставил донора со спецификацией трактора LifeTrac V1.
         </div>
       </div>
@@ -263,11 +265,11 @@
 
     // Узлы-органы
     const organs = [
-      { name: "tb-core :3300\n(Паспорта)", x: 0.2, y: 0.25, color: "#38bdf8" },
-      { name: "InvenTree :8001\n(Склад BOM)", x: 0.8, y: 0.25, color: "#10b981" },
-      { name: "CozoDB :8002\n(3 Datalog Базы)", x: 0.5, y: 0.5, color: "#f59e0b" },
-      { name: "Node-RED :1880\n(IoT Нервы)", x: 0.2, y: 0.75, color: "#f43f5e" },
-      { name: "GitBuilding\n(Техкарта)", x: 0.8, y: 0.75, color: "#a855f7" }
+      { name: "tb-core :3300\n(Паспорта)", x: 0.2, y: 0.25, color: "#0369a1" },
+      { name: "InvenTree :8001\n(Склад BOM)", x: 0.8, y: 0.25, color: "#059669" },
+      { name: "CozoDB :8002\n(3 Datalog Базы)", x: 0.5, y: 0.5, color: "#b45309" },
+      { name: "Node-RED :1880\n(IoT Нервы)", x: 0.2, y: 0.75, color: "#e11d48" },
+      { name: "GitBuilding\n(Техкарта)", x: 0.8, y: 0.75, color: "#7c3aed" }
     ];
 
     let particles = [];
@@ -277,7 +279,7 @@
         y: Math.random(),
         vx: (Math.random() - 0.5) * 0.002,
         vy: (Math.random() - 0.5) * 0.002,
-        color: ['#38bdf8', '#10b981', '#f59e0b', '#a855f7'][Math.floor(Math.random() * 4)]
+        color: ['#0369a1', '#059669', '#b45309', '#7c3aed'][Math.floor(Math.random() * 4)]
       });
     }
 
@@ -291,7 +293,7 @@
       ctx.lineWidth = 1;
       for (let i = 0; i < organs.length; i++) {
         for (let j = i + 1; j < organs.length; j++) {
-          ctx.strokeStyle = "rgba(56, 189, 248, 0.15)";
+          ctx.strokeStyle = "rgba(63, 121, 148, 0.15)";
           ctx.beginPath();
           ctx.moveTo(organs[i].x * w, organs[i].y * h);
           ctx.lineTo(organs[j].x * w, organs[j].y * h);
@@ -327,7 +329,7 @@
         ctx.fill();
 
         // Центр узла
-        ctx.fillStyle = "#0f172a";
+        ctx.fillStyle = "#ffffff";
         ctx.beginPath();
         ctx.arc(ox, oy, 18, 0, Math.PI * 2);
         ctx.fill();
@@ -364,11 +366,11 @@
               <div class="helper-header">
                 <div class="helper-avatar">${h.avatar}</div>
                 <div>
-                  <div style="font-weight:700; color:#fff;">${h.name}</div>
-                  <div style="font-size:11px; color:#94a3b8;">${h.title}</div>
+                  <div style="font-weight:700; color:#262626;">${h.name}</div>
+                  <div style="font-size:11px; color:#5f5f5f;">${h.title}</div>
                 </div>
               </div>
-              <div style="font-size:11px; color:#38bdf8;">📍 ${h.location}</div>
+              <div style="font-size:11px; color:#0369a1;">📍 ${h.location}</div>
               <div class="helper-thought">«${h.thought}»</div>
             </div>
           `;
@@ -400,9 +402,9 @@
             <div class="daisy-box">
               <div class="daisy-title">
                 <span>🌼 ${d.name}</span>
-                <span style="font-size:11px; color:#10b981;">Соратник: ${d.assigned_helper}</span>
+                <span style="font-size:11px; color:#059669;">Соратник: ${d.assigned_helper}</span>
               </div>
-              <div style="font-size:12px; color:#94a3b8;">${d.core_entity}</div>
+              <div style="font-size:12px; color:#5f5f5f;">${d.core_entity}</div>
               <div class="daisy-petals">${petalsHtml}</div>
             </div>
           `;
@@ -413,12 +415,12 @@
         cBox.innerHTML = '';
         data.clouds.forEach(c => {
           cBox.innerHTML += `
-            <div style="background:#070f23; border:1px dashed #334155; border-radius:6px; padding:8px 10px; margin-bottom:8px; font-size:12px;">
-              <div style="display:flex; justify-content:space-between; font-weight:600; color:#a5f3fc;">
+            <div style="background:#f5f5f5; border:1px dashed #334155; border-radius:6px; padding:8px 10px; margin-bottom:8px; font-size:12px;">
+              <div style="display:flex; justify-content:space-between; font-weight:600; color:#0e7490;">
                 <span>☁️ ${c.name}</span>
                 <span>Интенсивность: ${c.focus_intensity * 100}%</span>
               </div>
-              <div style="color:#64748b; font-size:11px; margin-top:2px;">${c.description}</div>
+              <div style="color:#5f5f5f; font-size:11px; margin-top:2px;">${c.description}</div>
             </div>
           `;
         });
@@ -508,9 +510,9 @@
         const d = await res.json();
         const p = d.prediction;
         resBox.innerHTML = `
-          <div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">Вердикт Левши: Совместимость с оригинальной схемой ${p.affinity_percent}%</div>
+          <div style="color:#0369a1; font-weight:700; margin-bottom:4px;">Вердикт Левши: Совместимость с оригинальной схемой ${p.affinity_percent}%</div>
           <div>Определенная роль узла: <b>${p.predicted_role}</b></div>
-          <div>Статус: <span style="color:#10b981; font-weight:600;">СОВМЕСТИМО БЕЗ ПЕРЕДЕЛОК</span> (Готово к установке в PowerCube V1)</div>
+          <div>Статус: <span style="color:#059669; font-weight:600;">СОВМЕСТИМО БЕЗ ПЕРЕДЕЛОК</span> (Готово к установке в PowerCube V1)</div>
         `;
       } catch (e) {
         resBox.innerHTML = 'Ошибка: ' + e.message;
@@ -538,7 +540,7 @@
       const query = qInput.value.trim();
       if (!query) return;
 
-      resBox.innerHTML = '<span style="color:#38bdf8;">🧠 Мышление... HDC связывание ролей, сенсомоторный консенсус колонок Monty и сверка пучка баз...</span>';
+      resBox.innerHTML = '<span style="color:#0369a1;">🧠 Мышление... HDC связывание ролей, сенсомоторный консенсус колонок Monty и сверка пучка баз...</span>';
       try {
         const res = await fetch('/api/organism/cortex/ask', {
           method: 'POST',
@@ -547,12 +549,12 @@
         });
         const data = await res.json();
         resBox.innerHTML = `
-          <div style="color:#f8fafc; margin-bottom:8px;">${data.answer}</div>
-          <div style="font-size:11px; color:#64748b; border-top:1px solid #1e293b; padding-top:6px; display:flex; gap:16px;">
-            <span>⏱️ Время ответа: <b style="color:#10b981;">${data.response_time_ms} мс</b></span>
-            <span>⚡ Умножений: <b style="color:#38bdf8;">0 (BitNet b1.58)</b></span>
-            <span>🕸️ Гармония пучка: <b style="color:#a855f7;">${(data.sheaf_laplacian.harmonic_consistency * 100).toFixed(1)}%</b></span>
-            <span>🎯 Интент: <b style="color:#f59e0b;">${data.intent}</b></span>
+          <div style="color:#262626; margin-bottom:8px;">${data.answer}</div>
+          <div style="font-size:11px; color:#5f5f5f; border-top:1px solid #d4d4d4; padding-top:6px; display:flex; gap:16px;">
+            <span>⏱️ Время ответа: <b style="color:#059669;">${data.response_time_ms} мс</b></span>
+            <span>⚡ Умножений: <b style="color:#0369a1;">0 (BitNet b1.58)</b></span>
+            <span>🕸️ Гармония пучка: <b style="color:#7c3aed;">${(data.sheaf_laplacian.harmonic_consistency * 100).toFixed(1)}%</b></span>
+            <span>🎯 Интент: <b style="color:#b45309;">${data.intent}</b></span>
           </div>
         `;
         document.getElementById('sheaf-status-text').innerText = data.sheaf_laplacian.status;
@@ -560,7 +562,7 @@
         document.getElementById('vfe-text').innerText = `VFE = ${data.active_inference.variational_free_energy}`;
         loadOrganismState();
       } catch (e) {
-        resBox.innerHTML = `<span style="color:#f43f5e;">Ошибка кортекса: ${e.message}</span>`;
+        resBox.innerHTML = `<span style="color:#e11d48;">Ошибка кортекса: ${e.message}</span>`;
       }
     }
 

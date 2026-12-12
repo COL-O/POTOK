@@ -4,55 +4,136 @@
   <meta charset="UTF-8">
   <title>МАТРЁШКА-4.0 // Единое Окно Узла</title>
   <style>
+    /* ============================================================
+       МАТРЁШКА-4.0 — светлая тема по образцу OpenObserve O2.
+       Токены взяты из их репозитория (web/src/lib/styles/tokens/*):
+       brand #3F7994, нейтральные серые, hairline-границы, плоские
+       карточки (1px border вместо тени), плотная шкала текста.
+       ============================================================ */
     :root {
-      --bg: #f4f7fb;
-      --card-bg: #ffffff;
-      --border: #dbe3ee;
-      --text: #0f172a;
-      --muted: #475569;
-      --accent: #16a34a;
-      --accent-blue: #2563eb;
-      --accent-amber: #b45309;
-      --danger: #dc2626;
+      --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+      /* Primary ramp — brand #3F7994 */
+      --primary-50:#f5f8fa; --primary-100:#e2ebef; --primary-200:#c5d7df;
+      --primary-300:#9fbcca; --primary-400:#79a1b4; --primary-500:#5c8da4;
+      --primary-600:#3f7994; --primary-700:#326176; --primary-800:#264959;
+      --primary-900:#19303b;
+
+      /* Neutral greys (без синего отлива) */
+      --grey-0:#ffffff; --grey-50:#fafafa; --grey-100:#f5f5f5; --grey-150:#ededed;
+      --grey-200:#e5e5e5; --grey-300:#d4d4d4; --grey-400:#a3a3a3; --grey-450:#8a8a8a;
+      --grey-500:#737373; --grey-550:#5f5f5f; --grey-600:#525252; --grey-700:#404040;
+      --grey-800:#262626; --grey-900:#171717;
+
+      /* Semantic */
+      --text-heading: var(--grey-800);
+      --text-body: var(--grey-700);
+      --text-secondary: var(--grey-550);
+      --text-muted: var(--grey-500);
+      --surface-base: #ffffff;
+      --surface-panel: var(--grey-50);
+      --surface-subtle: var(--grey-100);
+      --surface-chrome: color-mix(in srgb, var(--primary-50) 55%, var(--grey-50));
+      --border-subtle: var(--grey-150);
+      --border-default: var(--grey-300);
+      --border-control: var(--grey-450);
+      --accent: var(--primary-600);
+      --accent-hover: var(--primary-700);
+      --success: #16a34a; --warning: #b45309; --error: #ef4444; --rose: #e11d48;
+
+      /* Алиасы для разметки контента (совместимость со старыми var) */
+      --bg: var(--surface-chrome);
+      --card-bg: var(--surface-base);
+      --border: var(--border-default);
+      --text: var(--text-body);
+      --muted: var(--text-secondary);
+      --accent-blue: var(--primary-600);
+      --accent-amber: var(--warning);
+      --danger: var(--rose);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-    
-    header { background: #ffffff; border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
-    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; }
-    .brand span { background: var(--accent); color: #000; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; }
-    .status-bar { display: flex; gap: 16px; font-size: 0.85rem; color: var(--muted); }
-    .status-pill { display: flex; align-items: center; gap: 6px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-    .dot.warn { background: var(--accent-amber); }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-sans); }
+    html, body { height: 100%; }
+    body { background: var(--surface-chrome); color: var(--text-body); display: flex; flex-direction: column; height: 100vh; overflow: hidden; font-size: 14px; }
 
-    nav { background: #f8fafc; border-bottom: 1px solid var(--border); display: flex; padding: 0 16px; gap: 4px; }
-    .tab-btn { background: none; border: none; color: var(--muted); padding: 12px 18px; font-size: 0.9rem; cursor: pointer; border-bottom: 2px solid transparent; transition: 0.2s; font-weight: 500; }
-    .tab-btn:hover { color: var(--text); }
-    .tab-btn.active { color: var(--accent-blue); border-bottom-color: var(--accent-blue); }
+    /* ── Верхняя панель (chrome) ── */
+    header { background: var(--surface-base); border-bottom: 1px solid var(--border-subtle); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 1.05rem; letter-spacing: -0.02em; color: var(--text-heading); }
+    .brand span { background: var(--primary-600); color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; }
+    .status-bar { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); flex-wrap: wrap; align-items: center; }
+    .status-pill { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+    .dot.ok { background: var(--success); }
+    .dot.warn { background: var(--warning); }
 
-    main { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-    .tab-content { display: none; flex-direction: column; gap: 20px; }
+    /* ── Оболочка: левая панель + контент ── */
+    .shell { flex: 1; display: flex; min-height: 0; }
+    .sidebar { width: 236px; flex: 0 0 236px; background: var(--surface-base); border-right: 1px solid var(--border-subtle); overflow-y: auto; padding: 12px 10px 24px; }
+    .nav-group { margin-bottom: 14px; }
+    .nav-label { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); padding: 4px 10px 6px; }
+    .nav-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; background: none; border: none; color: var(--text-body); padding: 7px 10px; font-size: 13px; font-weight: 500; cursor: pointer; border-radius: 6px; text-align: left; transition: background 0.12s; }
+    .nav-item:hover { background: var(--surface-subtle); }
+    .nav-item.active { background: color-mix(in srgb, var(--primary-100) 85%, var(--primary-50)); color: var(--primary-800); font-weight: 600; }
+    .nav-item .port { font-size: 10.5px; color: var(--text-muted); font-family: var(--font-mono); }
+    .nav-item.active .port { color: var(--primary-600); }
+    .nav-item.danger { color: var(--rose); }
+    .nav-item.danger.active { background: #fee2e2; color: var(--rose); }
+    .nav-item.music { color: #7e22ce; }
+    .nav-item.music.active { background: #f3e8ff; color: #6b21a8; }
+
+    main { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; background: var(--surface-chrome); }
+    .tab-content { display: none; flex-direction: column; gap: 16px; }
     .tab-content.active { display: flex; }
 
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
-    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-    .card-title { font-size: 1rem; font-weight: 600; color: var(--accent-blue); display: flex; justify-content: space-between; align-items: center; }
-    
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 500; }
-    
-    .badge { padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
-    .badge-reman { background: rgba(34, 197, 94, 0.15); color: var(--accent); }
-    .badge-used { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); }
-    
-    .btn { background: var(--accent-blue); color: #000; border: none; padding: 8px 14px; border-radius: 4px; font-weight: 600; font-size: 0.85rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
-    .btn:hover { opacity: 0.9; }
-    .btn-outline { background: transparent; color: var(--accent-blue); border: 1px solid var(--accent-blue); }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .card-title { font-size: 15px; font-weight: 600; color: var(--primary-700); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 
-    .stat-val { font-size: 1.8rem; font-weight: 700; color: #fff; }
-    .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); }
+    th { color: var(--text-secondary); font-weight: 550; background: var(--surface-panel); }
+
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; display: inline-block; }
+    .badge-reman { background: #dcfce7; color: #15803d; }
+    .badge-used { background: #fef3c7; color: #92400e; }
+    .badge-ro { background: var(--surface-subtle); color: var(--text-secondary); border: 1px solid var(--border-default); }
+    .badge-rw { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+
+    .btn { background: var(--primary-600); color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 550; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.12s; }
+    .btn:hover { background: var(--primary-700); }
+    .btn-outline { background: transparent; color: var(--primary-600); border: 1px solid var(--primary-600); }
+    .btn-outline:hover { background: var(--primary-50); }
+    .btn-rose { background: var(--rose); }
+    .btn-rose:hover { background: #be123c; }
+
+    .stat-val { font-size: 1.7rem; font-weight: 700; color: var(--text-heading); letter-spacing: -0.02em; }
+    .stat-label { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+
+    /* ── Настройки ── */
+    .settings-wrap { display: flex; gap: 16px; align-items: flex-start; min-height: 420px; }
+    .settings-nav { width: 230px; flex: 0 0 230px; background: var(--surface-base); border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+    .settings-nav button { background: none; border: none; text-align: left; padding: 9px 12px; font-size: 13px; font-weight: 500; color: var(--text-body); cursor: pointer; border-radius: 6px; }
+    .settings-nav button:hover { background: var(--surface-subtle); }
+    .settings-nav button.active { background: color-mix(in srgb, var(--primary-100) 85%, var(--primary-50)); color: var(--primary-800); font-weight: 600; }
+    .settings-panel { flex: 1; background: var(--surface-base); border: 1px solid var(--border); border-radius: 8px; padding: 20px; min-width: 0; }
+    .settings-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 4px; }
+    .settings-head h2 { font-size: 17px; font-weight: 650; color: var(--text-heading); letter-spacing: -0.02em; }
+    .settings-desc { font-size: 13px; color: var(--text-secondary); margin-bottom: 14px; }
+    .set-row { border: 1px solid var(--border-subtle); border-radius: 8px; padding: 14px 16px; display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 10px; background: var(--surface-base); }
+    .set-row:hover { border-color: var(--border-default); }
+    .set-label { font-size: 13.5px; font-weight: 600; color: var(--text-heading); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .set-key { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+    .set-help { font-size: 12px; color: var(--text-secondary); margin-top: 5px; max-width: 560px; line-height: 1.45; }
+    .set-input { flex: 0 0 200px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+    .set-input input, .set-input select { width: 200px; padding: 7px 10px; font-size: 13px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--surface-base); color: var(--text-heading); }
+    .set-input input:disabled, .set-input select:disabled { background: var(--surface-subtle); color: var(--text-muted); }
+    .set-unit { font-size: 11px; color: var(--text-muted); }
+    .rules { font-size: 12.5px; color: var(--text-secondary); background: var(--surface-panel); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 10px 14px; margin-top: 6px; }
+    .rules b { color: var(--text-heading); }
+    .settings-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+    .api-note { font-size: 12px; color: var(--text-muted); margin-right: auto; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--grey-900); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 99; }
+    .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
@@ -75,21 +156,38 @@
     </div>
   </header>
 
-  <nav>
-    <button class="tab-btn active" onclick="switchTab('overview')">ОБЗОР И ПУЛЬС</button>
-    <button class="tab-btn" onclick="switchTab('organism')">ЖИВОЙ ОРГАНИЗМ (:8003)</button>
-    <button class="tab-btn" onclick="switchTab('harmonizer')" style="color:#7e22ce; font-weight:700;">🎵 СЛУШАТЕЛЬ БАЗ & WANN+FF (:8704)</button>
-    <button class="tab-btn" onclick="switchTab('observe')">OPENOBSERVE O2 (:5080)</button>
-    <button class="tab-btn" onclick="switchTab('robofactory')">РОБО-ЗАВОД (COZODB :8002)</button>
-    <button class="tab-btn" onclick="switchTab('configurator')">КОНФИГУРАТОР (DUAL-BOM)</button>
-    <button class="tab-btn" onclick="switchTab('passports')">ПАСПОРТА CATENA-X</button>
-    <button class="tab-btn" onclick="switchTab('ofact')">СБОРКА OFacT</button>
-    <button class="tab-btn" onclick="switchTab('coop')">КООПЕРАЦИЯ & LETS</button>
-    <button class="tab-btn" onclick="switchTab('odk')">ПОЛЕВОЙ СБОР (ODK)</button>
-    <button class="tab-btn" onclick="switchTab('sync')">ФЕДЕРАЦИЯ & USB</button>
-    <button class="tab-btn" onclick="switchTab('drakon')">🐉 4D ДРАКОН-СХЕМА</button>
-    <button class="tab-btn" onclick="switchTab('selfhelp')" style="color:#e11d48; font-weight:700;">🚑 САМОПОМОЩЬ И ИСЦЕЛЕНИЕ</button>
-  </nav>
+  <div class="shell">
+    <aside class="sidebar">
+      <nav class="nav-group">
+        <div class="nav-label">Мониторинг</div>
+        <button class="nav-item active" data-tab="overview">◉ Обзор и пульс</button>
+        <button class="nav-item" data-tab="organism">🧠 Живой организм <span class="port">:8003</span></button>
+        <button class="nav-item" data-tab="observe">👁 Наблюдаемость <span class="port">:5080</span></button>
+      </nav>
+      <nav class="nav-group">
+        <div class="nav-label">Цех</div>
+        <button class="nav-item" data-tab="robofactory">🤖 Робо-завод <span class="port">:8002</span></button>
+        <button class="nav-item" data-tab="configurator">⚙️ Конфигуратор DUAL-BOM</button>
+        <button class="nav-item" data-tab="passports">📄 Паспорта Catena-X</button>
+        <button class="nav-item" data-tab="ofact">🔧 Сборка OFacT</button>
+        <button class="nav-item" data-tab="odk">📋 Полевой сбор ODK</button>
+      </nav>
+      <nav class="nav-group">
+        <div class="nav-label">Сообщество</div>
+        <button class="nav-item" data-tab="coop">🤝 Кооперация &amp; LETS</button>
+        <button class="nav-item" data-tab="sync">🔗 Федерация &amp; USB</button>
+      </nav>
+      <nav class="nav-group">
+        <div class="nav-label">Интеллект</div>
+        <button class="nav-item music" data-tab="harmonizer">🎵 Слушатель баз &amp; WANN+FF <span class="port">:8704</span></button>
+        <button class="nav-item" data-tab="drakon">🐉 4D Дракон-схема</button>
+      </nav>
+      <nav class="nav-group">
+        <div class="nav-label">Службы</div>
+        <button class="nav-item danger" data-tab="selfhelp">🚑 Самопомощь и исцеление</button>
+        <button class="nav-item" data-tab="settings">⚙️ Настройки</button>
+      </nav>
+    </aside>
 
   <main>
     <!-- TAB 1: OVERVIEW -->
@@ -568,7 +666,33 @@
         </div>
       </div>
     </div>
+
+    <!-- TAB: НАСТРОЙКИ -->
+    <div id="tab-settings" class="tab-content">
+      <div class="settings-wrap">
+        <div class="settings-nav" id="settings-nav"></div>
+        <div class="settings-panel">
+          <div class="settings-head">
+            <div>
+              <h2 id="settings-title">Настройки</h2>
+              <div class="settings-desc" id="settings-desc"></div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <span class="badge badge-ro" id="settings-census">изменяемых 6 · только просмотр 19</span>
+              <button class="btn btn-outline" onclick="loadSettings()">⟳ Обновить</button>
+            </div>
+          </div>
+          <div id="settings-fields"></div>
+          <div class="rules"><b>ПРАВИЛА:</b> запись — только белый список; RO-ключи меняются через env.sh и перезапуск. Канон паритета 12 × 400 000 защищён. Изменения RW применяются без перезапуска (пульс читает значение каждый такт).</div>
+          <div class="settings-footer">
+            <span class="api-note" id="settings-api-note"></span>
+            <button class="btn" onclick="saveSettings()">Сохранить</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </main>
+  </div>
 
   <script>
     async function hubAskCortex() {
@@ -607,15 +731,20 @@
       hubAskCortex();
     }
 
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    });
+    // клики возможны и до DOMContentLoaded (скрипт в конце body)
+    document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
     function switchTab(id) {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      event.target.classList.add('active');
-      document.getElementById('tab-' + id).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + id));
       if (id === 'passports') loadPassports();
       if (id === 'coop') loadCoop();
       if (id === 'overview') loadDeficit();
       if (id === 'harmonizer') loadHarmonizer();
+      if (id === 'settings') loadSettings();
     }
 
     async function checkHarmonizerDot() {
@@ -932,6 +1061,98 @@
     // Первичный запуск
     loadDeficit();
     loadCoop();
+
+    // ===== НАСТРОЙКИ: схема отдела (settings_department) =====
+    const SETTINGS_SCHEMA = [{"key": "general.viz_profile", "group": "general", "label": "Профиль визуализации", "type": "str", "access": "rw", "default": "auto", "options": ["auto", "simple", "normal"], "help": "auto — по числу ядер; simple — лёгкий режим; normal — полный.", "unit": ""}, {"key": "general.test_threshold_profile", "group": "general", "label": "Профиль порогов тестов", "type": "str", "access": "rw", "default": "formula", "options": ["formula", "low_end"], "help": "formula — канон 50+15×(4−nproc); low_end — ручной override.", "unit": ""}, {"key": "general.language", "group": "general", "label": "Язык интерфейса", "type": "str", "access": "ro", "value": "ru", "help": "Только русский — канон дома.", "unit": ""}, {"key": "general.theme", "group": "general", "label": "Тема", "type": "str", "access": "ro", "value": "light", "help": "Только светлая (канон OpenObserve).", "unit": ""}, {"key": "nanonet.pulse_interval_sec", "group": "nanonet", "label": "Такт пульса", "type": "float", "access": "rw", "default": 3.0, "min": 0.5, "max": 60.0, "unit": "с", "help": "Интервал сердцебиения организма. 3.0 с = 20 bpm. Применяется без перезапуска."}, {"key": "nanonet.hdc_dim", "group": "nanonet", "label": "Размер образа HDC", "type": "int", "access": "ro", "value": 10000, "unit": "элементов", "help": "Один образ для всех сетей проекта. Смена требует пересчёта словаря."}, {"key": "nanonet.hdc_seed", "group": "nanonet", "label": "Зерно HDC", "type": "int", "access": "ro", "value": 42, "unit": "", "help": "Кодовая книга образов должна совпадать у всех сетей."}, {"key": "canon.family_size", "group": "nanonet", "label": "Размер семейства (канон)", "type": "int", "access": "ro", "value": 400000, "unit": "нейронов", "help": "КАНОН: 12 семейств × 400 000 = 4 800 000. Индивидуально не меняется."}, {"key": "voice.speaker", "group": "voice", "label": "Голос озвучки", "type": "str", "access": "rw", "default": "baya", "options": ["baya", "aidar", "kseniya", "xenia", "eugene", "random"], "help": "Диктор Silero. Baya — диспетчер цеха, Aidar — наставник-бас.", "unit": ""}, {"key": "voice.emotion", "group": "voice", "label": "Эмоция", "type": "str", "access": "rw", "default": "neutral", "options": ["neutral", "cheerful", "serious", "calm"], "help": "Окраска речи Silero v5.6.", "unit": ""}, {"key": "voice.muted", "group": "voice", "label": "Озвучка выключена", "type": "bool", "access": "rw", "default": false, "help": "Тишина в интерфейсе, пока не включат обратно.", "unit": ""}, {"key": "voice.tts_url", "group": "voice", "label": "Сервер озвучки", "type": "str", "access": "ro", "value": "http://127.0.0.1:8700", "help": "Единый голосовой узел корпорации (Silero).", "unit": ""}, {"key": "voice.stt_url", "group": "voice", "label": "Сервер слуха", "type": "str", "access": "ro", "value": "http://127.0.0.1:8702", "help": "Vosk small-ru: распознавание русской речи.", "unit": ""}, {"key": "system.port.hub", "group": "system", "label": "Хаб", "type": "int", "access": "ro", "value": 8200, "unit": "порт", "help": "Светлый Хаб и живые экраны."}, {"key": "system.port.organism", "group": "system", "label": "Организм", "type": "int", "access": "ro", "value": 8003, "unit": "порт", "help": "Flask-ядро: пульс, HDC, пространство 4D."}, {"key": "system.port.core_bus", "group": "system", "label": "Go Core", "type": "int", "access": "ro", "value": 8085, "unit": "порт", "help": "Шина событий и решатель."}, {"key": "system.port.observe", "group": "system", "label": "OpenObserve", "type": "int", "access": "ro", "value": 5080, "unit": "порт", "help": "Наблюдаемость (Rust v0.14.5)."}, {"key": "system.port.iota", "group": "system", "label": "IOTA", "type": "int", "access": "ro", "value": 8081, "unit": "порт", "help": "Узел IOTA."}, {"key": "system.port.tb", "group": "system", "label": "tb-core", "type": "int", "access": "ro", "value": 3300, "unit": "порт", "help": "Технологическая база."}, {"key": "system.port.odk", "group": "system", "label": "ODK", "type": "int", "access": "ro", "value": 8383, "unit": "порт", "help": "Производственный контур ODK."}, {"key": "system.port.cola_rest", "group": "system", "label": "COL-A REST", "type": "int", "access": "ro", "value": 9067, "unit": "порт", "help": "Нотариус COL-A."}, {"key": "system.port.tts", "group": "system", "label": "Голос (TTS)", "type": "int", "access": "ro", "value": 8700, "unit": "порт", "help": "Синтез речи Silero."}, {"key": "system.port.stt", "group": "system", "label": "Слух (STT)", "type": "int", "access": "ro", "value": 8702, "unit": "порт", "help": "Распознавание речи Vosk."}, {"key": "observe.victoria_url", "group": "observe", "label": "VictoriaMetrics", "type": "str", "access": "ro", "value": "http://127.0.0.1:8428", "help": "Адрес хранилища метрик.", "unit": ""}, {"key": "observe.health_url", "group": "observe", "label": "health.sh", "type": "str", "access": "ro", "value": "runtime/health.sh", "help": "58 проверок дома; запуск — вручную из терминала.", "unit": ""}];
+    const SETTINGS_GROUPS = [{"key": "general", "label": "Общие", "description": "Профиль визуализации, язык, тема."}, {"key": "nanonet", "label": "Нейросети Организма", "description": "Пульс, образный слой HDC, канон паритета семейств."}, {"key": "voice", "label": "Голос", "description": "Озвучка Silero и слух Vosk: диктор, эмоция, тишина."}, {"key": "system", "label": "Система", "description": "Порты служб — только просмотр: меняются через env.sh и перезапуск."}, {"key": "observe", "label": "Наблюдаемость", "description": "Метрики и проверки здоровья дома."}];
+    const SETTINGS_VALUES = {};
+    SETTINGS_SCHEMA.forEach(s => { SETTINGS_VALUES[s.key] = (s.access === 'rw') ? s.default : s.value; });
+    let settingsGroup = 'nanonet';
+    let settingsRemote = false;
+
+    async function loadSettings() {
+      const nav = document.getElementById('settings-nav');
+      if (!nav.childElementCount) {
+        nav.innerHTML = SETTINGS_GROUPS.map(g =>
+          `<button data-g="${g.key}" onclick="selectSettingsGroup('${g.key}')">${g.label}</button>`).join('');
+      }
+      try {
+        const res = await fetch('http://127.0.0.1:8003/api/organism/settings');
+        if (res.ok) {
+          const data = await res.json();
+          const vals = data.values || data.settings || {};
+          Object.keys(vals).forEach(k => { if (k in SETTINGS_VALUES) SETTINGS_VALUES[k] = vals[k]; });
+          settingsRemote = true;
+          document.getElementById('settings-api-note').textContent = '🟢 Подключено к :8003 — значения актуальны.';
+        } else { throw new Error(res.status); }
+      } catch (e) {
+        settingsRemote = false;
+        document.getElementById('settings-api-note').textContent = '⚪ API :8003 недоступен — показаны значения по умолчанию (для чтения).';
+      }
+      renderSettings();
+    }
+
+    function selectSettingsGroup(g) { settingsGroup = g; renderSettings(); }
+
+    function renderSettings() {
+      const g = SETTINGS_GROUPS.find(x => x.key === settingsGroup);
+      document.getElementById('settings-title').textContent = 'Настройки — ' + g.label;
+      document.getElementById('settings-desc').textContent = g.description;
+      document.querySelectorAll('#settings-nav button').forEach(b => b.classList.toggle('active', b.dataset.g === settingsGroup));
+      const rows = SETTINGS_SCHEMA.filter(s => s.group === settingsGroup);
+      document.getElementById('settings-fields').innerHTML = rows.map(s => {
+        const val = SETTINGS_VALUES[s.key];
+        const ro = s.access === 'ro';
+        let control;
+        if (ro) {
+          control = `<input value="${val}" disabled>`;
+        } else if (s.type === 'bool') {
+          control = `<select data-key="${s.key}"><option value="false" ${!val ? 'selected' : ''}>выкл</option><option value="true" ${val ? 'selected' : ''}>вкл</option></select>`;
+        } else if (s.options) {
+          control = `<select data-key="${s.key}">${s.options.map(o => `<option ${o === val ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+        } else {
+          control = `<input type="${s.type === 'int' || s.type === 'float' ? 'number' : 'text'}" data-key="${s.key}" value="${val}" ${s.min !== undefined ? `min="${s.min}"` : ''} ${s.max !== undefined ? `max="${s.max}"` : ''} step="any">`;
+        }
+        return `<div class="set-row">
+          <div>
+            <div class="set-label">${s.label} <span class="badge ${ro ? 'badge-ro' : 'badge-rw'}">${ro ? 'только просмотр' : 'изменяемый'}</span></div>
+            <div class="set-key">${s.key}</div>
+            <div class="set-help">${s.help}</div>
+          </div>
+          <div class="set-input">${control}${s.unit ? `<span class="set-unit">${s.unit}</span>` : ''}</div>
+        </div>`;
+      }).join('');
+    }
+
+    async function saveSettings() {
+      const patch = {};
+      document.querySelectorAll('#settings-fields [data-key]').forEach(el => {
+        const s = SETTINGS_SCHEMA.find(x => x.key === el.dataset.key);
+        if (!s || s.access !== 'ro') return;
+        let v = el.value;
+        if (s.type === 'bool') v = (v === 'true');
+        else if (s.type === 'int') v = parseInt(v, 10);
+        else if (s.type === 'float') v = parseFloat(v);
+        if (v !== SETTINGS_VALUES[s.key]) { patch[s.key] = v; SETTINGS_VALUES[s.key] = v; }
+      });
+      if (!Object.keys(patch).length) { toast('Изменений нет'); return; }
+      try {
+        const res = await fetch('http://127.0.0.1:8003/api/organism/settings', {
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(patch)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        toast('Сохранено: ' + Object.keys(patch).length + ' ключ(ей)');
+      } catch (e) {
+        toast('API недоступен — изменения только на экране: ' + e.message);
+      }
+    }
+
+    function toast(msg) {
+      let t = document.getElementById('hub-toast');
+      if (!t) { t = document.createElement('div'); t.id = 'hub-toast'; t.className = 'toast'; document.body.appendChild(t); }
+      t.textContent = msg; t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
   </script>
   <!-- ГЛОБАЛЬНЫЙ ПЕРЕХВАТЧИК ОШИБОК И САМОПОМОЩЬ (:8003) -->
   <script src="http://127.0.0.1:8003/self_help_interceptor.js"></script>
