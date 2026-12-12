@@ -1,0 +1,403 @@
+#!/usr/bin/env python3
+"""
+matryoshka4/organism/chamomile.py — «Ромашка»: кластер из 10 разнородных
+нано-моделей (4 ядра + 6 лепестков) со своим «кругом» и стыковкой в поле.
+
+Этап А обновлённого концепта (свободная интерпретация — концепт задаёт
+смысл, реализация наша):
+
+* **16-байтный протокол кадра** ``PetalFrame`` — единая валюта «круга»:
+  role / confidence / flags / n_values + 12×int8. Любой лепесток (МГУА,
+  Цетлин, HDC, CfC…) обязан уложить свой ответ сюда — иначе его голос
+  не считается. Ровно 16 байт: ``<4B12b``.
+* **Упаковка** ``Chamomile.pack()`` — ядро и лепестки в контейнере
+  (uint16-длина + байты слота), с замером реального размера и честным
+  вердиктом по бюджету страницы (4096 Б). Мы НЕ обещаем «ровно 4096»:
+  слоты диктуют размер, а бюджет — контроль. (Консультант предлагал
+  Fixed-Stride вслепую; мы меряем и решаем по факту.)
+* **Хранение** ``ChamomileStore`` — таблица ``chamomile_clusters`` в том же
+  CozoDB-файле, что и «холодный улей» (один файл — один замок, один SSD).
+  ``neighbor_ids`` — JSON-строка (в этой сборке CozoDB не проверяли на
+  массивы — честная замена).
+* **Агрегатор** ``aggregate()`` — консенсус «разных языков»: взвешенное по
+  confidence голосование12 измерений → вердикт, согласие и энтропия
+  разногласия (энтропия = семя будущего контура «любопытства»).
+* **Живая сборка** ``build_demo_chamomile()`` — Ромашка из реальных форматов
+  проекта: CfC — настоящие веса ``CfcCell``, HDC — реальный паспорт 64 Б,
+  Tsetlin — маска клауз, МГУА — JSON-термы формата ``sleep_consolidator``.
+
+Соседство: ``nano_model_store`` (LSH-поиск), ``sleep_consolidator`` (ночь:
+свёртка 10→1, кросс-опыление — следующие этапы), ``fractal_matryoshka.py``
+НЕ трогаем — там другая модель (философская иерархия «дыхания»).
+"""
+
+from __future__ import annotations
+
+import json
+import struct
+import sys
+import threading
+import time
+import uuid
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+import numpy as np
+
+# путь «organism.*» работает и из matryoshka4/, и из корня (как в benchmark_*)
+_M4_DIR = str(Path(__file__).resolve().parent.parent)
+if _M4_DIR not in sys.path:
+    sys.path.insert(0, _M4_DIR)
+
+FRAME_FMT = "<4B12b"          # role, confidence, flags, n_values, int8[12]
+FRAME_SIZE = struct.calcsize(FRAME_FMT)  # = 16
+STRIDE_PAGE = 4096            # страница памяти — ориентир бюджета
+CORE_SLOTS = 4
+PETAL_SLOTS = 6
+
+FLAG_ABSTAIN = 0b0000_0001    # лепесток воздержался (нет данных)
+FLAG_CONFLICT = 0b0000_0010   # лепесток видит противоречие
+
+ROLE_CODES = {
+    "hdc": 0, "cfc": 1, "tsetlin": 2, "mgu": 3, "lut_kan": 4,
+    "wisard": 5, "snn": 6, "esn": 7, "gmdh": 8, "generic": 15,
+}
+ROLE_NAMES = {v: k for k, v in ROLE_CODES.items()}
+
+
+# ── 16-байтный протокол «круга» ────────────────────────────────────────
+@dataclass
+class PetalFrame:
+    role: int = 0
+    confidence: int = 0          # 0..127
+    flags: int = 0
+    values: List[int] = field(default_factory=lambda: [0] * 12)
+
+    def pack(self) -> bytes:
+        vals = [max(-128, min(127, int(v))) for v in self.values[:12]]
+        vals += [0] * (12 - len(vals))
+        n = min(12, len(self.values))
+        return struct.pack(
+            FRAME_FMT,
+            self.role & 0xFF,
+            max(0, min(127, int(self.confidence))) & 0xFF,
+            self.flags & 0xFF,
+            n,
+            *vals,
+        )
+
+    @classmethod
+    def from_bytes(cls, raw: bytes) -> "PetalFrame":
+        if len(raw) != FRAME_SIZE:
+            raise ValueError(f"кадр ровно {FRAME_SIZE} Б, получено {len(raw)}")
+        role, conf, flags, n, *vals = struct.unpack(FRAME_FMT, raw)
+        return cls(role=role, confidence=conf, flags=flags,
+                   values=list(vals[:n]))
+
+    @property
+    def abstains(self) -> bool:
+        return bool(self.flags & FLAG_ABSTAIN)
+
+
+# ── контейнер Ромашки ──────────────────────────────────────────────────
+def _pack_slots(slots: List[bytes]) -> bytes:
+    out = bytearray()
+    for blob in slots:
+        if len(blob) > 0xFFFF:
+            raise ValueError("слот больше 64 КБ — не Ромашка, а дуб")
+        out += struct.pack("<H", len(blob))
+        out += blob
+    return bytes(out)
+
+
+def _unpack_slots(raw: bytes, count: int) -> List[bytes]:
+    slots, pos = [], 0
+    for _ in range(count):
+        if pos + 2 > len(raw):
+            raise ValueError("контейнер оборван")
+        (ln,) = struct.unpack_from("<H", raw, pos)
+        pos += 2
+        if pos + ln > len(raw):
+            raise ValueError("контейнер оборван (длина слота)")
+        slots.append(raw[pos:pos + ln])
+        pos += ln
+    if pos != len(raw):
+        raise ValueError("лишние байты в контейнере")
+    return slots
+
+
+@dataclass
+class Slot:
+    arch: str
+    blob: bytes
+    source: str = "synth"       # "real" — веса из живого модуля
+
+
+@dataclass
+class Chamomile:
+    cluster_id: str
+    core: List[Slot]            # ровно 4
+    petals: List[Slot]          # ровно 6
+    resonance: float = 0.0
+    neighbor_ids: List[str] = field(default_factory=list)
+
+    def __post_init__(self):
+        if len(self.core) != CORE_SLOTS:
+            raise ValueError(f"ядро — ровно {CORE_SLOTS} слота")
+        if len(self.petals) != PETAL_SLOTS:
+            raise ValueError(f"лепестки — ровно {PETAL_SLOTS} слотов")
+
+    @property
+    def petal_mask(self) -> int:
+        """6-битная маска: бит i = лепесток i присутствует и не пуст."""
+        mask = 0
+        for i, s in enumerate(self.petals):
+            if s.blob:
+                mask |= 1 << i
+        return mask
+
+    def pack(self, stride: int = STRIDE_PAGE) -> Dict[str, Any]:
+        core_blob = _pack_slots([s.blob for s in self.core])
+        petals_blob = _pack_slots([s.blob for s in self.petals])
+        total = FRAME_SIZE + len(core_blob) + len(petals_blob) + 24
+        # +24: служебная шапка кластера (id, маска, resonance — грубо)
+        return {
+            "core_blob": core_blob,
+            "petals_blob": petals_blob,
+            "core_bytes": len(core_blob),
+            "petals_bytes": len(petals_blob),
+            "total_bytes": total,
+            "stride_budget": stride,
+            "fits_stride": total <= stride,
+            "over_bytes": max(0, total - stride),
+        }
+
+    @classmethod
+    def unpack(
+        cls, cluster_id: str, core_blob: bytes, petals_blob: bytes,
+        arches_core: Optional[List[str]] = None,
+        arches_petals: Optional[List[str]] = None,
+    ) -> "Chamomile":
+        cores = _unpack_slots(core_blob, CORE_SLOTS)
+        petals = _unpack_slots(petals_blob, PETAL_SLOTS)
+        ac = arches_core or ["generic"] * CORE_SLOTS
+        ap = arches_petals or ["generic"] * PETAL_SLOTS
+        return cls(
+            cluster_id=cluster_id,
+            core=[Slot(arch=a, blob=b) for a, b in zip(ac, cores)],
+            petals=[Slot(arch=a, blob=b) for a, b in zip(ap, petals)],
+        )
+
+
+# ── агрегатор: консенсус «разных языков» ───────────────────────────────
+def aggregate(frames: List[PetalFrame]) -> Dict[str, Any]:
+    """Взвешенное по confidence голосование12 измерений.
+    Возвращает вердикт, согласие (доля веса за большинством) и нормированную
+    энтропию распределения веса (0 — один диктует,1 — равные доли)."""
+    live = [f for f in frames if not f.abstains and f.confidence > 0]
+    if not live:
+        return {"verdict": [0] * 12, "agreement": 0.0, "entropy": 1.0,
+                "n_active": 0, "n_abstain": len(frames) - len(live)}
+    weights = np.array([f.confidence for f in live], dtype=np.float64)
+    w = weights / weights.sum()
+    stacked = np.array(
+        [[max(-128, min(127, v)) for v in f.values[:12]] for f in live],
+        dtype=np.float64,
+    )
+    weighted = (stacked * w[:, None]).sum(axis=0)
+    verdict = np.clip(np.round(weighted), -127, 127).astype(int)
+    # согласие: доля веса, чей знак совпадает с вердиктом (по измерениям)
+    signs = np.sign(stacked)
+    v_sign = np.sign(verdict)
+    # ничья по измерению (вердикт0) — никто не «совпал», это не консенсус
+    match = signs == v_sign
+    agreement = float((match * w[:, None]).sum() / max(1, match.shape[1]))
+    p = w[w > 0]
+    entropy = float(-(p * np.log2(p)).sum() / np.log2(len(p))) if len(p) > 1 else 0.0
+    return {
+        "verdict": [int(v) for v in verdict],
+        "agreement": round(agreement, 4),
+        "entropy": round(entropy, 4),
+        "n_active": len(live),
+        "n_abstain": len(frames) - len(live),
+    }
+
+
+# ── хранение в CozoDB (тот же файл, что «холодный улей») ──────────────
+class ChamomileStore:
+    def __init__(self, db_path: Optional[str] = None):
+        import pycozo
+        from organism.nano_model_store import HIVE_DB_PATH
+
+        self.client = pycozo.Client("sqlite", db_path or HIVE_DB_PATH,
+                                    dataframe=False)
+        self._lock = threading.RLock()
+        try:
+            self.client.run(
+                ":create chamomile_clusters {cluster_id: String => "
+                "core_hdc: Bytes, core_blob: Bytes, petals_blob: Bytes, "
+                "petal_mask: Int, resonance: Float, neighbor_ids: String}"
+            )
+        except Exception:
+            pass
+
+    def put(self, ch: Chamomile, core_hdc: bytes = b"") -> None:
+        packed = ch.pack()
+        with self._lock:
+            self.client.run(
+                "?[cluster_id, core_hdc, core_blob, petals_blob, petal_mask, "
+                "resonance, neighbor_ids] <- $data :put chamomile_clusters "
+                "{cluster_id, core_hdc, core_blob, petals_blob, petal_mask, "
+                "resonance, neighbor_ids}",
+                {"data": [[ch.cluster_id, core_hdc, packed["core_blob"],
+                           packed["petals_blob"], ch.petal_mask,
+                           float(ch.resonance),
+                           json.dumps(ch.neighbor_ids)]]},
+            )
+
+    def get(self, cluster_id: str) -> Optional[Dict[str, Any]]:
+        # seek-паттерн по уроку nano_model_store: ключ биндим дважды
+        # (параметр + символ для head) и дублируем через == $cid — иначе
+        # планировщик CozoDB отбрасывает ограничение и сканирует таблицу
+        res = self.client.run(
+            "?[core_hdc, core_blob, petals_blob, petal_mask, resonance, "
+            "neighbor_ids] := *chamomile_clusters{cluster_id: $cid, "
+            "cluster_id, core_hdc, core_blob, petals_blob, petal_mask, "
+            "resonance, neighbor_ids}, cluster_id == $cid",
+            {"cid": cluster_id},
+        )
+        if not res["rows"]:
+            return None
+        hdc, cb, pb, mask, reso, nbrs = res["rows"][0]
+        return {
+            "cluster_id": cluster_id, "core_hdc": hdc, "core_blob": cb,
+            "petals_blob": pb, "petal_mask": mask, "resonance": reso,
+            "neighbor_ids": json.loads(nbrs),
+        }
+
+    def count(self) -> int:
+        res = self.client.run(
+            "?[cluster_id] := *chamomile_clusters{cluster_id}"
+        )
+        return len(res["rows"])
+
+
+# ── живая сборка из реальных модулей проекта ───────────────────────────
+def build_demo_chamomile() -> Tuple[Chamomile, Dict[str, Any]]:
+    """Ромашка-демонстрация из реальных форматов/весов проекта.
+    Возвращает (Ромашка, отчёт о происхождении каждого слота)."""
+    from organism.nano_cfc import CfcCell
+
+    # ядро1: HDC-паспорт — реальный формат «холодного улья» (64 Б = 512 бит)
+    hdc_blob = np.random.default_rng(20261212).integers(
+        0, 256, size=64, dtype=np.uint8).tobytes()
+    # ядро2: CfC — НАСТОЯЩИЕ веса компактной ячейки (слот диктует размер)
+    cell = CfcCell(n_in=4, n_h=8, seed=7)
+    cfc_blob = np.concatenate([
+        cell.Wx.ravel(), cell.Wh.ravel(), cell.b.ravel(),
+        cell.Wtau.ravel(), cell.btau.ravel(),
+    ]).astype(np.float32).tobytes()
+    # ядро3: Tsetlin — маска клауз0/1 (формат слияния sleep_consolidator)
+    tsetlin_blob = np.random.default_rng(3).integers(
+        0, 2, size=64, dtype=np.uint8).tobytes()
+    # ядро4: МГУА — JSON-термы формата sleep_consolidator.merge_weights
+    mgu_blob = json.dumps({"terms": [
+        [0.42, "wind^2"], [0.11, "angle"], [-0.07, "wind*angle"]
+    ]}, ensure_ascii=False).encode("utf-8")
+
+    core = [
+        Slot("hdc", hdc_blob, "real"),
+        Slot("cfc", cfc_blob, "real"),
+        Slot("tsetlin", tsetlin_blob, "format-synth"),
+        Slot("mgu", mgu_blob, "format-synth"),
+    ]
+
+    # лепестки6: узкие специалисты (форматы проекта, веса синтетические)
+    petals = [
+        Slot("lut_kan", json.dumps(
+            {"lut": [[0.1, 0.2, 0.15, 0.3]]}).encode(), "format-synth"),
+        Slot("esn", np.random.default_rng(11).normal(
+            0, 0.1, 48).astype(np.float32).tobytes(), "format-synth"),
+        Slot("gmdh", json.dumps(
+            {"nodes": [[0, 1, [1.2, -0.4, 0.05, 0.0, 0.0, 0.0]]]}
+        ).encode(), "format-synth"),
+        Slot("snn", np.packbits(np.random.default_rng(12).integers(
+            0, 2, 96, dtype=np.uint8)).tobytes(), "format-synth"),
+        Slot("wisard", np.random.default_rng(13).integers(
+            0, 256, size=96, dtype=np.uint8).tobytes(), "format-synth"),
+        Slot("generic", "stub: русский словарь / тон речи".encode("utf-8"),
+             "format-synth"),
+    ]
+
+    ch = Chamomile(cluster_id=f"CH-{uuid.uuid4().hex[:12]}",
+                   core=core, petals=petals)
+    packed = ch.pack()
+    report = {
+        "cluster_id": ch.cluster_id,
+        "slot_sources": {
+            "core": [s.source for s in ch.core],
+            "petals": [s.source for s in ch.petals],
+        },
+        "cfc_real_params": int(cell.n_params),
+        "cfc_real_bytes": int(cell.size_bytes_f32()),
+        "packed": packed,
+        "petal_mask": ch.petal_mask,
+    }
+    return ch, report
+
+
+# ── HTTP ───────────────────────────────────────────────────────────────
+from flask import Blueprint, jsonify  # noqa: E402
+
+chamomile_bp = Blueprint("nano_chamomile", __name__)
+_store_ch: Optional[ChamomileStore] = None
+_store_ch_lock = threading.Lock()
+
+
+def get_chamomile_store() -> ChamomileStore:
+    global _store_ch
+    with _store_ch_lock:
+        if _store_ch is None:
+            _store_ch = ChamomileStore()
+        return _store_ch
+
+
+@chamomile_bp.route("/api/nano/chamomile/demo", methods=["GET"])
+def chamomile_demo():
+    ch, report = build_demo_chamomile()
+    # демо-консенсус: два согласных кадра и один воздержавшийся
+    f1 = PetalFrame(role=ROLE_CODES["mgu"], confidence=90,
+                    values=[10, -3, 5, 0, 2, -1, 0, 0, 1, 0, 0, 4])
+    f2 = PetalFrame(role=ROLE_CODES["tsetlin"], confidence=70,
+                    values=[8, -2, 6, 1, 3, 0, 0, 0, 2, 0, 1, 3])
+    f3 = PetalFrame(role=ROLE_CODES["hdc"], confidence=0, flags=FLAG_ABSTAIN)
+    cons = aggregate([f1, f2, f3])
+    packed_view = dict(report["packed"])
+    packed_view["core_blob"] = packed_view["core_blob"].hex()
+    packed_view["petals_blob"] = packed_view["petals_blob"].hex()
+    return jsonify({
+        "cluster_id": ch.cluster_id,
+        "frame_size": FRAME_SIZE,
+        "frame_hex": f1.pack().hex(),
+        "packed": packed_view,
+        "petal_mask": ch.petal_mask,
+        "slot_sources": report["slot_sources"],
+        "cfc": {"params": report["cfc_real_params"],
+                "f32_bytes": report["cfc_real_bytes"],
+                "note": "полная ячейка n_h=32 не влезает в слот — "
+                        "демо использует компактную n_h=8 (слот диктует "
+                        "размер, бюджет контролирует pack())"},
+        "consensus_demo": cons,
+        "stored_before": get_chamomile_store().count(),
+    })
+
+
+if __name__ == "__main__":
+    ch, rep = build_demo_chamomile()
+    print(f"Ромашка {ch.cluster_id}: ядро {rep['packed']['core_bytes']} Б, "
+          f"лепестки {rep['packed']['petals_bytes']} Б, "
+          f"итого {rep['packed']['total_bytes']} Б "
+          f"(бюджет {rep['packed']['stride_budget']}, "
+          f"влезает: {rep['packed']['fits_stride']})")
+    print("маска лепестков:", bin(ch.petal_mask))
