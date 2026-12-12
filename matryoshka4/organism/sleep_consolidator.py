@@ -224,8 +224,11 @@ class SleepConsolidator:
                           max_hamming: int = 48,
                           max_groups: int = 5) -> Dict[str, Any]:
         """Свернуть готовые Ромашки с похожими ядрами в Мета-Ромашку
-        второго уровня (концепт: «ночной сон сам сворачивает10 накопленных»).
-        Жадная кластеризация по Хэммингу core_hdc — O(окно²), окно ограничено."""
+        второго уровня (концепт: «ночной сон сам сворачивает10 накопленных»;
+        «почкование» — 10 тесно связанных микро-узлов порождают новый узел).
+        Жадная кластеризация по Хэммингу core_hdc — O(окно²), окно ограничено.
+        Состав 4+6: первые 4 члена — центр (самые стабильные по resonance),
+        остальные 6 — лепестки."""
         cs = self.chamomile_store
         res = cs.client.run(
             "?[cluster_id, core_hdc, resonance] := "
@@ -255,7 +258,11 @@ class SleepConsolidator:
                 folded_members.append(members)
                 groups_folded += 1
                 members_used += len(members)
-        # запись мета-узлов после кластеризации (мажоритарное ядро)
+        # запись мета-узлов после кластеризации (мажоритарное ядро);
+        # 4+6: центр — самые стабильные (resonance), лепестки — остальные
+        res_by_id = {cid: r for cid, _, r in daisies}
+        for members in folded_members:
+            members.sort(key=lambda m: -res_by_id.get(m, 0.0))
         for gi, members in enumerate(folded_members):
             hdc_all = [hdc_by_id[m] for m in members if m in hdc_by_id]
             merged = self.merge_passports(hdc_all) if hdc_all else b""
@@ -295,6 +302,11 @@ class SleepConsolidator:
                 used.update(members)
                 folded.append(members)
         cores = {g["group_id"]: g["core_hdc"] for g in metas}
+        res_by_id = {g["group_id"]: float(g.get("resonance") or 0.0)
+                     for g in metas}
+        for members in folded:
+            # 4+6: центр — самые стабильные группы, лепестки — остальные
+            members.sort(key=lambda m: -res_by_id.get(m, 0.0))
         for gi, members in enumerate(folded):
             merged = self.merge_passports([cores[m] for m in members])
             cs.put_group(

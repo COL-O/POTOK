@@ -278,6 +278,54 @@ class TestFractal(unittest.TestCase):
         self.assertEqual(out["path"], [])
         self.assertEqual(out["candidates"], [])
         self.assertEqual(out["depth"], 0)
+        self.assertIsNone(out["lateral"])
+
+    def test_fold_orders_center_first(self):
+        """4+6: в центре узла — 4 самых стабильных (resonance)."""
+        base = _hdc(1)
+        for i in range(10):
+            ch = _make_daisy(f"CH-{i}", base)
+            ch.resonance = float(i)  # стабильность растёт с номером
+            self.ch.put(ch)
+        self.sc.fold_meta_daisies(min_members=10)
+        g = self.ch.list_groups(kind="meta")[0]
+        self.assertEqual(len(g["member_ids"]), 10)
+        self.assertEqual(g["member_ids"][:4],
+                         ["CH-9", "CH-8", "CH-7", "CH-6"])  # центр
+        self.assertEqual(g["member_ids"][4], "CH-5")          # лепестки
+
+    def test_route_lateral_step(self):
+        """Двойная проводимость: спуск слаб → шаг вбок к лучшему семейству."""
+        from matryoshka4.organism.chamomile import route
+        q = _hdc(50)
+        # два семейства попадают в топ-2 корневого среза (64 бита),
+        # но их Ромашки далеки от запроса
+        for tag, seed in (("X", 999), ("Y", 888)):
+            for i in range(2):
+                self.ch.put(_make_daisy(f"CH-{tag}{i}", _hdc(seed + i)))
+            self._meta(f"M-{tag}", _hdc(seed), [f"CH-{tag}0", f"CH-{tag}1"])
+            # корень X/Y совпадает с q → корневой срез 64 бита = 1.0
+            self.ch.put_group(f"META2-{tag}", kind="meta", level=3,
+                              member_ids=[f"M-{tag}"], core_hdc=bytes(q))
+        # семейство Z — полное ядро = запрос, но корень в первых 8 байтах
+        # намеренно далёк → в топ-2 корневого среза не попадает
+        for i in range(2):
+            self.ch.put(_make_daisy(f"CH-Z{i}", q))
+        self._meta("M-Z", q, ["CH-Z0", "CH-Z1"])
+        far = bytearray(q)
+        for i in range(8):
+            far[i] ^= 0xFF
+        self.ch.put_group("META2-Z", kind="meta", level=3,
+                          member_ids=["M-Z"], core_hdc=bytes(far))
+        out = route(q, k=4, store=self.ch)
+        # спуск ушёл в X/Y (слабые кандидаты) и шагнул вбок к Z
+        self.assertIsNotNone(out["lateral"])
+        self.assertEqual(out["lateral"]["to"], "M-Z")
+        top = out["candidates"][0]
+        self.assertEqual(top["cluster_id"], "CH-Z0")
+        self.assertEqual(top["jaccard"], 1.0)
+        for c in out["candidates"]:
+            self.assertIn(c["role"], ("core", "petal"))
 
 
 if __name__ == "__main__":
