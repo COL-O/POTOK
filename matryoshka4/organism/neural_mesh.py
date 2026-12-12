@@ -48,6 +48,7 @@ from organism.tsetlin_machine import tsetlin_bp
 from organism.hdc_binary import hdc_binary_bp
 from organism.reservoir_prc import reservoir_bp
 from organism.rns_system import rns_bp
+from organism.cheatsheet import cheatsheet_bp
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
@@ -68,6 +69,7 @@ app.register_blueprint(tsetlin_bp)
 app.register_blueprint(hdc_binary_bp)
 app.register_blueprint(reservoir_bp)
 app.register_blueprint(rns_bp)
+app.register_blueprint(cheatsheet_bp)
 
 # Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
 autonomous_pulse.start()
