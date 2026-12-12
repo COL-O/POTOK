@@ -485,7 +485,23 @@ def route(hdc: bytes, k: int = 5,
                 if did not in cands or j > cands[did][0]:
                     cands[did] = (j, role)
 
-    # 3) латеральный шаг («двойная проводимость»): вбок, если спуск слаб
+    # 3) одиночные Ромашки вне дерева — плоский добор (новые/не свёрнутые
+    #    ночью: пока не влиты в мета-узел, они видны только так)
+    members_all = {m for g in lvl2.values() for m in g.get("member_ids", [])}
+    loose_scanned = 0
+    for cid, chdc in st.client.run(
+            "?[cluster_id, core_hdc] := "
+            "*chamomile_clusters{cluster_id, core_hdc}")["rows"]:
+        if loose_scanned >= 512:
+            break
+        if cid in members_all or not chdc or len(chdc) != 64:
+            continue
+        loose_scanned += 1
+        j = NanoModelStore.jaccard(hdc, chdc)
+        if cid not in cands or j > cands[cid][0]:
+            cands[cid] = (j, "loose")
+
+    # 4) латеральный шаг («двойная проводимость»): вбок, если спуск слаб
     lateral: Optional[Dict[str, Any]] = None
     best_j = max((v[0] for v in cands.values()), default=0.0)
     if best_j < 0.6 and branches:
