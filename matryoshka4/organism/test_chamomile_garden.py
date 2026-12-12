@@ -205,8 +205,8 @@ class TestCycleIntegration(unittest.TestCase):
             chamomile_store=ch)
         stats = sc.consolidate_cycle(prune=False)
         self.assertEqual(stats["phase"], "done")
-        for key in ("fold_groups_folded", "pollinate_pairs",
-                    "gardener_checked"):
+        for key in ("fold_groups_folded", "fold2_groups_folded",
+                    "pollinate_pairs", "gardener_checked"):
             self.assertIn(key, stats)
             self.assertEqual(stats[key], 0)  # пустой сад — честные нули
 
@@ -219,6 +219,65 @@ class TestCycleIntegration(unittest.TestCase):
         self.assertEqual(g["level"], 2)
         self.assertEqual(g["member_ids"], ["a", "b"])
         self.assertIsNone(ch.get_group("META-НЕТ"))
+
+
+class TestFractal(unittest.TestCase):
+    """Фрактальность: Мета-Ромашки сворачиваются в Мета-Мета («Матрёшка»)."""
+
+    def setUp(self):
+        self.ch = ChamomileStore(db_path=tempfile.mktemp(suffix=".db"))
+        self.sc = SleepConsolidator(
+            NanoModelStore(db_path=tempfile.mktemp(suffix=".db")),
+            chamomile_store=self.ch)
+
+    def _meta(self, gid: str, hdc: bytes, members):
+        self.ch.put_group(gid, kind="meta", level=2,
+                          member_ids=members, core_hdc=hdc)
+
+    def test_fold_fractal_merges_similar_metas(self):
+        base = _hdc(21)
+        for i in range(3):
+            self._meta(f"M-{i}", _hdc(21, flip_bits=i * 3), [f"d{i}"])
+        self._meta("M-JUNK", _hdc(999), ["dj"])  # чужое ядро — не войдёт
+        out = self.sc.fold_fractal(min_members=3)
+        self.assertEqual(out["groups_folded"], 1)
+        self.assertEqual(out["metas_used"], 3)
+        lvl3 = [g for g in self.ch.list_groups(kind="meta")
+                if g["level"] == 3]
+        self.assertEqual(len(lvl3), 1)
+        self.assertEqual(sorted(lvl3[0]["member_ids"]),
+                         ["M-0", "M-1", "M-2"])
+        self.assertEqual(len(lvl3[0]["core_hdc"]), 64)
+
+    def test_fold_fractal_too_few(self):
+        self._meta("M-0", _hdc(21), ["d0"])
+        self._meta("M-1", _hdc(21, flip_bits=3), ["d1"])
+        out = self.sc.fold_fractal(min_members=3)
+        self.assertEqual(out["groups_folded"], 0)
+
+    def test_route_descends_tree(self):
+        from matryoshka4.organism.chamomile import route
+        base = _hdc(33)
+        for i in range(3):
+            self.ch.put(_make_daisy(f"CH-F{i}", _hdc(33, flip_bits=i * 4)))
+        self._meta("M-0", base, ["CH-F0", "CH-F1", "CH-F2"])
+        self.ch.put_group("META2-0", kind="meta", level=3,
+                          member_ids=["M-0"], core_hdc=base)
+        out = route(base, k=2, store=self.ch)
+        self.assertEqual(out["depth"], 2)
+        self.assertEqual([p["level"] for p in out["path"]], [3, 2])
+        self.assertEqual(out["path"][0]["jaccard"], 1.0)
+        # внизу — Ромашки, точное ядро первым
+        self.assertEqual(out["candidates"][0]["cluster_id"], "CH-F0")
+        self.assertEqual(out["candidates"][0]["jaccard"], 1.0)
+        self.assertEqual(len(out["candidates"]), 2)  # k=2
+
+    def test_route_empty_tree(self):
+        from matryoshka4.organism.chamomile import route
+        out = route(_hdc(1), store=self.ch)
+        self.assertEqual(out["path"], [])
+        self.assertEqual(out["candidates"], [])
+        self.assertEqual(out["depth"], 0)
 
 
 if __name__ == "__main__":
