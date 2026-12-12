@@ -50,6 +50,7 @@ from organism.reservoir_prc import reservoir_bp
 from organism.rns_system import rns_bp
 from organism.cheatsheet import cheatsheet_bp
 from organism.gmdh_formula import gmdh_bp
+from organism.local_ai_pipeline import pipeline_bp
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
@@ -72,6 +73,7 @@ app.register_blueprint(reservoir_bp)
 app.register_blueprint(rns_bp)
 app.register_blueprint(cheatsheet_bp)
 app.register_blueprint(gmdh_bp)
+app.register_blueprint(pipeline_bp)
 
 # Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
 autonomous_pulse.start()
