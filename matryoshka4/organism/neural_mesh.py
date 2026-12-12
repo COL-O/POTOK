@@ -55,6 +55,7 @@ from organism.nano_chat import chat_bp
 from organism.nano_model_store import store_bp
 from organism.sleep_consolidator import sleep_bp
 from organism.chamomile import chamomile_bp
+from organism.mrl_slices import mrl_bp
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
@@ -82,6 +83,7 @@ app.register_blueprint(chat_bp)
 app.register_blueprint(store_bp)
 app.register_blueprint(sleep_bp)
 app.register_blueprint(chamomile_bp)
+app.register_blueprint(mrl_bp)
 
 # Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
 autonomous_pulse.start()
