@@ -6,15 +6,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
     :root {
-      --bg: #0b0f19;
-      --card-bg: #131b2e;
-      --card-border: #1e293b;
-      --accent-cyan: #06b6d4;
-      --accent-emerald: #10b981;
-      --accent-amber: #f59e0b;
+      --bg: #f5f7f8;
+      --card-bg: #f5f5f5;
+      --card-border: #d4d4d4;
+      --accent-cyan: #0e7490;
+      --accent-emerald: #059669;
+      --accent-amber: #b45309;
       --accent-rose: #ef4444;
-      --text-main: #f8fafc;
-      --text-dim: #94a3b8;
+      --text-main: #262626;
+      --text-dim: #5f5f5f;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
     body { background-color: var(--bg); color: var(--text-main); line-height: 1.5; padding: 20px; }
@@ -33,23 +33,23 @@
     
     /* Схема цеха */
     .shopfloor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
-    .cell-box { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--card-border); border-radius: 8px; padding: 14px; position: relative; transition: all 0.2s; }
+    .cell-box { background: #f5f7f8; border: 1px solid var(--card-border); border-radius: 8px; padding: 14px; position: relative; transition: all 0.2s; }
     .cell-box.active { border-color: var(--accent-cyan); box-shadow: 0 0 15px rgba(6,182,212,0.2); }
-    .cell-title { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+    .cell-title { font-size: 14px; font-weight: 700; color: #262626; margin-bottom: 4px; }
     .cell-sub { font-size: 12px; color: var(--text-dim); margin-bottom: 8px; }
-    .cell-robot { font-size: 11px; background: rgba(30,41,59,0.8); padding: 4px 6px; border-radius: 4px; display: inline-block; color: var(--accent-cyan); }
+    .cell-robot { font-size: 11px; background: rgba(63,121,148,0.12); padding: 4px 6px; border-radius: 4px; display: inline-block; color: var(--accent-cyan); }
 
     /* AGV статус */
     .agv-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-    .agv-card { background: #0f172a; border: 1px dashed #334155; padding: 10px; border-radius: 6px; font-size: 12px; }
+    .agv-card { background: #ffffff; border: 1px dashed #334155; padding: 10px; border-radius: 6px; font-size: 12px; }
 
     /* Кнопки управления */
     .btn { background: #2563eb; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; }
     .btn:hover { background: #1d4ed8; }
-    .btn-emerald { background: var(--accent-emerald); color: #042f2e; }
+    .btn-emerald { background: var(--accent-emerald); color: #f0fdfa; }
     .btn-emerald:hover { background: #059669; }
     .btn-outline { background: transparent; border: 1px solid #475569; color: var(--text-dim); }
-    .btn-outline:hover { border-color: #94a3b8; color: #fff; }
+    .btn-outline:hover { border-color: #5f5f5f; color: #262626; }
 
     /* Таблицы */
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -57,11 +57,11 @@
     td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.05); }
 
     /* Консоль логов */
-    .console-log { background: #070a12; border: 1px solid #1e293b; border-radius: 6px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; height: 180px; overflow-y: auto; color: #38bdf8; }
+    .console-log { background: #f5f7f8; border: 1px solid #d4d4d4; border-radius: 6px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; height: 180px; overflow-y: auto; color: #0369a1; }
     .log-line { margin-bottom: 4px; }
 
     /* Datalog редактор */
-    textarea.cozo-input { width: 100%; background: #070a12; border: 1px solid var(--card-border); color: #a5f3fc; font-family: monospace; font-size: 12px; padding: 8px; border-radius: 6px; height: 80px; resize: vertical; margin-bottom: 8px; }
+    textarea.cozo-input { width: 100%; background: #f5f7f8; border: 1px solid var(--card-border); color: #0e7490; font-family: monospace; font-size: 12px; padding: 8px; border-radius: 6px; height: 80px; resize: vertical; margin-bottom: 8px; }
   </style>
 </head>
 <body>
@@ -111,7 +111,7 @@
       <div class="card">
         <h2>
           <span>CozoDB Datalog Console (Дедуктивное рассуждение)</span>
-          <select id="cozo-db-select" style="background:#0f172a; color:#fff; border:1px solid #334155; padding:4px 8px; border-radius:4px; font-size:12px;">
+          <select id="cozo-db-select" style="background:#ffffff; color:#262626; border:1px solid #8a8a8a; padding:4px 8px; border-radius:4px; font-size:12px;">
             <option value="reconcile">reconcile.db (Сличение и адаптеры)</option>
             <option value="graph">graph.db (Топология и AGV пути)</option>
             <option value="predict">predict.db (RUL и износ инструмента)</option>
@@ -140,7 +140,7 @@
             <tr><th>Узел</th><th>Донор</th><th>Статус</th></tr>
           </thead>
           <tbody id="reconcile-table">
-            <tr><td colspan="3" style="text-align:center; color:#64748b;">Загрузка правил...</td></tr>
+            <tr><td colspan="3" style="text-align:center; color:#5f5f5f;">Загрузка правил...</td></tr>
           </tbody>
         </table>
       </div>
@@ -203,8 +203,8 @@
           const div = document.createElement('div');
           div.className = 'agv-card';
           div.innerHTML = `
-            <div style="font-weight:700; color:#38bdf8;">🚜 ${a.agv_id} (${a.model})</div>
-            <div style="color:#94a3b8;">Позиция: <b>${a.current_cell}</b> • Батарея: <b>${a.battery_pct}%</b></div>
+            <div style="font-weight:700; color:#0369a1;">🚜 ${a.agv_id} (${a.model})</div>
+            <div style="color:#5f5f5f;">Позиция: <b>${a.current_cell}</b> • Батарея: <b>${a.battery_pct}%</b></div>
             <div>Статус: <span class="badge badge-emerald" style="padding:1px 6px; font-size:10px;">${a.status}</span></div>
           `;
           agvBox.appendChild(div);
@@ -255,12 +255,12 @@
         data.tools_diagnostics.forEach(t => {
           const badgeClass = t.health_status === 'HEALTHY' ? 'badge-emerald' : (t.health_status === 'WARNING' ? 'badge-amber' : 'badge-rose');
           box.innerHTML += `
-            <div style="background:#0f172a; border:1px solid #1e293b; border-radius:6px; padding:10px; margin-bottom:8px; font-size:12px;">
+            <div style="background:#ffffff; border:1px solid #d4d4d4; border-radius:6px; padding:10px; margin-bottom:8px; font-size:12px;">
               <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
                 <b>${t.tool_name}</b>
                 <span class="badge ${badgeClass}">${t.health_status}</span>
               </div>
-              <div style="color:#94a3b8; display:flex; justify-content:space-between;">
+              <div style="color:#5f5f5f; display:flex; justify-content:space-between;">
                 <span>Ячейка: ${t.cell_id}</span>
                 <span>Износ: <b>${t.wear_pct}%</b></span>
                 <span>RUL: <b>${t.rul_hours} ч</b></span>
@@ -275,7 +275,7 @@
 
     async function triggerAssemblyCycle() {
       const logBox = document.getElementById('assembly-log');
-      logBox.innerHTML += `<div class="log-line" style="color:#f59e0b;">[COMMAND] Получен запрос на сборку LifeTrac V1...</div>`;
+      logBox.innerHTML += `<div class="log-line" style="color:#b45309;">[COMMAND] Получен запрос на сборку LifeTrac V1...</div>`;
       logBox.scrollTop = logBox.scrollHeight;
 
       try {
@@ -287,7 +287,7 @@
         const result = await res.json();
         
         result.log.forEach(line => {
-          logBox.innerHTML += `<div class="log-line" style="color:#a7f3d0;">${line}</div>`;
+          logBox.innerHTML += `<div class="log-line" style="color:#059669;">${line}</div>`;
         });
         logBox.scrollTop = logBox.scrollHeight;
         loadDigitalTwin();

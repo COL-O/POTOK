@@ -6,17 +6,17 @@
   <title>Штаб Самопомощи и Иммунного Исцеления — МАТРЁШКА-4</title>
   <style>
     :root {
-      --bg: #0b0f19;
-      --surface: #111827;
-      --card-border: #1f293d;
-      --rose: #f43f5e;
+      --bg: #f5f7f8;
+      --surface: #ffffff;
+      --card-border: #d4d4d4;
+      --rose: #e11d48;
       --rose-glow: rgba(244, 63, 94, 0.25);
-      --cyan: #06b6d4;
-      --emerald: #10b981;
-      --amber: #f59e0b;
-      --text: #f8fafc;
-      --text-dim: #94a3b8;
-      --text-muted: #64748b;
+      --cyan: #0e7490;
+      --emerald: #059669;
+      --amber: #b45309;
+      --text: #262626;
+      --text-dim: #5f5f5f;
+      --text-muted: #5f5f5f;
       --radius: 8px;
     }
 
@@ -37,18 +37,18 @@
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-icon {
       width: 34px; height: 34px; border-radius: 8px;
-      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      background: linear-gradient(135deg, #fb7185, #be123c);
       display: flex; align-items: center; justify-content: center;
       font-size: 18px; box-shadow: 0 0 12px rgba(244, 63, 94, 0.4);
     }
-    .brand-text h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; color: #fff; }
+    .brand-text h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; color: #262626; }
     .brand-text p { font-size: 11px; color: var(--text-dim); }
 
     .header-actions { display: flex; align-items: center; gap: 10px; }
 
     /* НАВИГАЦИОННАЯ ПАНЕЛЬ ВКЛАДОК */
     .tabs-bar {
-      background: #0d1322;
+      background: #ffffff;
       border-bottom: 1px solid var(--card-border);
       padding: 0 24px;
       display: flex;
@@ -68,14 +68,14 @@
       gap: 8px;
       transition: all 0.2s;
     }
-    .tab-btn:hover { color: #fff; background: rgba(255,255,255,0.03); }
+    .tab-btn:hover { color: #262626; background: #f5f5f5; }
     .tab-btn.active {
       color: var(--cyan);
       border-bottom-color: var(--cyan);
       background: rgba(6, 182, 212, 0.06);
     }
     .badge-count {
-      background: #1e293b;
+      background: #d4d4d4;
       color: var(--text-dim);
       border-radius: 10px;
       padding: 1px 7px;
@@ -88,7 +88,7 @@
 
     /* СТРОКА СТАТУСА АВТОПОЭЗИСА */
     .status-ribbon {
-      background: #090e1a;
+      background: #f5f7f8;
       border-bottom: 1px solid var(--card-border);
       padding: 8px 24px;
       display: flex;
@@ -113,7 +113,7 @@
 
     .banner-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .banner-title { font-size: 14px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
-    .banner-body { font-size: 12px; color: #cbd5e1; margin-bottom: 10px; }
+    .banner-body { font-size: 12px; color: #a3a3a3; margin-bottom: 10px; }
     .banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
     /* СЕТКА СТРАНИЦЫ */
@@ -137,11 +137,11 @@
       align-items: center;
       gap: 10px;
     }
-    .dept-item:hover { border-color: var(--cyan); background: #1a2744; }
+    .dept-item:hover { border-color: var(--cyan); background: #e2ebef; }
     .dept-item.active { border-color: var(--rose); background: rgba(244,63,94,0.1); box-shadow: 0 0 10px rgba(244,63,94,0.15); }
     .dept-icon { font-size: 20px; width: 28px; text-align: center; }
     .dept-info { flex: 1; overflow: hidden; }
-    .dept-name { font-weight: 700; color: #fff; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dept-name { font-weight: 700; color: #262626; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .dept-sub { font-size: 11px; color: var(--text-dim); }
 
     /* СЕТКА ПОРТОВ */
@@ -156,7 +156,7 @@
     }
     .ports-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     .port-pill {
-      background: #0b1120;
+      background: #f5f5f5;
       border: 1px solid var(--card-border);
       border-radius: 4px;
       padding: 4px 6px;
@@ -183,16 +183,16 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 12px;
-      border-bottom: 1px solid rgba(255,255,255,0.05);
+      border-bottom: 1px solid rgba(0,0,0,0.08);
       padding-bottom: 10px;
     }
-    .card-title { font-size: 14px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 8px; }
+    .card-title { font-size: 14px; font-weight: 800; color: #262626; display: flex; align-items: center; gap: 8px; }
     .card-sub { font-size: 11px; color: var(--text-dim); }
 
     /* КНОПКИ */
     .btn {
-      background: #1e293b;
-      color: #fff;
+      background: #e5e5e5;
+      color: #262626;
       border: 1px solid var(--card-border);
       border-radius: 6px;
       padding: 6px 12px;
@@ -209,13 +209,13 @@
     .btn-sm { padding: 4px 8px; font-size: 11px; }
     .btn-rose { background: var(--rose); border-color: #e11d48; color: #fff; }
     .btn-rose:hover { background: #e11d48; }
-    .btn-cyan { background: var(--cyan); border-color: #0891b2; color: #000; font-weight: 700; }
-    .btn-cyan:hover { background: #0891b2; color: #fff; }
-    .btn-emerald { background: var(--emerald); border-color: #059669; color: #000; font-weight: 700; }
+    .btn-cyan { background: var(--cyan); border-color: #0e7490; color: #fff; font-weight: 700; }
+    .btn-cyan:hover { background: #0e7490; color: #fff; }
+    .btn-emerald { background: var(--emerald); border-color: #059669; color: #fff; font-weight: 700; }
     .btn-emerald:hover { background: #059669; color: #fff; }
-    .btn-github { background: #24292e; border-color: #444d56; color: #fff; }
-    .btn-github:hover { background: #2f363d; border-color: #6a737d; }
-    .btn-secondary { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); color: #cbd5e1; }
+    .btn-github { background: #24292e; border-color: #5f5f5f; color: #fff; }
+    .btn-github:hover { background: #2f363d; border-color: #737373; }
+    .btn-secondary { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); color: #a3a3a3; }
     .btn-secondary:hover { background: rgba(255,255,255,0.12); color: #fff; }
 
     /* КАРТОЧКИ ИСТОЧНИКОВ ЗНАНИЙ (SOURCES) */
@@ -226,7 +226,7 @@
       margin-top: 14px;
     }
     .source-card {
-      background: #0f172a;
+      background: #ffffff;
       border: 1px solid var(--card-border);
       border-radius: var(--radius);
       padding: 14px 16px;
@@ -242,8 +242,8 @@
       box-shadow: 0 4px 14px rgba(0,0,0,0.3);
     }
     .source-card.is-default {
-      border-color: #10b981;
-      background: linear-gradient(180deg, rgba(16,185,129,0.06) 0%, #0f172a 100%);
+      border-color: #059669;
+      background: linear-gradient(180deg, rgba(16,185,129,0.06) 0%, #ffffff 100%);
     }
     .source-card.is-disabled {
       opacity: 0.6;
@@ -288,14 +288,14 @@
       text-transform: uppercase;
     }
     .badge-default { background: rgba(16,185,129,0.2); color: var(--emerald); border: 1px solid rgba(16,185,129,0.4); }
-    .badge-type-github { background: rgba(36,41,46,0.8); color: #fff; border: 1px solid #444d56; }
+    .badge-type-github { background: rgba(36,41,46,0.8); color: #fff; border: 1px solid #5f5f5f; }
     .badge-type-local { background: rgba(59,130,246,0.2); color: #93c5fd; border: 1px solid rgba(59,130,246,0.4); }
-    .badge-type-web { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
-    .badge-tag { background: #1e293b; color: #94a3b8; font-size: 9px; padding: 1px 5px; }
+    .badge-type-web { background: rgba(245,158,11,0.2); color: #b45309; border: 1px solid rgba(245,158,11,0.4); }
+    .badge-tag { background: #d4d4d4; color: #5f5f5f; font-size: 9px; padding: 1px 5px; }
 
     .source-desc {
       font-size: 11px;
-      color: #cbd5e1;
+      color: #a3a3a3;
       line-height: 1.4;
     }
     .source-footer {
@@ -346,7 +346,7 @@
       justify-content: center;
     }
     .modal-box {
-      background: #111827;
+      background: #262626;
       border: 1px solid var(--card-border);
       border-radius: var(--radius);
       width: 90%;
@@ -360,7 +360,7 @@
     .form-group { display: flex; flex-direction: column; gap: 6px; }
     .form-group label { font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; }
     .form-control {
-      background: #090e1a;
+      background: #f5f7f8;
       border: 1px solid var(--card-border);
       border-radius: 6px;
       color: #fff;
@@ -373,13 +373,13 @@
 
     /* ТЕРМИНАЛ И ЛОГИ */
     .terminal-box {
-      background: #080c14;
+      background: #f5f5f5;
       border: 1px solid var(--card-border);
       border-radius: 6px;
       padding: 10px 12px;
       font-family: "JetBrains Mono", Menlo, monospace;
       font-size: 11px;
-      color: #a5f3fc;
+      color: #0e7490;
       max-height: 220px;
       overflow-y: auto;
       white-space: pre-wrap;
@@ -393,7 +393,7 @@
       text-align: left;
     }
     .incidents-table th {
-      background: #0c1220;
+      background: #f5f5f5;
       padding: 8px 10px;
       color: var(--text-muted);
       border-bottom: 1px solid var(--card-border);
@@ -419,8 +419,8 @@
       </div>
     </div>
     <div class="header-actions">
-      <div style="font-size:11px; color:#34d399; font-weight:700; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); border-radius:6px; padding:4px 10px; display:flex; align-items:center; gap:6px;">
-        <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981; animation:pulse 1.5s infinite;"></span>
+      <div style="font-size:11px; color:#059669; font-weight:700; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); border-radius:6px; padding:4px 10px; display:flex; align-items:center; gap:6px;">
+        <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#059669; animation:pulse 1.5s infinite;"></span>
         24/7 АВТОНОМНЫЙ РЕЖИМ
       </div>
       <button class="btn btn-secondary btn-sm" onclick="triggerImmuneScan()" title="Принудительный такт иммунного сканирования">
@@ -434,14 +434,14 @@
   <!-- СТРОКА СТАТУСА И ТОПОЛОГИИ -->
   <div class="status-ribbon">
     <div class="left">
-      <span style="color:#cbd5e1;">🛡️ Топология DAG: <b>CozoDB / Locks ➔ COL-A (:9067) ➔ tb-core (:3300) ➔ IOTA (:8081) ➔ Хаб (:8200)</b></span>
+      <span style="color:#a3a3a3;">🛡️ Топология DAG: <b>CozoDB / Locks ➔ COL-A (:9067) ➔ tb-core (:3300) ➔ IOTA (:8081) ➔ Хаб (:8200)</b></span>
       <span style="color:var(--text-muted);">|</span>
-      <span style="color:#a5f3fc;">Пульс: <b>20 bpm (каждые 3 сек)</b></span>
+      <span style="color:#0e7490;">Пульс: <b>20 bpm (каждые 3 сек)</b></span>
       <span style="color:var(--text-muted);">|</span>
-      <span style="color:#fcd34d;">Основной репозиторий: <a id="ribbon-default-repo" href="https://github.com/COL-O/POTOK" target="_blank" style="color:#fcd34d; font-weight:700; text-decoration:none;">COL-O/POTOK</a></span>
+      <span style="color:#b45309;">Основной репозиторий: <a id="ribbon-default-repo" href="https://github.com/COL-O/POTOK" target="_blank" style="color:#b45309; font-weight:700; text-decoration:none;">COL-O/POTOK</a></span>
     </div>
     <div class="right">
-      <span style="color:#34d399; font-weight:700;">⚡ Предотвращено аварий организмом: <b id="stat-auto-healed" style="font-size:13px; color:#fff;">0</b></span>
+      <span style="color:#059669; font-weight:700;">⚡ Предотвращено аварий организмом: <b id="stat-auto-healed" style="font-size:13px; color:#fff;">0</b></span>
     </div>
   </div>
 
@@ -470,7 +470,7 @@
     </div>
     <div class="banner-body">
       <div id="banner-error-msg" style="font-weight:700; color:#fff; margin-bottom:4px;">Текст ошибки...</div>
-      <div id="banner-diagnosis" style="color:#a5f3fc;">Диагноз ИИ: выполняется анализ...</div>
+      <div id="banner-diagnosis" style="color:#0e7490;">Диагноз ИИ: выполняется анализ...</div>
     </div>
     <div class="banner-actions">
       <button class="btn btn-emerald btn-sm" id="btn-banner-autoheal" onclick="triggerBannerAutoHeal()">⚡ Исцелить автоматически</button>
@@ -514,7 +514,7 @@
             </div>
             <a id="cur-dept-doc-link" href="#" target="_blank" class="btn btn-secondary btn-sm">📖 Документация отделения</a>
           </div>
-          <p id="cur-dept-desc" style="color:#cbd5e1; margin-bottom:14px; font-size:12px;">
+          <p id="cur-dept-desc" style="color:#a3a3a3; margin-bottom:14px; font-size:12px;">
             Описание отделения...
           </p>
 
@@ -570,9 +570,9 @@
             <input type="text" id="assistant-input" class="form-control" placeholder="Опишите симптом (напр. 'упал реестр СОЛА', 'не открывается наряд в IOTA', 'как добавить справочник?')..." onkeydown="if(event.key==='Enter') askAssistant()">
             <button class="btn btn-cyan" onclick="askAssistant()">Спросить</button>
           </div>
-          <div id="assistant-reply-box" style="margin-top:12px; display:none; background:#090e1a; border:1px solid var(--card-border); border-radius:6px; padding:12px;">
+          <div id="assistant-reply-box" style="margin-top:12px; display:none; background:#f5f7f8; border:1px solid var(--card-border); border-radius:6px; padding:12px;">
             <div id="assistant-reply-text" style="color:#fff; font-size:12px; margin-bottom:6px;"></div>
-            <div id="assistant-recommendations" style="display:flex; flex-direction:column; gap:4px; font-size:11px; color:#a5f3fc;"></div>
+            <div id="assistant-recommendations" style="display:flex; flex-direction:column; gap:4px; font-size:11px; color:#0e7490;"></div>
           </div>
         </div>
       </div>
@@ -604,7 +604,7 @@
           </div>
         </div>
 
-        <div style="background:#090e1a; border:1px solid var(--card-border); border-radius:6px; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div style="background:#f5f7f8; border:1px solid var(--card-border); border-radius:6px; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
           <div style="display:flex; align-items:center; gap:12px;">
             <span style="font-size:18px;">⭐</span>
             <div>
@@ -713,7 +713,7 @@
 
       <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
         <input type="checkbox" id="src-form-default" style="cursor:pointer;">
-        <label for="src-form-default" style="font-size:12px; color:#cbd5e1; cursor:pointer;">
+        <label for="src-form-default" style="font-size:12px; color:#a3a3a3; cursor:pointer;">
           Сделать основным репозиторием по умолчанию для тикетов и поиска
         </label>
       </div>
@@ -1130,7 +1130,7 @@
           const subtitle = r.snippet || r.labels || r.target;
 
           return `
-            <div style="background:#090e1a; border:1px solid var(--card-border); border-radius:6px; padding:8px 10px; display:flex; flex-direction:column; gap:4px;">
+            <div style="background:#f5f7f8; border:1px solid var(--card-border); border-radius:6px; padding:8px 10px; display:flex; flex-direction:column; gap:4px;">
               <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                 <div style="font-weight:700; font-size:12px;">
                   <span style="margin-right:4px;">${icon}</span>
@@ -1138,7 +1138,7 @@
                 </div>
                 <span class="badge ${badgeType}">${r.source_name || r.source_type}</span>
               </div>
-              <div style="font-size:11px; color:#cbd5e1; line-height:1.4;">${subtitle}</div>
+              <div style="font-size:11px; color:#a3a3a3; line-height:1.4;">${subtitle}</div>
               <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; color:var(--text-muted);">
                 <span>Источник: <b>${r.target}</b></span>
                 <a href="${r.url}" target="_blank" style="color:var(--text-dim); text-decoration:none;">Открыть ↗</a>
