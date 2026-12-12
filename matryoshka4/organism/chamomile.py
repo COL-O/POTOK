@@ -434,50 +434,100 @@ def get_chamomile_store() -> ChamomileStore:
 # ── иерархическая фрактальная маршрутизация ─────────────────────────────
 def route(hdc: bytes, k: int = 5,
           store: Optional[ChamomileStore] = None) -> Dict[str, Any]:
-    """Маршрут запроса сверху вниз: Мета-Мета → Мета → Ромашки
-    (концепт: «схема Матрёшка — одна в другой, фрактальность»):
-    на каждом уровне — лучший по Жаккарду узел, внизу — топ-k Ромашек.
+    """Маршрут запроса сверху вниз — «луч фонарика» по срезам Матрёшки
+    (концепт: «одна в другой, фрактальность» + «двойная проводимость»):
+
+    - уровень 3 — срез **64 бита** (корень, топ-2 ветки);
+    - уровень 2 — срез **256 бит** (лучшая Мета-Ромашка в ветке);
+    - лист — полные **512 бит**: топ-k Ромашек, роли 4+6
+      (первые 4 члена узла — центр, остальные — лепестки);
+    - **латеральный шаг**: если лучший кандидат слаб (Ж<0.6 — «знания
+      не хватает»), шаг вбок к семейству того же уровня с лучшим ядром.
     Пустое дерево → пустой маршрут, без ошибок."""
     from organism.nano_model_store import NanoModelStore
     st = store or get_chamomile_store()
+
+    def jsl(bits: int, a: bytes, b: bytes) -> float:
+        n = bits // 8
+        return NanoModelStore.jaccard(a[:n], b[:n])
+
     metas = [g for g in st.list_groups(kind="meta")
              if len(g.get("core_hdc") or b"") == 64]
     lvl3 = [g for g in metas if g.get("level") == 3]
     lvl2 = {g["group_id"]: g for g in metas if g.get("level") == 2}
-    path: List[Dict[str, Any]] = []
-    chosen_meta: Optional[Dict[str, Any]] = None
 
-    def best_jaccard(groups: List[Dict[str, Any]]) -> Dict[str, Any]:
-        return max(groups, key=lambda g: NanoModelStore.jaccard(
-            hdc, g["core_hdc"]))
-
+    # 1) вертикаль: корневой срез 64 бита → топ-2 ветки → срез 256 бит
+    branches: List[Tuple[Optional[Dict[str, Any]], Dict[str, Any]]] = []
     if lvl3:
-        top = best_jaccard(lvl3)
-        path.append({"id": top["group_id"], "level": 3,
-                     "jaccard": round(NanoModelStore.jaccard(
-                         hdc, top["core_hdc"]), 4)})
-        inner = [lvl2[m] for m in top.get("member_ids", []) if m in lvl2]
-        if inner:
-            chosen_meta = best_jaccard(inner)
+        ranked = sorted(lvl3, key=lambda g: jsl(64, hdc, g["core_hdc"]),
+                        reverse=True)[:2]
+        for g in ranked:
+            inner = [lvl2[m] for m in g.get("member_ids", []) if m in lvl2]
+            if inner:
+                best = max(inner, key=lambda m: jsl(256, hdc, m["core_hdc"]))
+                branches.append((g, best))
     elif lvl2:
-        chosen_meta = best_jaccard(list(lvl2.values()))
-    if chosen_meta is not None:
-        path.append({"id": chosen_meta["group_id"], "level": 2,
+        best = max(lvl2.values(),
+                   key=lambda m: jsl(256, hdc, m["core_hdc"]))
+        branches.append((None, best))
+
+    # 2) лист: полные 512 бит, роли 4+6
+    cands: Dict[str, Tuple[float, str]] = {}
+    best_meta_j = 0.0
+    for _, meta in branches:
+        best_meta_j = max(best_meta_j,
+                          NanoModelStore.jaccard(hdc, meta["core_hdc"]))
+        for i, did in enumerate(meta.get("member_ids", [])):
+            rec = st.get(did)
+            if rec and rec.get("core_hdc"):
+                j = NanoModelStore.jaccard(hdc, rec["core_hdc"])
+                role = "core" if i < 4 else "petal"
+                if did not in cands or j > cands[did][0]:
+                    cands[did] = (j, role)
+
+    # 3) латеральный шаг («двойная проводимость»): вбок, если спуск слаб
+    lateral: Optional[Dict[str, Any]] = None
+    best_j = max((v[0] for v in cands.values()), default=0.0)
+    if best_j < 0.6 and branches:
+        visited = {m["group_id"] for _, m in branches}
+        side, side_j = None, 0.0
+        for gid, g in lvl2.items():
+            if gid in visited:
+                continue
+            mj = NanoModelStore.jaccard(hdc, g["core_hdc"])
+            if mj > side_j:
+                side, side_j = g, mj
+        if side is not None and side_j > best_meta_j:
+            lateral = {"from": branches[0][1]["group_id"],
+                       "to": side["group_id"],
+                       "jaccard": round(side_j, 4)}
+            for i, did in enumerate(side.get("member_ids", [])):
+                rec = st.get(did)
+                if rec and rec.get("core_hdc"):
+                    j = NanoModelStore.jaccard(hdc, rec["core_hdc"])
+                    role = "core" if i < 4 else "petal"
+                    if did not in cands or j > cands[did][0]:
+                        cands[did] = (j, role)
+
+    # путь: лучшая ветка (по полному ядру Мета-Ромашки)
+    path: List[Dict[str, Any]] = []
+    if branches:
+        top_node, best_meta = max(
+            branches,
+            key=lambda p: NanoModelStore.jaccard(hdc, p[1]["core_hdc"]))
+        if top_node is not None:
+            path.append({"id": top_node["group_id"], "level": 3,
+                         "jaccard": round(jsl(64, hdc,
+                                              top_node["core_hdc"]), 4)})
+        path.append({"id": best_meta["group_id"], "level": 2,
                      "jaccard": round(NanoModelStore.jaccard(
-                         hdc, chosen_meta["core_hdc"]), 4)})
-        daisy_ids = chosen_meta.get("member_ids", [])
-    else:
-        daisy_ids = []
-    cands: List[Tuple[str, float]] = []
-    for did in daisy_ids:
-        rec = st.get(did)
-        if rec and rec.get("core_hdc"):
-            cands.append((did, NanoModelStore.jaccard(hdc, rec["core_hdc"])))
-    cands.sort(key=lambda x: -x[1])
+                         hdc, best_meta["core_hdc"]), 4)})
+    ranked_c = sorted(cands.items(), key=lambda x: -x[1][0])
     return {
         "path": path,
-        "candidates": [{"cluster_id": c, "jaccard": round(j, 4)}
-                       for c, j in cands[:k]],
+        "candidates": [{"cluster_id": c, "jaccard": round(j, 4), "role": r}
+                       for c, (j, r) in ranked_c[:k]],
+        "lateral": lateral,
         "depth": len(path),
     }
 
