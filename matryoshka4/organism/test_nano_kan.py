@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from flask import Flask
 
 from nano_kan import (nano_kan_bp, demo_formula, demo_composition,
+                      demo_symbolic, symbolicize,
                       HatSpline, N_KNOTS)
 
 
@@ -64,8 +65,48 @@ class TestDemos(unittest.TestCase):
         self.assertTrue(d["ok"])
         self.assertEqual(d["architecture"], "KAN (Kolmogorov-Arnold)")
         self.assertTrue(d["formula"]["found_sqrt"])
+        self.assertEqual(d["symbolic"]["recovered"], "3/3")
         r = client.get("/api/nano/kan?epochs=0")
         self.assertEqual(r.status_code, 400)
+
+
+class TestSymbolic(unittest.TestCase):
+    """Авто-символизация (текст 13): сплайн → школьная формула + C."""
+
+    def test_recovers_three_laws(self):
+        """Из шумных данных датчиков восстановлены g, c и τ (отн. <5%)."""
+        res = demo_symbolic(seed=0)
+        self.assertTrue(res["all_recovered"], res)
+        for t in res["tasks"]:
+            self.assertLess(t["param_rel_err"], 0.05,
+                            f"{t['law']}: {t}")
+
+    def test_stable_across_seeds(self):
+        """Кандидаты стабильны: power/power/exp на разных сидах."""
+        for seed in (1, 2, 3):
+            res = demo_symbolic(seed=seed)
+            self.assertEqual([t["found"] for t in res["tasks"]],
+                             ["power", "power", "exp"], f"seed={seed}")
+
+    def test_formula_and_c_code(self):
+        """Формула — «школьная» (√ у маятника), C-код валиден."""
+        res = demo_symbolic(seed=0)
+        self.assertIn("sqrt", res["tasks"][0]["formula"])
+        for t in res["tasks"]:
+            self.assertTrue(t["c_code"].startswith("return "))
+            self.assertTrue(t["c_code"].endswith(";"))
+            self.assertLess(t["mae_formula"], 0.02)
+
+    def test_symbolicize_exact_square(self):
+        """На точных данных x² библиотека находит степень/квадрат."""
+        xs = np.linspace(1, 5, 100)
+        s = HatSpline(1, 5)
+        s.fit(xs, xs ** 2)
+        sym = symbolicize(s, xs)
+        self.assertIn(sym["found"], ("power", "quadratic"))
+        # формула не хуже самого сплайна (у него свой пол кусочно-лин.)
+        spl_mse = float(np.mean((s(xs) - xs ** 2) ** 2))
+        self.assertLess(sym["mse_formula"], max(3 * spl_mse, 1e-12))
 
 
 if __name__ == "__main__":
