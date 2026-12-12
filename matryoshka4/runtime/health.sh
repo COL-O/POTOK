@@ -86,15 +86,34 @@ check_unit() {
 # Петля перезапуска: юнит в состоянии activating/auto-restart — это тихая авария,
 # которую проверка по порту не видит (порт может держать другой живой процесс).
 check_restart_loops() {
-    local loops
+    local loops real=""
     loops=$(systemctl --user list-units --all --no-pager --no-legend 2>/dev/null \
             | awk '$4=="auto-restart" || $3=="activating" {print $1" ("$3" "$4")"}')
-    if [ -z "$loops" ]; then
-        echo -e "[ \033[32mOK\033[0m ] петель перезапуска нет"
+    # Таймерный oneshot в момент работы тоже виден как activating (start) —
+    # это штатная работа (например, opencode-trace каждые 5 минут), а не петля.
+    if [ -n "$loops" ]; then
+        while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            local unit="${line%% *}"
+            local trig
+            trig=$(systemctl --user show -p TriggeredBy --value "$unit" 2>/dev/null)
+            if [ -n "$trig" ]; then
+                echo -e "[ \033[33mINFO\033[0m ] $unit — работа по таймеру ($trig), не петля"
+            else
+                real="${real}${line}"$'\n'
+            fi
+        done <<< "$loops"
+    fi
+    if [ -z "$real" ]; then
+        if [ -z "$loops" ]; then
+            echo -e "[ \033[32mOK\033[0m ] петель перезапуска нет"
+        else
+            echo -e "[ \033[32mOK\033[0m ] петель перезапуска нет (таймерные работы — не в счёт)"
+        fi
         OKS=$((OKS+1))
     else
         echo -e "[\033[31mFAIL\033[0m] петли перезапуска:"
-        echo "$loops" | sed 's/^/        /'
+        echo "$real" | sed '/^$/d; s/^/        /'
         FAILS=$((FAILS+1))
     fi
 }
