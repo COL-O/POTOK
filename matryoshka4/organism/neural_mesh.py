@@ -39,6 +39,7 @@ from organism.flock_sim import flock_bp
 from organism.hierarchy import hierarchy_bp
 from organism.nano_predictor import nano_bp
 from organism.nano_kan import nano_kan_bp
+from organism.bee_nav import bee_bp
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
@@ -50,6 +51,7 @@ app.register_blueprint(flock_bp)
 app.register_blueprint(hierarchy_bp)
 app.register_blueprint(nano_bp)
 app.register_blueprint(nano_kan_bp)
+app.register_blueprint(bee_bp)
 
 # Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
 autonomous_pulse.start()
