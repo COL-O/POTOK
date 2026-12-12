@@ -35,6 +35,7 @@ from organism.self_healing import self_healing_bp
 from organism.hdc_semantic_space import hdc_bp
 from organism.space4d import space4d_bp
 from organism.cartograph import cartograph_bp
+from organism.settings_department import settings_bp
 from organism.flock_sim import flock_bp
 from organism.hierarchy import hierarchy_bp
 from organism.nano_predictor import nano_bp
@@ -59,6 +60,16 @@ app.register_blueprint(self_healing_bp)
 app.register_blueprint(hdc_bp)
 app.register_blueprint(space4d_bp)
 app.register_blueprint(cartograph_bp)
+app.register_blueprint(settings_bp)
+
+# Отдел настроек задаёт такт пульса ещё до первого удара сердца
+try:
+    from organism.settings_department import get_setting as _get_setting
+    _tact = _get_setting("nanonet.pulse_interval_sec")
+    if _tact:
+        autonomous_pulse.pulse_interval_sec = float(_tact)
+except Exception:
+    pass
 app.register_blueprint(flock_bp)
 app.register_blueprint(hierarchy_bp)
 app.register_blueprint(nano_bp)
