@@ -72,5 +72,27 @@ class TestSpace4d(unittest.TestCase):
         self.assertEqual(100 * DRAKON_FACTOR, RANGE)
 
 
+    def test_beacon_gde_plus_chto(self):
+        """Тема1: маячок несёт координату (где) + карточку (что) в байтах."""
+        self.client.post("/api/space4d/place", json={
+            "id": "test_beacon", "x": 100, "y": 200, "z": 300,
+            "symbol": "разведчик", "fingerprint": "abcd1234"})
+        self.client.post("/api/space4d/place", json={
+            "id": "test_neighbor", "x": 150, "y": 200, "z": 300})
+        r = self.client.get("/api/space4d/beacon?id=test_beacon")
+        self.assertEqual(r.status_code, 200)
+        d = r.get_json()
+        self.assertTrue(d["ok"])
+        self.assertEqual(d["x"], 100)
+        self.assertEqual(d["symbol"], "разведчик")
+        self.assertEqual(d["fingerprint"], "abcd1234")
+        # карточка должна весить байты, а не видео
+        self.assertGreater(d["card_bytes"], 0)
+        self.assertLess(d["card_bytes"], 100)
+        self.assertEqual(d["near_count"], 1)
+        r404 = self.client.get("/api/space4d/beacon?id=нет_такого")
+        self.assertEqual(r404.status_code, 404)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -17,6 +17,7 @@ space4d.py — Система координат большого расстоя
 с полными координатами — «каждое событие строго позиционировано в 4D».
 """
 
+import json
 import threading
 import time
 
@@ -131,8 +132,16 @@ def space_place():
             _OBJECTS[oid] = obj
         obj.update({"name": data.get("name") or obj.get("name") or oid,
                     "x": x, "y": y, "z": z, "t": t, "updated": time.time()})
+        # карточка объекта (тема1): «что это» рядом с «где» — symbol/fingerprint
+        if data.get("symbol"):
+            obj["symbol"] = str(data["symbol"])[:120]
+        if data.get("fingerprint"):
+            obj["fingerprint"] = str(data["fingerprint"])[:32]
         obj = dict(obj)
-    _record("space4d", "place", {"id": oid, "X": x, "Y": y, "Z": z, "t": t})
+    payload = {"id": oid, "X": x, "Y": y, "Z": z, "t": t}
+    if obj.get("symbol"):
+        payload["symbol"] = obj["symbol"]
+    _record("space4d", "place", payload)
     return jsonify({"status": "PLACED", "object": obj})
 
 
@@ -169,6 +178,38 @@ def space_move():
     return jsonify({"status": "MOVED", "step": round(step, 1),
                     "distance_total": round(snap["distance_total"], 1),
                     "object": snap})
+
+
+@space4d_bp.route("/api/space4d/beacon", methods=["GET"])
+def space_beacon():
+    """Mesh-маячок (текст 3, тема1): «Я в точке (X,Y,Z), вот кто я».
+
+    Один пакет: координата (где) + карточка (что: symbol/fingerprint из
+    дистилляции) + последние перемещения (куда лечу) + число соседей.
+    Вес пакета — байты, не видео.
+    """
+    oid = (request.args.get("id") or "").strip()
+    with _LOCK:
+        obj = _OBJECTS.get(oid)
+        if obj is None:
+            return jsonify({"error": f"объект {oid} не размещён"}), 404
+        near = sum(1 for o in _OBJECTS.values()
+                   if o["id"] != oid and _dist(obj, o) <= 50_000)
+        snap = dict(obj)
+    symbol = snap.get("symbol") or ""
+    fp = snap.get("fingerprint") or ""
+    card = json.dumps({"s": symbol, "f": fp}, ensure_ascii=False)
+    return jsonify({
+        "ok": True,
+        "beacon": oid,
+        "x": snap["x"], "y": snap["y"], "z": snap["z"], "t": snap.get("t", 0.0),
+        "symbol": symbol or None,
+        "fingerprint": fp or None,
+        "card_bytes": len(card.encode("utf-8")),
+        "moves": snap.get("moves", 0),
+        "distance_total": round(snap.get("distance_total", 0.0), 1),
+        "near_count": near,
+    })
 
 
 @space4d_bp.route("/api/space4d/dist", methods=["GET"])
