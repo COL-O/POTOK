@@ -416,7 +416,7 @@ def build_demo_chamomile() -> Tuple[Chamomile, Dict[str, Any]]:
 
 
 # ── HTTP ───────────────────────────────────────────────────────────────
-from flask import Blueprint, jsonify  # noqa: E402
+from flask import Blueprint, jsonify, request  # noqa: E402
 
 chamomile_bp = Blueprint("nano_chamomile", __name__)
 _store_ch: Optional[ChamomileStore] = None
@@ -429,6 +429,71 @@ def get_chamomile_store() -> ChamomileStore:
         if _store_ch is None:
             _store_ch = ChamomileStore()
         return _store_ch
+
+
+# ── иерархическая фрактальная маршрутизация ─────────────────────────────
+def route(hdc: bytes, k: int = 5,
+          store: Optional[ChamomileStore] = None) -> Dict[str, Any]:
+    """Маршрут запроса сверху вниз: Мета-Мета → Мета → Ромашки
+    (концепт: «схема Матрёшка — одна в другой, фрактальность»):
+    на каждом уровне — лучший по Жаккарду узел, внизу — топ-k Ромашек.
+    Пустое дерево → пустой маршрут, без ошибок."""
+    from organism.nano_model_store import NanoModelStore
+    st = store or get_chamomile_store()
+    metas = [g for g in st.list_groups(kind="meta")
+             if len(g.get("core_hdc") or b"") == 64]
+    lvl3 = [g for g in metas if g.get("level") == 3]
+    lvl2 = {g["group_id"]: g for g in metas if g.get("level") == 2}
+    path: List[Dict[str, Any]] = []
+    chosen_meta: Optional[Dict[str, Any]] = None
+
+    def best_jaccard(groups: List[Dict[str, Any]]) -> Dict[str, Any]:
+        return max(groups, key=lambda g: NanoModelStore.jaccard(
+            hdc, g["core_hdc"]))
+
+    if lvl3:
+        top = best_jaccard(lvl3)
+        path.append({"id": top["group_id"], "level": 3,
+                     "jaccard": round(NanoModelStore.jaccard(
+                         hdc, top["core_hdc"]), 4)})
+        inner = [lvl2[m] for m in top.get("member_ids", []) if m in lvl2]
+        if inner:
+            chosen_meta = best_jaccard(inner)
+    elif lvl2:
+        chosen_meta = best_jaccard(list(lvl2.values()))
+    if chosen_meta is not None:
+        path.append({"id": chosen_meta["group_id"], "level": 2,
+                     "jaccard": round(NanoModelStore.jaccard(
+                         hdc, chosen_meta["core_hdc"]), 4)})
+        daisy_ids = chosen_meta.get("member_ids", [])
+    else:
+        daisy_ids = []
+    cands: List[Tuple[str, float]] = []
+    for did in daisy_ids:
+        rec = st.get(did)
+        if rec and rec.get("core_hdc"):
+            cands.append((did, NanoModelStore.jaccard(hdc, rec["core_hdc"])))
+    cands.sort(key=lambda x: -x[1])
+    return {
+        "path": path,
+        "candidates": [{"cluster_id": c, "jaccard": round(j, 4)}
+                       for c, j in cands[:k]],
+        "depth": len(path),
+    }
+
+
+@chamomile_bp.route("/api/nano/chamomile/route", methods=["GET"])
+def chamomile_route():
+    """Маршрутизация по дереву Матрёшки: ?hdc=<128 hex>&k=5."""
+    hdc_hex = request.args.get("hdc", "")
+    k = min(max(int(request.args.get("k", 5)), 1), 50)
+    try:
+        hdc = bytes.fromhex(hdc_hex)
+    except ValueError:
+        return jsonify({"error": "hdc — hex-строка"}), 400
+    if len(hdc) != 64:
+        return jsonify({"error": "hdc — ровно 64 байта (128 hex-символов)"}), 400
+    return jsonify(route(hdc, k=k))
 
 
 @chamomile_bp.route("/api/nano/chamomile/demo", methods=["GET"])

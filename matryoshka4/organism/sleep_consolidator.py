@@ -266,6 +266,44 @@ class SleepConsolidator:
         return {"scanned": len(daisies), "groups_folded": groups_folded,
                 "members_used": members_used}
 
+    def fold_fractal(self, min_members: int = 3,
+                     max_groups: int = 3) -> Dict[str, Any]:
+        """Мета-Ромашки → Мета-Мета-Ромашка (концепт: «схема Матрёшка —
+        одна в другой, фрактальность»). То же правило Ж≥0.75, что и на
+        первом уровне, — но уже над группами; ядро уровня 3 —
+        мажоритарное голосование ядер уровней ниже."""
+        from organism.nano_model_store import NanoModelStore as _S
+        cs = self.chamomile_store
+        metas = [g for g in cs.list_groups(kind="meta")
+                 if g.get("level") == 2 and len(g.get("core_hdc") or b"") == 64]
+        used: set = set()
+        folded: List[List[str]] = []
+        for i, g in enumerate(metas):
+            if len(folded) >= max_groups:
+                break
+            if g["group_id"] in used:
+                continue
+            members = [g["group_id"]]
+            for g2 in metas[i + 1:]:
+                if len(members) >= min_members:
+                    break
+                if g2["group_id"] in used:
+                    continue
+                if _S.jaccard(g["core_hdc"], g2["core_hdc"]) >= 0.75:
+                    members.append(g2["group_id"])
+            if len(members) >= min_members:
+                used.update(members)
+                folded.append(members)
+        cores = {g["group_id"]: g["core_hdc"] for g in metas}
+        for gi, members in enumerate(folded):
+            merged = self.merge_passports([cores[m] for m in members])
+            cs.put_group(
+                f"META2-{int(time.time())}-{gi}", kind="meta", level=3,
+                member_ids=members, core_hdc=merged,
+            )
+        return {"metas_scanned": len(metas), "groups_folded": len(folded),
+                "metas_used": sum(len(m) for m in folded)}
+
     # ── шаг «сна»: кросс-опыление ───────────────────────────────────────
     @staticmethod
     def pollinate_merge_terms(donor_blob: bytes, receiver_blob: bytes,
@@ -469,6 +507,10 @@ class SleepConsolidator:
             stats["phase"] = "fold"
             stats.update({"fold_" + k: v for k, v in
                           self.fold_meta_daisies().items()})
+        if time.perf_counter() - t0 <= time_budget_s:
+            stats["phase"] = "fold2"
+            stats.update({"fold2_" + k: v for k, v in
+                          self.fold_fractal().items()})
         if time.perf_counter() - t0 <= time_budget_s:
             stats["phase"] = "pollinate"
             stats.update({"pollinate_" + k: v for k, v in
