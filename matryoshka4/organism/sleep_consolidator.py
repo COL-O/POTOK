@@ -69,8 +69,17 @@ def _union_find_pairs(pairs: List[Tuple[str, str]]) -> Dict[str, List[str]]:
 
 
 class SleepConsolidator:
-    def __init__(self, store: Optional[NanoModelStore] = None):
+    def __init__(self, store: Optional[NanoModelStore] = None,
+                 chamomile_store=None):
         self.store = store or get_store()
+        self._chamomile_store = chamomile_store
+
+    @property
+    def chamomile_store(self):
+        if self._chamomile_store is None:
+            from organism.chamomile import ChamomileStore
+            self._chamomile_store = ChamomileStore()
+        return self._chamomile_store
 
     # ── пороги «сна» ─────────────────────────────────────────────────────
     @staticmethod
@@ -210,6 +219,218 @@ class SleepConsolidator:
             store.delete(victims)
         return victims
 
+    # ── шаг «сна»: свёртка10 → Мета-Ромашка ─────────────────────────────
+    def fold_meta_daisies(self, min_members: int = 10,
+                          max_hamming: int = 48,
+                          max_groups: int = 5) -> Dict[str, Any]:
+        """Свернуть готовые Ромашки с похожими ядрами в Мета-Ромашку
+        второго уровня (концепт: «ночной сон сам сворачивает10 накопленных»).
+        Жадная кластеризация по Хэммингу core_hdc — O(окно²), окно ограничено."""
+        cs = self.chamomile_store
+        res = cs.client.run(
+            "?[cluster_id, core_hdc, resonance] := "
+            "*chamomile_clusters{cluster_id, core_hdc, resonance}"
+        )
+        daisies = [(r[0], r[1], float(r[2])) for r in res["rows"]
+                   if r[1] and len(r[1]) == 64]
+        hdc_by_id = {cid: hdc for cid, hdc, _ in daisies}
+        used, groups_folded, members_used = set(), 0, 0
+        folded_members: List[List[str]] = []
+        for i, (cid, hdc, _) in enumerate(daisies):
+            if groups_folded >= max_groups:
+                break
+            if cid in used:
+                continue
+            members = [cid]
+            for cid2, hdc2, _ in daisies[i + 1:]:
+                if len(members) >= min_members:
+                    break
+                if cid2 in used:
+                    continue
+                from organism.nano_model_store import NanoModelStore as _S
+                if _S.jaccard(hdc, hdc2) >= 0.75:  # тот же порог, что в LSH
+                    members.append(cid2)
+            if len(members) >= min_members:
+                used.update(members)
+                folded_members.append(members)
+                groups_folded += 1
+                members_used += len(members)
+        # запись мета-узлов после кластеризации (мажоритарное ядро)
+        for gi, members in enumerate(folded_members):
+            hdc_all = [hdc_by_id[m] for m in members if m in hdc_by_id]
+            merged = self.merge_passports(hdc_all) if hdc_all else b""
+            cs.put_group(
+                f"META-{int(time.time())}-{gi}", kind="meta", level=2,
+                member_ids=members, core_hdc=merged,
+            )
+        return {"scanned": len(daisies), "groups_folded": groups_folded,
+                "members_used": members_used}
+
+    # ── шаг «сна»: кросс-опыление ───────────────────────────────────────
+    @staticmethod
+    def pollinate_merge_terms(donor_blob: bytes, receiver_blob: bytes,
+                              cap: int = 16) -> Tuple[bytes, int]:
+        """MGU/LUT_KAN: перенести самые сильные термы донора в получателя
+        (отсутствующие, по |коэффициент|, до предела cap)."""
+        try:
+            donor = {t[1]: float(t[0])
+                     for t in json.loads(donor_blob.decode())["terms"]}
+            recv = {t[1]: float(t[0])
+                    for t in json.loads(receiver_blob.decode())["terms"]}
+        except Exception:
+            return receiver_blob, 0
+        added = 0
+        for key in sorted(donor, key=lambda k: -abs(donor[k])):
+            if len(recv) >= cap:
+                break
+            if key not in recv:
+                recv[key] = donor[key]
+                added += 1
+        out = json.dumps({"terms": [[v, k] for k, v in sorted(recv.items())]},
+                         ensure_ascii=False).encode()
+        return out, added
+
+    @staticmethod
+    def pollinate_merge_masks(donor_blob: bytes,
+                              receiver_blob: bytes) -> Tuple[bytes, int]:
+        """TSETLIN: OR масок — получатель наследует клаузы донора."""
+        d = np.frombuffer(donor_blob, dtype=np.uint8)
+        r = np.frombuffer(receiver_blob, dtype=np.uint8)
+        n = max(d.size, r.size)
+        dp = np.zeros(n, dtype=np.uint8); dp[:d.size] = d
+        rp = np.zeros(n, dtype=np.uint8); rp[:r.size] = r
+        out = np.bitwise_or(dp, rp)
+        added = int(np.bitwise_and(out, np.bitwise_not(rp)).sum())
+        return out.tobytes(), added
+
+    def cross_pollinate(self, max_pairs: int = 5) -> Dict[str, Any]:
+        """Обмен удачными формулами между Ромашками одного мета-узла:
+        донор — с большей resonance (при равенстве — первый), получатель
+        обогащается в слотах той же позиции и архитектуры."""
+        from organism.chamomile import Chamomile
+        cs = self.chamomile_store
+        terms_exchanged = clauses_added = pairs_done = 0
+        metas = [g for g in cs.list_groups(kind="meta")
+                 if len(g["member_ids"]) >= 2]
+        for meta in metas[:2]:
+            members = meta["member_ids"]
+            for a_id, b_id in zip(members[::2], members[1::2]):
+                if pairs_done >= max_pairs:
+                    break
+                ra, rb = cs.get(a_id), cs.get(b_id)
+                if not ra or not rb:
+                    continue
+                da = Chamomile.unpack(a_id, ra["core_blob"], ra["petals_blob"])
+                db = Chamomile.unpack(b_id, rb["core_blob"], rb["petals_blob"])
+                # донор с большей резонансностью (при равенстве — первый)
+                if (rb.get("resonance") or 0) > (ra.get("resonance") or 0):
+                    donor, recv, recv_rec, recv_ch = db, da, ra, da
+                    recv_id = a_id
+                else:
+                    donor, recv, recv_rec, recv_ch = da, db, rb, db
+                    recv_id = b_id
+                changed = False
+                for slot_d, slot_r in zip(donor.core + donor.petals,
+                                          recv_ch.core + recv_ch.petals):
+                    if slot_d.arch != slot_r.arch or not slot_d.blob:
+                        continue
+                    if slot_r.arch in ("mgu", "lut_kan"):
+                        new_blob, n = self.pollinate_merge_terms(
+                            slot_d.blob, slot_r.blob)
+                        if n:
+                            slot_r.blob = new_blob
+                            terms_exchanged += n
+                            changed = True
+                    elif slot_r.arch == "tsetlin":
+                        new_blob, n = self.pollinate_merge_masks(
+                            slot_d.blob, slot_r.blob)
+                        if n:
+                            slot_r.blob = new_blob
+                            clauses_added += n
+                            changed = True
+                if changed:
+                    cs.put(recv_ch, core_hdc=recv_rec["core_hdc"])
+                    pairs_done += 1
+        return {"pairs": pairs_done, "terms_exchanged": terms_exchanged,
+                "clauses_added": clauses_added}
+
+    # ── шаг «сна»: функция пригодности «садовника» ──────────────────────
+    @staticmethod
+    def gardener_fitness(petal_stats: Dict[str, Any]) -> float:
+        """fitness = 0.6·confidence + 0.4·min(1, usage/50) — по лепестку."""
+        conf = float(petal_stats.get("confidence", 0.0))
+        usage = float(petal_stats.get("usage", 0.0))
+        return 0.6 * conf + 0.4 * min(1.0, usage / 50.0)
+
+    def gardener_pass(self, min_fitness: float = 0.3,
+                      max_replaces: int = 3) -> Dict[str, Any]:
+        """Селекция: лепесток с fitness < порога получает «бонус
+        любопытства» (пометка), а при наличии лучшего соседа — заменяется
+        его лепестком (своп по позиции). Дальзие без статистики не трогаем:
+        наблюдений нет — решений нет."""
+        from organism.chamomile import Chamomile
+        cs = self.chamomile_store
+        stats = {}
+        for g in cs.list_groups(kind="daisy_stats"):
+            stats[g["group_id"]] = g["petal_stats"]
+        metas = {m["group_id"]: m["member_ids"]
+                 for m in cs.list_groups(kind="meta")}
+        checked = boosted = replaced = skipped = 0
+        replaces = 0
+        for cid, pstats in stats.items():
+            if not isinstance(pstats, list) or len(pstats) != 6:
+                skipped += 1
+                continue
+            checked += 1
+            fitnesses = [self.gardener_fitness(s) for s in pstats]
+            weak = [i for i, f in enumerate(fitnesses) if f < min_fitness]
+            if not weak:
+                continue
+            # соседи по мета-узлу (или пусто — тогда только «любопытство»)
+            members = []
+            for mids in metas.values():
+                if cid in mids:
+                    members = [m for m in mids if m != cid]
+                    break
+            rec = cs.get(cid)
+            if rec is None:
+                skipped += 1
+                continue
+            ch = Chamomile.unpack(cid, rec["core_blob"], rec["petals_blob"])
+            for i in weak:
+                if replaces >= max_replaces:
+                    break
+                # донор: сосед с fitness этого лепестка ≥ порога и лучше нашего
+                donor_id = None
+                for m in members:
+                    ms = stats.get(m)
+                    if not (isinstance(ms, list) and len(ms) == 6):
+                        continue
+                    mf = self.gardener_fitness(ms[i])
+                    if mf >= min_fitness and mf > fitnesses[i]:
+                        donor_id = m
+                        break
+                if donor_id is not None:
+                    drec = cs.get(donor_id)
+                    if drec:
+                        dch = Chamomile.unpack(
+                            donor_id, drec["core_blob"], drec["petals_blob"])
+                        ch.petals[i].blob = dch.petals[i].blob
+                        ch.petals[i].arch = dch.petals[i].arch
+                        replaces += 1
+                        replaced += 1
+                else:
+                    # бонус любопытства: usage +1 — вызов при следующем
+                    # похожем запросе (концепт: «бонус любопытства»)
+                    pstats[i]["usage"] = int(pstats[i].get("usage", 0)) + 1
+                    pstats[i]["curious"] = True
+                    boosted += 1
+            cs.put(ch, core_hdc=rec["core_hdc"])
+            if boosted:
+                cs.put_daisy_stats(cid, pstats)
+        return {"checked": checked, "boosted": boosted,
+                "replaced": replaced, "skipped_no_stats": skipped}
+
     # ── полный цикл ─────────────────────────────────────────────────────
     def consolidate_cycle(
         self, min_jaccard: float = 0.85, prune: bool = True,
@@ -244,6 +465,18 @@ class SleepConsolidator:
             stats["pruned"] = len(victims)
         else:
             stats["pruned"] = 0
+        if time.perf_counter() - t0 <= time_budget_s:
+            stats["phase"] = "fold"
+            stats.update({"fold_" + k: v for k, v in
+                          self.fold_meta_daisies().items()})
+        if time.perf_counter() - t0 <= time_budget_s:
+            stats["phase"] = "pollinate"
+            stats.update({"pollinate_" + k: v for k, v in
+                          self.cross_pollinate().items()})
+        if time.perf_counter() - t0 <= time_budget_s:
+            stats["phase"] = "gardener"
+            stats.update({"gardener_" + k: v for k, v in
+                          self.gardener_pass().items()})
         stats["phase"] = "flush"
         stats["flushed"] = self.store.flush()
         stats["ms"] = round((time.perf_counter() - t0) * 1000, 1)

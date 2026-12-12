@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""Тесты ночного сада: свёртка в Мета-Ромашки, кросс-опыление, «садовник»."""
+
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
+from matryoshka4.organism.chamomile import (  # noqa: E402
+    Chamomile,
+    ChamomileStore,
+    Slot,
+)
+from matryoshka4.organism.nano_model_store import NanoModelStore  # noqa: E402
+from matryoshka4.organism.sleep_consolidator import SleepConsolidator  # noqa: E402
+
+
+def _hdc(seed: int, flip_bits: int = 0) -> bytes:
+    b = bytearray(np.random.default_rng(seed).integers(
+        0, 256, size=64, dtype=np.uint8).tobytes())
+    for i in range(flip_bits):
+        b[i % 64] ^= 1 << (i % 8)
+    return bytes(b)
+
+
+def _mgu(terms) -> bytes:
+    return json.dumps({"terms": [[c, k] for c, k in terms]}).encode()
+
+
+def _make_daisy(cid: str, hdc: bytes, mgu_terms=None, tset_mask=None) -> Chamomile:
+    core = [
+        Slot("hdc", hdc, "real"),
+        Slot("cfc", b"\x01" * 8, "format-synth"),
+        Slot("tsetlin", tset_mask if tset_mask is not None
+             else bytes([1, 0] * 16), "format-synth"),
+        Slot("mgu", _mgu(mgu_terms or [[0.5, "base"]]), "format-synth"),
+    ]
+    petals = [Slot("mgu", _mgu(mgu_terms or [[0.5, "base"]]), "format-synth")]
+    petals += [Slot(f"p{i}", f"blob{i}".encode(), "format-synth")
+               for i in range(1, 6)]
+    return Chamomile(cluster_id=cid, core=core, petals=petals)
+
+
+class TestFold(unittest.TestCase):
+    def setUp(self):
+        self.ch = ChamomileStore(db_path=tempfile.mktemp(suffix=".db"))
+        self.sc = SleepConsolidator(
+            NanoModelStore(db_path=tempfile.mktemp(suffix=".db")),
+            chamomile_store=self.ch)
+
+    def test_fold_similar_into_meta(self):
+        base = _hdc(1)
+        for i in range(12):
+            ch = _make_daisy(f"CH-{i}", _hdc(1, flip_bits=i % 4))
+            self.ch.put(ch)
+        out = self.sc.fold_meta_daisies(min_members=10, max_hamming=48)
+        self.assertEqual(out["groups_folded"], 1)
+        self.assertEqual(out["members_used"], 10)
+        metas = self.ch.list_groups(kind="meta")
+        self.assertEqual(len(metas), 1)
+        self.assertEqual(len(metas[0]["member_ids"]), 10)
+        self.assertEqual(len(metas[0]["core_hdc"]), 64)  # мажоритарное ядро
+
+    def test_fold_skips_dissimilar(self):
+        for i in range(12):
+            self.ch.put(_make_daisy(f"CH-{i}", _hdc(100 + i)))
+        out = self.sc.fold_meta_daisies(min_members=10)
+        self.assertEqual(out["groups_folded"], 0)
+        self.assertEqual(self.ch.list_groups(kind="meta"), [])
+
+    def test_fold_too_few(self):
+        for i in range(5):
+            self.ch.put(_make_daisy(f"CH-{i}", _hdc(7)))
+        out = self.sc.fold_meta_daisies(min_members=10)
+        self.assertEqual(out["groups_folded"], 0)
+
+
+class TestCrossPollination(unittest.TestCase):
+    def setUp(self):
+        self.ch = ChamomileStore(db_path=tempfile.mktemp(suffix=".db"))
+        self.sc = SleepConsolidator(
+            NanoModelStore(db_path=tempfile.mktemp(suffix=".db")),
+            chamomile_store=self.ch)
+
+    def test_terms_flow_donor_to_receiver(self):
+        hdc = _hdc(5)
+        donor = _make_daisy("CH-A", hdc,
+                            mgu_terms=[[9.9, "lucky_formula"], [0.3, "base"]])
+        recv = _make_daisy("CH-B", hdc, mgu_terms=[[0.5, "base"]])
+        self.ch.put(donor)
+        self.ch.put(recv)
+        self.ch.put_group("META-T", kind="meta", level=2,
+                          member_ids=["CH-A", "CH-B"], core_hdc=hdc)
+        out = self.sc.cross_pollinate()
+        self.assertGreaterEqual(out["pairs"], 1)
+        self.assertGreaterEqual(out["terms_exchanged"], 1)
+        back = self.ch.get("CH-B")
+        ch = Chamomile.unpack("CH-B", back["core_blob"], back["petals_blob"])
+        terms = json.loads(ch.core[3].blob.decode())["terms"]
+        keys = [k for _, k in terms]
+        self.assertIn("lucky_formula", keys)  # получатель обогатился
+
+    def test_tsetlin_clauses_inherited(self):
+        hdc = _hdc(6)
+        donor = _make_daisy("CH-A", hdc, tset_mask=bytes([1, 1, 1, 1] * 8))
+        recv = _make_daisy("CH-B", hdc, tset_mask=bytes([1, 0, 0, 0] * 8))
+        self.ch.put(donor)
+        self.ch.put(recv)
+        self.ch.put_group("META-T", kind="meta", level=2,
+                          member_ids=["CH-A", "CH-B"], core_hdc=hdc)
+        out = self.sc.cross_pollinate()
+        self.assertGreaterEqual(out["clauses_added"], 1)
+        back = self.ch.get("CH-B")
+        ch = Chamomile.unpack("CH-B", back["core_blob"], back["petals_blob"])
+        mask = np.frombuffer(ch.core[2].blob, dtype=np.uint8)
+        self.assertTrue((mask == 1).all())  # OR: все клаузы донора унаследованы
+
+    def test_terms_cap_respected(self):
+        hdc = _hdc(8)
+        full = [[float(i), f"t{i}"] for i in range(16)]
+        donor = _make_daisy("CH-A", hdc, mgu_terms=[[9.9, "extra"]] + full[:15])
+        recv = _make_daisy("CH-B", hdc, mgu_terms=full)
+        self.ch.put(donor)
+        self.ch.put(recv)
+        self.ch.put_group("META-T", kind="meta", level=2,
+                          member_ids=["CH-A", "CH-B"], core_hdc=hdc)
+        out = self.sc.cross_pollinate()
+        # кап16 уже исчерпан — лишний терм не влез
+        self.assertEqual(out["terms_exchanged"], 0)
+
+
+class TestGardener(unittest.TestCase):
+    def setUp(self):
+        self.ch = ChamomileStore(db_path=tempfile.mktemp(suffix=".db"))
+        self.sc = SleepConsolidator(
+            NanoModelStore(db_path=tempfile.mktemp(suffix=".db")),
+            chamomile_store=self.ch)
+
+    def test_fitness_formula(self):
+        f0 = SleepConsolidator.gardener_fitness({"confidence": 0.5, "usage": 0})
+        self.assertAlmostEqual(f0, 0.3)
+        f1 = SleepConsolidator.gardener_fitness(
+            {"confidence": 1.0, "usage": 50})
+        self.assertAlmostEqual(f1, 1.0)
+        f2 = SleepConsolidator.gardener_fitness(
+            {"confidence": 0.0, "usage": 1000})  # usage насыщается на 50
+        self.assertAlmostEqual(f2, 0.4)
+
+    def test_boost_curiosity_without_neighbours(self):
+        hdc = _hdc(9)
+        self.ch.put(_make_daisy("CH-W", hdc))
+        weak = [{"confidence": 0.1, "usage": 0} for _ in range(6)]
+        self.ch.put_daisy_stats("CH-W", weak)
+        out = self.sc.gardener_pass(min_fitness=0.3)
+        self.assertEqual(out["checked"], 1)
+        self.assertEqual(out["boosted"], 6)
+        self.assertEqual(out["replaced"], 0)
+        stats = self.ch.get_daisy_stats("CH-W")
+        self.assertTrue(all(s.get("curious") for s in stats))
+        self.assertTrue(all(s["usage"] == 1 for s in stats))
+
+    def test_replace_with_better_neighbour(self):
+        hdc = _hdc(11)
+        recv = _make_daisy("CH-WEAK", hdc,
+                           mgu_terms=[[0.1, "weak_term"]])
+        donor = _make_daisy("CH-GOOD", hdc,
+                            mgu_terms=[[9.9, "good_term"]])
+        self.ch.put(recv)
+        self.ch.put(donor)
+        self.ch.put_group("META-G", kind="meta", level=2,
+                          member_ids=["CH-WEAK", "CH-GOOD"], core_hdc=hdc)
+        weak = [{"confidence": 0.1, "usage": 0} for _ in range(6)]
+        good = [{"confidence": 1.0, "usage": 50} for _ in range(6)]
+        self.ch.put_daisy_stats("CH-WEAK", weak)
+        self.ch.put_daisy_stats("CH-GOOD", good)
+        out = self.sc.gardener_pass(min_fitness=0.3)
+        # слабых лепестков6, кап замен — 3
+        self.assertEqual(out["replaced"], 3)
+        self.assertEqual(out["boosted"], 0)
+        # лепесток0 слабого теперь как у донора (good_term)
+        back = self.ch.get("CH-WEAK")
+        ch = Chamomile.unpack("CH-WEAK", back["core_blob"], back["petals_blob"])
+        terms = json.loads(ch.petals[0].blob.decode())["terms"]
+        self.assertIn("good_term", [k for _, k in terms])
+
+    def test_no_stats_skipped(self):
+        self.ch.put(_make_daisy("CH-NOSTAT", _hdc(12)))
+        out = self.sc.gardener_pass()
+        self.assertEqual(out["checked"], 0)
+        self.assertEqual(out["replaced"], 0)
+
+
+class TestCycleIntegration(unittest.TestCase):
+    def test_cycle_has_garden_phases(self):
+        ch = ChamomileStore(db_path=tempfile.mktemp(suffix=".db"))
+        sc = SleepConsolidator(
+            NanoModelStore(db_path=tempfile.mktemp(suffix=".db")),
+            chamomile_store=ch)
+        stats = sc.consolidate_cycle(prune=False)
+        self.assertEqual(stats["phase"], "done")
+        for key in ("fold_groups_folded", "pollinate_pairs",
+                    "gardener_checked"):
+            self.assertIn(key, stats)
+            self.assertEqual(stats[key], 0)  # пустой сад — честные нули
+
+    def test_groups_roundtrip(self):
+        ch = ChamomileStore(db_path=tempfile.mktemp(suffix=".db"))
+        ch.put_group("META-X", kind="meta", level=2,
+                     member_ids=["a", "b"], core_hdc=b"\x01" * 64)
+        g = ch.get_group("META-X")
+        self.assertEqual(g["kind"], "meta")
+        self.assertEqual(g["level"], 2)
+        self.assertEqual(g["member_ids"], ["a", "b"])
+        self.assertIsNone(ch.get_group("META-НЕТ"))
+
+
+if __name__ == "__main__":
+    unittest.main()
