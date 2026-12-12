@@ -43,6 +43,7 @@ from organism.bee_nav import bee_bp
 from organism.bee_attention import bee_att_bp
 from organism.kan_ode import kan_ode_bp
 from organism.nano_cfc import cfc_bp
+from organism.wave_kan import wave_kan_bp
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
@@ -58,6 +59,7 @@ app.register_blueprint(bee_bp)
 app.register_blueprint(bee_att_bp)
 app.register_blueprint(kan_ode_bp)
 app.register_blueprint(cfc_bp)
+app.register_blueprint(wave_kan_bp)
 
 # Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
 autonomous_pulse.start()
