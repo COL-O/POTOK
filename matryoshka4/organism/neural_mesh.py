@@ -52,6 +52,8 @@ from organism.cheatsheet import cheatsheet_bp
 from organism.gmdh_formula import gmdh_bp
 from organism.local_ai_pipeline import pipeline_bp
 from organism.nano_chat import chat_bp
+from organism.nano_model_store import store_bp
+from organism.sleep_consolidator import sleep_bp
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
@@ -76,6 +78,8 @@ app.register_blueprint(cheatsheet_bp)
 app.register_blueprint(gmdh_bp)
 app.register_blueprint(pipeline_bp)
 app.register_blueprint(chat_bp)
+app.register_blueprint(store_bp)
+app.register_blueprint(sleep_bp)
 
 # Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
 autonomous_pulse.start()
