@@ -189,6 +189,35 @@ CGO_LDFLAGS=-L../../core/lib go build -o matryoshka_v4_hub .
 Мы не выдаём витрину за полную сборку: код мостов и органов описан здесь
 по факту, а не заменён заглушками.
 
+## Нано-модули Организма (обновление 12.12.2026)
+
+В `organism/` пришли 17 лёгких модулей (numpy-only, без GPU) и 22 blueprint'а в
+`neural_mesh.py`. Каждый — самостоятельный орган с маршрутом и тестом:
+
+| Модуль | Маршрут | Что делает |
+|---|---|---|
+| `nano_kan` | `/api/nano/kan` | обучаемые сплайны на связях, точная формула |
+| `nano_predictor` | `/api/nano/predictor` | 16 нейронов, 3 КБ, предсказание лучше инерции |
+| `nano_cfc` | `/api/nano/cfc` | закрытая форма без солвера ОДУ |
+| `wave_kan` | `/api/nano/wave-kan` | волновой KAN: Fourier/Чебышёв, LUT |
+| `kan_ode` | `/api/nano/kan-ode` | скрытая физика из шумного полёта |
+| `hdc_binary` | `/api/nano/hdc-binary` | XOR + POPCOUNT, отпечаток 1.25 КБ |
+| `tsetlin_machine` | `/api/nano/tsetlin` | правила И/ИЛИ/НЕ без градиентов |
+| `reservoir_prc` | `/api/nano/reservoir` | ESN на хаосе Лоренца |
+| `rns_system` | `/api/nano/rns` | остатки вместо переносов, 4-битные каналы |
+| `gmdh_formula` | `/api/nano/gmdh` | рост формулы из шумных замеров |
+| `cheatsheet` | `/api/nano/cheatsheet` | шпаргалка 14 архитектур лёгкого ИИ |
+| `local_ai_pipeline` | `/api/nano/pipeline` | холодный 4-уровневый конвейер без GPU |
+| `hierarchy` | `/api/hierarchy/status` | три уровня нервной системы с замерами |
+| `flock_sim` | — | ускоренный симулятор роя, правила Бойда |
+| `bee_nav` | `/api/nav/bee` | нано-хоминг по образам, 898 параметров |
+| `bee_attention` | `/api/nav/bee-attention` | Attention Inception (far/near + гейты) |
+| `cartograph` | `/api/route/map`, `/api/route/plan` | NetworkX-карта, A*-планы, OR-Tools логистика |
+
+Зависимости сверх `.venv-m4`: `networkx`, `ortools` (нужны картографии).
+Старт организма после обновления — около 2 минут: инициализация мицелия и
+пульса. Это нормально, не петля перезапуска.
+
 ## Витрина: аддон кооперации
 
 Аддон `tractor_symbiosis` расширяет CS-Cart страницами артели:
