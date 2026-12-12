@@ -41,6 +41,7 @@ from organism.nano_predictor import nano_bp
 from organism.nano_kan import nano_kan_bp
 from organism.bee_nav import bee_bp
 from organism.bee_attention import bee_att_bp
+from organism.kan_ode import kan_ode_bp
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
@@ -54,6 +55,7 @@ app.register_blueprint(nano_bp)
 app.register_blueprint(nano_kan_bp)
 app.register_blueprint(bee_bp)
 app.register_blueprint(bee_att_bp)
+app.register_blueprint(kan_ode_bp)
 
 # Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
 autonomous_pulse.start()

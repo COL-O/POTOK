@@ -234,7 +234,11 @@ def symbolicize(spl: "HatSpline", x: np.ndarray) -> dict:
     (MSE), выигрывает минимальная ошибка (перебор ≤5 кандидатов,
     ms). На выходе — строка формулы и готовый C-код.
     """
-    xs = np.linspace(float(np.min(x)), float(np.max(x)), 400)
+    # сетка оценки — квантили ДАННЫХ, а не равномерный min..max:
+    # иначе редкие зоны (быстрый транзиент) весят как густонаселённые
+    # и «тянут» формулу на себя (честная находка стадии KAN)
+    x = np.asarray(x, dtype=np.float64)
+    xs = np.unique(np.quantile(x, np.linspace(0.0, 1.0, 400)))
     ys = spl(xs)
     results = []
     for name, fitter, n_par in _LIB:
