@@ -30,6 +30,11 @@
 7. **Чат-контур с озвучкой — готов**: `POST /api/nano/chat` (правила → кортекс HDC →
    NanoLingua → честный фолбэк, без LLM) + вкладка «Чат» в Хабе с автозвучкой
    ответов через `/api/voice/synthesize` → Silero **:8700**; ввод речью (STT :8702) — дальше.
+8. **«Холодный улей» + «ночной сон» — готов**: `nano_model_store.py`
+   (паспорты моделей в CozoDB + bit-sampling LSH, `top_k` **1.3 мс/20 тыс.**,
+   кольцевой буфер RAM → пакетный flush) и `sleep_consolidator.py`
+   (близнецы → слияние TSETLIN/МГУА/HDC → обрезка с защитой `frozen`);
+   эндпоинты `/api/nano/store/*`, `/api/nano/sleep/*`, живой цикл 2→1 за 8.3 мс.
 
 ---
 
