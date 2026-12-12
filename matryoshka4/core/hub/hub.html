@@ -906,7 +906,7 @@
       const audio = document.getElementById('harmonizer-audio');
       const st = document.getElementById('harm-playback-status');
       st.innerText = 'Синтез сонификации 432 Гц...';
-      audio.src = 'http://127.0.0.1:8003/api/organism/field/sonify?duration=3.0&t=' + Date.now();
+      audio.src = '/m4/organism/api/organism/field/sonify?duration=3.0&t=' + Date.now();
       audio.style.display = 'inline-block';
       audio.play().then(() => {
         st.innerText = 'Воспроизведение сонификации (432 Гц + Шуман 7.83 Гц)';
@@ -919,7 +919,7 @@
       const audio = document.getElementById('harmonizer-audio');
       const st = document.getElementById('harm-playback-status');
       st.innerText = 'Синтез речевого отчёта Silero...';
-      audio.src = 'http://127.0.0.1:8003/api/organism/field/voice-report?speaker=baya&emotion=calm&t=' + Date.now();
+      audio.src = '/m4/organism/api/organism/field/voice-report?speaker=baya&emotion=calm&t=' + Date.now();
       audio.style.display = 'inline-block';
       audio.play().then(() => {
         st.innerText = 'Звучит речевой доклад Silero о гармонии баз';
@@ -1169,7 +1169,7 @@
     }
 
     function speakChatText(text) {
-      const audio = new Audio('http://127.0.0.1:8003/api/voice/synthesize?text=' + encodeURIComponent(text.slice(0, 400)));
+      const audio = new Audio('/api/voice/synthesize?text=' + encodeURIComponent(text.slice(0, 400)));
       audio.play().catch(e => console.warn('озвучка:', e.message));
       return audio;
     }
@@ -1184,7 +1184,7 @@
       const bubble = pending.querySelector('.chat-bubble');
       const meta = pending.querySelector('.chat-meta');
       try {
-        const res = await fetch('http://127.0.0.1:8003/api/nano/chat', {
+        const res = await fetch('/m4/organism/api/nano/chat', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({message: msg})
@@ -1296,8 +1296,8 @@
     }
   </script>
   <!-- ГЛОБАЛЬНЫЙ ПЕРЕХВАТЧИК ОШИБОК И САМОПОМОЩЬ (:8003) -->
-  <script src="http://127.0.0.1:8003/self_help_interceptor.js"></script>
+  <script src="/m4/organism/self_help_interceptor.js"></script>
   <!-- ГОЛОСОВОЙ ПУЛЬТ ТОЛМАЧА И ОЗВУЧКИ (tolmach_go) -->
-  <script src="http://127.0.0.1:8003/voice_navigator.js"></script>
+  <script src="/m4/organism/voice_navigator.js"></script>
 </body>
 </html>
