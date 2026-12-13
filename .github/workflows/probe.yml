@@ -1,0 +1,68 @@
+name: Пробирник (стыковки)
+
+# Прогон проб склейки кусков в CI — чтобы состояние стыков было видно прямо в GitHub,
+# а не только на машине сборщика. Проба самодостаточна: словари лежат в репозитории
+# архивом (matryoshka4/assets/dict-hdc.tar.gz), внешние загрузки не нужны.
+
+on:
+  push:
+    branches: [main, "arena/**"]
+    paths:
+      - "matryoshka4/**"
+      - "scripts/fetch-probe-data.sh"
+      - "Makefile"
+      - ".github/workflows/probe.yml"
+  pull_request:
+    branches: [main, "arena/**"]
+    paths:
+      - "matryoshka4/**"
+      - "scripts/fetch-probe-data.sh"
+      - "Makefile"
+      - ".github/workflows/probe.yml"
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    # Словари тяжёлые: на машине сборщика проба идёт ~5,6 мин. В CI даём запас.
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Зависимости пробы
+        run: pip install -r matryoshka4/requirements.txt
+
+      - name: Словари из архива репозитория
+        run: bash scripts/fetch-probe-data.sh
+
+      # Без pipefail код возврата шага берётся от tee (всегда 0) — та же защита,
+      # что в POTOK Immune Check: bash -eo pipefail + явный set -o pipefail.
+      - name: Проба склейки
+        shell: bash
+        run: |
+          set -o pipefail
+          make probe 2>&1 | tee probe-output.txt
+
+      - name: Итог пробы в сводку
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### Пробирник"
+            echo '```'
+            tail -n 20 probe-output.txt 2>/dev/null || echo "лог пуст"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Выгрузка лога при падении
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-output
+          path: probe-output.txt
+          retention-days: 7
