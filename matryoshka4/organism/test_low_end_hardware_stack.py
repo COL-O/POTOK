@@ -18,7 +18,8 @@ sys.path.insert(0, str(WORKSPACE_ROOT / "matryoshka4"))
 sys.path.insert(0, str(WORKSPACE_ROOT))
 
 from organism.telemetry_victoriametrics import vm_client, telemetry_collector
-from organism.clickhouse_multidimensional import MultiDimensionalClickHouseEngine
+from organism.clickhouse_multidimensional import (
+    HAS_DUCKDB, MultiDimensionalClickHouseEngine)
 
 class TestLowEndHardwareStack(unittest.TestCase):
     def test_01_victoriametrics_ingestion_and_health(self):
@@ -34,6 +35,10 @@ class TestLowEndHardwareStack(unittest.TestCase):
 
         vm_client.force_flush()
 
+    @unittest.skipUnless(HAS_DUCKDB,
+                         "duckdb не установлен (не в requirements) — "
+                         "честный пропуск; на CPU без AVX2 колесо падает "
+                         "SIGILL — ставить только нативную сборку")
     def test_02_duckdb_compatibility_engine(self):
         """Проверка аналитического DuckDB ядра (для старых CPU без SSE4.2/AVX)"""
         # Принудительно тестируем DuckDB режим
