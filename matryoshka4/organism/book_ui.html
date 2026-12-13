@@ -30,7 +30,6 @@
   .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
         padding:18px 20px;margin-bottom:16px}
   .card h2{margin:0 0 6px;font-size:16px;color:var(--amber)}
-  .card h3{margin:14px 0 6px;font-size:14px;color:var(--blue)}
   .dim{color:var(--dim);font-size:13px}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
   button.act{background:var(--amber);border:0;color:#1a1405;font-weight:600;
@@ -38,6 +37,8 @@
   button.act:disabled{opacity:.5;cursor:wait}
   button.ghost{background:transparent;border:1px solid var(--line);color:var(--fg);
                padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+  button.danger{background:transparent;border:1px solid #6e2a2a;color:#f85149;
+                padding:4px 9px;border-radius:7px;cursor:pointer;font-size:12.5px}
   select,input[type=text]{background:var(--panel2);border:1px solid var(--line);
         color:var(--fg);padding:9px 12px;border-radius:8px;font-size:14.5px;min-width:220px}
   input[type=file]{color:var(--dim);font-size:13.5px}
@@ -68,14 +69,16 @@
          border-radius:10px;margin-top:10px}
   .legend{font-size:12.5px;color:var(--dim);margin-top:6px}
   .link{color:var(--blue)}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  @media(max-width:800px){.grid2{grid-template-columns:1fr}}
   .hint{background:#1c2733;border:1px solid #2f4258;border-radius:10px;
         padding:10px 14px;font-size:13.5px;margin-top:10px}
   .spin{display:inline-block;width:14px;height:14px;border:2px solid #1a1405;
         border-top-color:transparent;border-radius:50%;animation:r .7s linear infinite;
         vertical-align:-2px;margin-right:6px}
   @keyframes r{to{transform:rotate(360deg)}}
+  .bar{height:8px;background:var(--panel2);border-radius:6px;overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;background:var(--amber);transition:width .3s}
+  .quote{border-left:3px solid var(--violet);padding-left:10px;margin-top:8px;
+         font-style:italic;color:#cfd8e3}
 </style>
 </head>
 <body>
@@ -84,7 +87,7 @@
   <div class="logo"></div>
   <div>
     <h1>КНИЖНАЯ ПАМЯТЬ</h1>
-    <div class="sub">парсер → живая Cozo → сцены → мосты природы → агент → иммунитет</div>
+    <div class="sub">парсер → живая Cozo → сцены → мосты → цитаты → агент → иммунитет → саморост</div>
   </div>
   <nav class="tabs">
     <button class="tab on" data-t="up">📥 Загрузить книгу</button>
@@ -100,8 +103,8 @@
 <section class="on" id="t-up">
   <div class="card">
     <h2>Загрузить книгу в живую память</h2>
-    <p class="dim">Форматы: <b>txt, fb2, epub</b> — очистка (сноски, страницы, оглавления),
-       нарезка по микросценам, лемматизация, атомы и веполи в единую базу <code>living.db</code>.</p>
+    <p class="dim">Форматы <b>txt, fb2, epub</b> · до 5 МБ · обработка в фоне с прогрессом.
+       Повторная загрузка книги с тем же названием — <b>замена</b> старой версии.</p>
     <div class="row">
       <input type="file" id="file" accept=".txt,.fb2,.epub">
       <select id="layer">
@@ -109,17 +112,20 @@
         <option value="science">science — наука</option>
         <option value="fiction">fiction — художественная</option>
         <option value="society">society — общество</option>
-        <option value="philosophy" selected>philosophy — философия</option>
+        <option value="philosophy" selected>philosophy — философия (цитаты)</option>
         <option value="foundation">foundation — основания (w=0.95)</option>
       </select>
       <button class="act" id="btnUp" onclick="upload()">Обработать и залить</button>
     </div>
+    <div id="upProg" style="display:none">
+      <div class="bar"><i id="bar" style="width:0%"></i></div>
+      <div class="dim" id="stage" style="margin-top:6px"></div>
+    </div>
     <div class="hint">
-      💡 Нет файла? Русские книги — например,
+      💡 Нет файла? Например,
       <a class="link" href="https://avidreaders.ru/book/hind-svaradzh-ili-indiyskoe-samoupravlenie.html"
          target="_blank" rel="noopener">«Хинд Сварадж» на avidreaders</a>:
-      открой страницу → <b>Скачать → txt</b> → и сюда.
-      Слой выбирай по смыслу: природа даёт мосты для ответов.
+      страница → <b>Скачать → txt</b> → сюда.
     </div>
     <div id="upRes"></div>
   </div>
@@ -129,18 +135,26 @@
 <section id="t-cat">
   <div class="card">
     <h2>Каталог памяти</h2>
-    <p class="dim">Книги в живой Cozo. Клик по строке — сцена смысловой гравитации (X, Y).</p>
-    <div class="row"><button class="ghost" onclick="loadCatalog()">↻ Обновить</button></div>
+    <div class="row">
+      <button class="ghost" onclick="loadCatalog()">↻ Обновить</button>
+      <input type="text" id="sq" placeholder="поиск по чанкам: слово, словосочетание…"
+             style="min-width:300px"
+             onkeydown="if(event.key==='Enter')doSearch()">
+      <button class="ghost" onclick="doSearch()">🔍 Найти</button>
+    </div>
+    <div id="searchRes"></div>
     <table id="cat">
-      <thead><tr><th>Книга</th><th>Слой</th><th>Чанки</th><th>Атомы</th><th>Рёбра</th><th>Табу</th></tr></thead>
+      <thead><tr><th>Книга</th><th>Слой</th><th>Чанки</th><th>Атомы</th>
+        <th>Рёбра</th><th>Табу</th><th></th></tr></thead>
       <tbody></tbody>
     </table>
   </div>
   <div class="card" id="sceneCard" style="display:none">
     <h2 id="sceneTitle">Сцена</h2>
     <canvas id="cv" width="640" height="420"></canvas>
-    <div class="legend">● цвет — этаж Z (зелёный1–2 природа … фиолетовый4–5 философия);
-       размер — связность; «◎» — ядро, «□» — граница, «✦» — ингрессия_мост</div>
+    <div class="legend">● цвет — этаж Z; линии — веполи: <span class="ok">зелёный +1</span>,
+      <span class="err">красный −1 (табу)</span>, серый 0 (блок/саморост);
+      ◎ ядро · □ граница · ✦ ингрессия_мост</div>
     <div id="nodesList"></div>
   </div>
 </section>
@@ -149,14 +163,16 @@
 <section id="t-chat">
   <div class="card">
     <h2>Чат с памятью</h2>
-    <p class="dim">Вопрос → изоморфизм Бонгарда (4D-скелет → природный прототип) → ответ-притча
-       с книгой-источником, главой и координатами. Нет моста — честный «Статус 0».</p>
+    <p class="dim">Диалог с памятью сессии: контекст предыдущих реплик участвует в поиске.
+       Ответ — природный прототип (притча с книгой-источником) либо <b>цитата из книги</b>
+       с главой; без находок — честный «Статус 0».</p>
     <div id="hist"></div>
     <div class="row">
       <input type="text" id="q" style="flex:1;min-width:280px"
-             placeholder="Например: почему наш стартап разваливается при первом кризисе?"
+             placeholder="Например: что делать, когда против тебя применяют насилие?"
              onkeydown="if(event.key==='Enter')ask()">
       <button class="act" id="btnAsk" onclick="ask()">Спросить</button>
+      <button class="ghost" onclick="resetChat()" title="новая сессия">🧹</button>
     </div>
   </div>
 </section>
@@ -164,18 +180,34 @@
 <!-- ═════════ ОБРАБОТКИ ═════════ -->
 <section id="t-proc">
   <div class="card">
-    <h2>Обработки конвейера</h2>
+    <h2>Конвейер</h2>
     <div class="stat" id="st"></div>
   </div>
   <div class="card">
+    <h2>Саморост (Error 0.25 · ΔQ&gt;ε · λ)</h2>
+    <p class="dim">Система следит за качеством своих ответов и сама пристраивает
+       кандидат-связи (status 0), затухающие по w·e<sup>−λΔt</sup>.</p>
+    <div class="stat" id="growth"></div>
+    <div class="row">
+      <button class="ghost" onclick="growthDecay()">⏳ Применить затухание λ</button>
+      <span class="dim" id="growthMsg"></span>
+    </div>
+  </div>
+  <div class="card">
     <h2>Иммунная память (Бонгард)</h2>
-    <p class="dim">Записи о провокациях: структурный рисунок «такого больше не проглотим».</p>
     <table id="mem"><thead><tr><th>Рисунок</th><th>Заметка</th><th>Когда</th></tr></thead>
       <tbody></tbody></table>
   </div>
   <div class="card">
-    <h2>Как это работает</h2>
-    <p class="dim" id="how"></p>
+    <h2>Память: бэкап / восстановление</h2>
+    <p class="dim">Экспорт книжных отношений (book, чанки, индекс, происхождение, сцена)
+       в JSON — на случай сбоя диска. Восстановление — тем же файлом.</p>
+    <div class="row">
+      <button class="ghost" onclick="backup()">⬇ Скачать бэкап</button>
+      <input type="file" id="restoreFile" accept=".json">
+      <button class="ghost" onclick="restore()">⬆ Восстановить</button>
+      <span class="dim" id="bkMsg"></span>
+    </div>
   </div>
 </section>
 
@@ -185,6 +217,9 @@
 const $ = s => document.querySelector(s);
 const J = (p, o) => fetch(p, Object.assign({headers:{'Content-Type':'application/json'}}, o||{}))
   .then(r => r.json().then(d => { if (!r.ok) throw new Error(d.error || r.status); return d; }));
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cell = (v, l) => '<div><b>' + (v ?? '—') + '</b><span>' + l + '</span></div>';
 
 /* вкладки */
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
@@ -193,73 +228,139 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
     s.classList.toggle('on', s.id === 't-' + b.dataset.t));
   if (b.dataset.t === 'cat') loadCatalog();
   if (b.dataset.t === 'proc') loadProc();
+  if (b.dataset.t === 'chat') renderHist();
 });
 
-/* ── загрузка ── */
+/* ── загрузка (фоновая задача + прогресс) ── */
 async function upload() {
   const f = $('#file').files[0];
   if (!f) { $('#upRes').innerHTML = '<p class="err">Выберите файл</p>'; return; }
   const btn = $('#btnUp'); btn.disabled = true;
-  $('#upRes').innerHTML = '<p class="dim"><span class="spin"></span>' + f.name + ' — обработка…</p>';
+  $('#upRes').innerHTML = ''; $('#upProg').style.display = 'block';
   try {
     const b64 = await new Promise((res, rej) => {
       const r = new FileReader();
       r.onload = () => res(String(r.result).split(',')[1] || '');
       r.onerror = rej; r.readAsDataURL(f);
     });
-    const out = await J('/api/nano/book/upload', {method:'POST', body: JSON.stringify({
+    const started = await J('/api/nano/book/upload', {method:'POST', body: JSON.stringify({
       filename: f.name, content_b64: b64, layer: $('#layer').value })});
+    /* опрос прогресса */
+    let job = started, guard = 0;
+    while (job.status === 'queued' || job.status === 'running') {
+      if (++guard > 600) throw new Error('долго — обновите страницу');
+      await new Promise(r => setTimeout(r, 400));
+      job = await J('/api/nano/book/job/' + started.job);
+      $('#bar').style.width = (job.pct || 0) + '%';
+      $('#stage').innerHTML = '<span class="spin"></span>' + esc(job.stage || '') +
+        ' · ' + (job.pct || 0) + '%';
+    }
+    if (job.status === 'error') throw new Error(job.error || 'ошибка');
+    const out = job.result || {};
+    $('#bar').style.width = '100%'; $('#stage').textContent = 'готово';
     $('#upRes').innerHTML =
       '<div class="stat">' +
       cell(out.chunks, 'чанков') + cell(out.atoms, 'атомов') +
       cell(out.edges, 'веполей') + cell(out.taboo, 'табу (−1)') +
       cell(out.scene_nodes, 'узлов сцены') + cell(Math.round(out.ms), 'мс') +
-      '</div><p class="ok">✓ «' + (out.title || out.filename) + '» в памяти · id <code>' +
-      out.book_id + '</code></p>';
+      '</div><p class="ok">✓ «' + esc(out.title || out.filename) + '» в памяти' +
+      (out.replaced ? ' <b>(старая версия заменена)</b>' : '') +
+      ' · id <code>' + esc(out.book_id) + '</code></p>';
     loadCatalog();
-  } catch (e) { $('#upRes').innerHTML = '<p class="err">✗ ' + e.message + '</p>'; }
+  } catch (e) {
+    $('#upRes').innerHTML = '<p class="err">✗ ' + esc(e.message) + '</p>';
+    $('#stage').textContent = '';
+  }
   btn.disabled = false;
 }
-const cell = (v, l) => '<div><b>' + (v ?? '—') + '</b><span>' + l + '</span></div>';
 
 /* ── каталог ── */
 async function loadCatalog() {
   try {
     const d = await J('/api/nano/book/library');
     const tb = $('#cat tbody');
-    if (!d.books.length) { tb.innerHTML = '<tr><td colspan="6" class="dim">Пусто — загрузите книгу</td></tr>'; return; }
+    if (!d.books.length) {
+      tb.innerHTML = '<tr><td colspan="7" class="dim">Пусто — загрузите книгу</td></tr>';
+      return;
+    }
     tb.innerHTML = d.books.map(b =>
       '<tr class="click" onclick="showScene(\'' + b.id + '\', this)">' +
       '<td>' + esc(b.title) + '</td>' +
       '<td><span class="pill p-' + b.layer + '">' + b.layer + '</span></td>' +
       '<td>' + b.chunks + '</td><td>' + b.atoms + '</td>' +
-      '<td>' + b.edges + '</td><td>' + (b.taboo || '—') + '</td></tr>').join('');
-  } catch (e) { $('#cat tbody').innerHTML = '<tr><td colspan="6" class="err">' + e.message + '</td></tr>'; }
+      '<td>' + b.edges + '</td><td>' + (b.taboo || '—') + '</td>' +
+      '<td><button class="danger" title="удалить книгу из памяти" ' +
+      'onclick="event.stopPropagation();delBook(\'' + b.id + '\')">🗑</button></td></tr>'
+    ).join('');
+  } catch (e) {
+    $('#cat tbody').innerHTML = '<tr><td colspan="7" class="err">' + esc(e.message) + '</td></tr>';
+  }
+}
+async function delBook(id) {
+  if (!confirm('Удалить книгу из памяти?\n' + id)) return;
+  try {
+    const out = await J('/api/nano/book/delete', {method:'POST',
+      body: JSON.stringify({book_id: id})});
+    alert('Удалено: чанков ' + out.chunks + ', слов индекса ' + out.words +
+          ', происхождения ' + out.provenance);
+    loadCatalog();
+  } catch (e) { alert(e.message); }
+}
+async function doSearch() {
+  const q = $('#sq').value.trim();
+  if (!q) return;
+  try {
+    const d = await J('/api/nano/book/search', {method:'POST',
+      body: JSON.stringify({q: q})});
+    if (!d.results.length) {
+      $('#searchRes').innerHTML = '<p class="dim">Ничего не найдено по «' + esc(q) + '»</p>';
+      return;
+    }
+    $('#searchRes').innerHTML = '<table><thead><tr><th>Книга</th><th>Глава</th>' +
+      '<th>Совпадения</th><th>Фрагмент</th></tr></thead><tbody>' +
+      d.results.map(r => '<tr><td>' + esc(r.title) + '</td><td class="dim">' +
+        esc(r.chapter) + '</td><td><code>' +
+        Object.entries(r.hits).map(([k,v]) => esc(k)+'×'+v).join(', ') +
+        '</code></td><td class="dim">' + esc(r.text.slice(0, 160)) + '…</td></tr>'
+      ).join('') + '</tbody></table>';
+  } catch (e) { $('#searchRes').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
 }
 async function showScene(id, tr) {
   document.querySelectorAll('#cat tr').forEach(r => r.style.background = '');
   if (tr) tr.style.background = 'var(--panel2)';
   try {
-    const d = await J('/api/nano/book/scene', {method:'POST', body: JSON.stringify({book_id: id})});
+    const d = await J('/api/nano/book/scene', {method:'POST',
+      body: JSON.stringify({book_id: id})});
     $('#sceneCard').style.display = 'block';
     $('#sceneTitle').textContent = 'Сцена — ' + id + ' (' + d.nodes + ' узлов)';
-    drawScene(d.points || []);
+    drawScene(d.points || [], d.edges || []);
     const roles = {}; (d.points||[]).forEach(p => roles[p.role] = (roles[p.role]||0)+1);
     $('#nodesList').innerHTML = '<div class="legend">роли: ' +
       Object.entries(roles).map(([k,v]) => k + ' ×' + v).join(' · ') + '</div>';
     $('#sceneCard').scrollIntoView({behavior:'smooth'});
   } catch (e) { alert(e.message); }
 }
-function drawScene(pts) {
+function drawScene(pts, edges) {
   const cv = $('#cv'), ctx = cv.getContext('2d');
   ctx.clearRect(0, 0, cv.width, cv.height);
-  if (!pts.length) { ctx.fillStyle = '#8b98a5'; ctx.font = '14px sans-serif';
-    ctx.fillText('нет узлов', 20, 30); return; }
+  if (!pts.length) {
+    ctx.fillStyle = '#8b98a5'; ctx.font = '14px sans-serif';
+    ctx.fillText('нет узлов', 20, 30); return;
+  }
   const W = cv.width, H = cv.height, pad = 36;
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const sx = v => pad + (x1 === x0 ? .5 : (v - x0) / (x1 - x0)) * (W - 2*pad);
   const sy = v => H - pad - (y1 === y0 ? .5 : (v - y0) / (y1 - y0)) * (H - 2*pad);
+  const pos = {}; pts.forEach(p => pos[p.node_id] = p);
+  /* веполи: +1 зелёный, −1 красный, 0 серый */
+  (edges || []).forEach(e => {
+    const a = pos[e.src], b = pos[e.dst];
+    if (!a || !b) return;
+    ctx.beginPath(); ctx.moveTo(sx(a.x), sy(a.y)); ctx.lineTo(sx(b.x), sy(b.y));
+    ctx.strokeStyle = e.status > 0 ? '#3fb95088' : e.status < 0 ? '#f85149aa' : '#8b98a555';
+    ctx.lineWidth = e.status === 0 ? 1 : 1.6; ctx.stroke();
+  });
   const zc = z => z <= 2 ? '#56d364' : z === 3 ? '#e3b341' : z === 4 ? '#58a6ff' : '#bc8cff';
   pts.forEach(p => {
     ctx.beginPath();
@@ -268,51 +369,79 @@ function drawScene(pts) {
     ctx.fillStyle = zc(p.z) + 'cc'; ctx.fill();
     ctx.strokeStyle = p.role === 'ядро' ? '#f5b301' : '#2a3441';
     ctx.lineWidth = p.role === 'ядро' ? 2 : 1; ctx.stroke();
-    if (p.role === 'ингрессия_мост') { ctx.strokeStyle = '#58a6ff';
-      ctx.strokeRect(sx(p.x)-r-3, sy(p.y)-r-3, 2*r+6, 2*r+6); }
+    if (p.role === 'ингрессия_мост') {
+      ctx.strokeStyle = '#58a6ff';
+      ctx.strokeRect(sx(p.x)-r-3, sy(p.y)-r-3, 2*r+6, 2*r+6);
+    }
   });
   ctx.fillStyle = '#8b98a5'; ctx.font = '11px sans-serif';
   ctx.fillText('X →', W - 44, H - 12); ctx.fillText('Y ↑', 12, 20);
 }
 
-/* ── чат ── */
+/* ── чат с памятью сессии ── */
+const SID_KEY = 'book_chat_sid';
+function sid() {
+  let s = localStorage.getItem(SID_KEY);
+  if (!s) { s = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+            localStorage.setItem(SID_KEY, s); }
+  return s;
+}
+function renderHist(session) {
+  const hist = session || JSON.parse(localStorage.getItem('book_chat_hist') || '[]');
+  $('#hist').innerHTML = hist.map(t =>
+    '<div class="msg ' + (t.role === 'user' ? 'me' : 'bot') + '">' +
+    (t.status ? '<span class="meta">[' + esc(t.status) + ']</span>' : '') +
+    esc(t.text) + '</div>').join('');
+  $('#hist').lastElementChild?.scrollIntoView({behavior:'smooth'});
+}
 async function ask() {
   const q = $('#q').value.trim();
   if (!q) return;
   $('#q').value = '';
-  add('me', esc(q));
   const btn = $('#btnAsk'); btn.disabled = true;
   const box = document.createElement('div');
-  box.className = 'msg bot'; box.innerHTML = '<span class="spin"></span>ищу изоморфизм…';
-  $('#hist').appendChild(box); box.scrollIntoView({behavior:'smooth'});
+  box.className = 'msg me'; box.textContent = q;
+  const wait = document.createElement('div');
+  wait.className = 'msg bot';
+  wait.innerHTML = '<span class="spin"></span>ищу изоморфизм и цитаты…';
+  $('#hist').append(box, wait); wait.scrollIntoView({behavior:'smooth'});
   try {
-    const a = await J('/api/nano/bridge/answer', {method:'POST', body: JSON.stringify({question: q})});
-    let html = esc(a.answer);
-    if (a.bridge) {
-      html += '<span class="meta">прототип <b>' + esc(a.bridge.atom) + '</b> · sim ' +
-        a.bridge.sim + ' · роль ' + esc(a.bridge.role) + ' · Z=' + a.bridge.z +
-        ' · <i>' + esc(a.bridge.book_title || a.bridge.book) + '</i>, ' + esc(a.bridge.chapter) +
-        (a.bridge.coords && a.bridge.coords.x != null
-          ? ' · координаты (' + (+a.bridge.coords.x).toFixed(2) + ', ' +
-            (+a.bridge.coords.y).toFixed(2) + ')' : '') + '</span>';
-      try {
-        const t = await J('/api/nano/immune/truth', {method:'POST',
-          body: JSON.stringify({node_id: a.bridge.atom})});
-        html += '<span class="meta">вес истины прототипа: <b class="' +
-          (t.weight > 0 ? 'ok' : 'err') + '">' + t.weight.toFixed(2) +
-          '</b> (S_природа ' + t.S_nature.toFixed(2) + ' · sign ΔP ' + t.sign_P +
-          ' · противоречий ' + t.contradictions + ')</span>';
-      } catch (e) {}
+    const out = await J('/api/nano/chat', {method:'POST',
+      body: JSON.stringify({session: sid(), message: q})});
+    localStorage.setItem('book_chat_hist', JSON.stringify(out.session || []));
+    renderHist(out.session);
+    /* метрики под последним ответом */
+    const last = $('#hist').lastElementChild;
+    if (last) {
+      let meta = '';
+      if (out.bridge) meta += 'прототип <b>' + esc(out.bridge.atom) + '</b> · sim ' +
+        out.bridge.sim + ' · роль ' + esc(out.bridge.role) + ' · Z=' + out.bridge.z +
+        ' · <i>' + esc(out.bridge.book_title || out.bridge.book) + '</i>, ' +
+        esc(out.bridge.chapter) + ' ';
+      if (out.quote) meta += '· цитата «' + esc(out.quote.lemma) + '» (' +
+        out.quote.score + ') из <i>' + esc(out.quote.book_title) + '</i> ';
+      last.insertAdjacentHTML('beforeend', '<span class="meta">' + meta + '</span>');
+      const atom = (out.bridge && out.bridge.atom) || (out.quote && 'n:' + out.quote.lemma);
+      if (atom) {
+        try {
+          const t = await J('/api/nano/immune/truth', {method:'POST',
+            body: JSON.stringify({node_id: atom})});
+          last.insertAdjacentHTML('beforeend', '<span class="meta">вес истины: <b class="' +
+            (t.weight > 0 ? 'ok' : 'err') + '">' + t.weight.toFixed(2) + '</b> ' +
+            '(S ' + t.S_nature.toFixed(2) + ' · sign ' + t.sign_P +
+            ' · противоречий ' + t.contradictions + ')</span>');
+        } catch (e) {}
+      }
     }
-    box.innerHTML = html;
-  } catch (e) { box.innerHTML = '<span class="err">✗ ' + e.message + '</span>'; }
+  } catch (e) {
+    wait.innerHTML = '<span class="err">✗ ' + esc(e.message) + '</span>';
+  }
   btn.disabled = false; $('#q').focus();
-  box.scrollIntoView({behavior:'smooth'});
 }
-function add(cls, html) {
-  const d = document.createElement('div');
-  d.className = 'msg ' + cls; d.innerHTML = html;
-  $('#hist').appendChild(d);
+function resetChat() {
+  localStorage.removeItem(SID_KEY);
+  localStorage.removeItem('book_chat_hist');
+  renderHist([]);
 }
 
 /* ── обработки ── */
@@ -321,12 +450,24 @@ async function loadProc() {
     const [b, br, ag] = await Promise.all([
       J('/api/nano/book/status'), J('/api/nano/bridge/status'), J('/api/nano/agent/status')]);
     $('#st').innerHTML =
-      '<div><b>' + (b.formats||[]).join(', ') + '</b><span>форматы парсера</span></div>' +
-      '<div><b>' + (br.MIN_SIM ?? '—') + '</b><span>порог моста (4D)</span></div>' +
-      '<div><b>' + (ag.TRM_SIM ?? '—') + '</b><span>порог TRM агента</span></div>' +
-      '<div><b>' + ((ag.NATURE_LAYERS)||[]).join('/') + '</b><span>слои поиска агента</span></div>';
-    $('#how').textContent = b.concept || '';
-  } catch (e) { $('#st').innerHTML = '<p class="err">' + e.message + '</p>'; }
+      '<div><b>' + (b.formats||[]).join(', ') + '</b><span>форматы</span></div>' +
+      '<div><b>' + (br.min_sim ?? '—') + '</b><span>порог моста</span></div>' +
+      '<div><b>' + (br.min_quote ?? '—') + '</b><span>порог цитаты</span></div>' +
+      '<div><b>' + (ag.TRM_SIM ?? '—') + '</b><span>порог TRM</span></div>' +
+      '<div><b>' + ((ag.NATURE_LAYERS)||[]).join('/') + '</b><span>слои мостов</span></div>';
+  } catch (e) { $('#st').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+  try {
+    const g = await J('/api/nano/growth/status');
+    $('#growth').innerHTML =
+      '<div><b>' + (g.error_rate ?? '—') + '</b><span>Error (порог ' +
+        (g.constants && g.constants.ERROR_MAX) + ')</span></div>' +
+      '<div><b>' + (g.q ?? '—') + '</b><span>Q окна</span></div>' +
+      '<div><b>' + (g.dq ?? '—') + '</b><span>ΔQ (ε ' +
+        (g.constants && g.constants.EPS_DQ) + ')</span></div>' +
+      '<div><b>' + g.n + '</b><span>наблюдений</span></div>' +
+      '<div><b>' + g.seed_edges + '</b><span>связей самороста</span></div>' +
+      '<div><b>' + g.grown + '/' + g.removed + '</b><span>выращено/убрано</span></div>';
+  } catch (e) { $('#growth').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
   try {
     const m = await J('/api/nano/immune/memory');
     const rows = (m.memory || []);
@@ -335,11 +476,34 @@ async function loadProc() {
           esc(r.note || '') + '</td><td class="dim">' +
           (r.at ? new Date(r.at * 1000).toLocaleString('ru') : '—') + '</td></tr>').join('')
       : '<tr><td colspan="3" class="dim">провокаций не было — память чиста</td></tr>';
-  } catch (e) { $('#mem tbody').innerHTML = '<tr><td colspan="3" class="err">' + e.message + '</td></tr>'; }
+  } catch (e) { $('#mem tbody').innerHTML = '<tr><td colspan="3" class="err">' +
+    esc(e.message) + '</td></tr>'; }
 }
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
-  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function growthDecay() {
+  try {
+    const d = await J('/api/nano/growth/decay', {method:'POST', body: '{}'});
+    $('#growthMsg').textContent = 'затухание: обновлено ' + d.decayed +
+      ', убрано ' + d.removed + ' (λ=' + d.lambda_day + '/день)';
+    loadProc();
+  } catch (e) { $('#growthMsg').textContent = e.message; }
+}
+function backup() {
+  window.location.href = '/api/nano/book/backup';
+}
+async function restore() {
+  const f = $('#restoreFile').files[0];
+  if (!f) { $('#bkMsg').textContent = 'выберите файл бэкапа'; return; }
+  try {
+    const data = JSON.parse(await f.text());
+    const out = await J('/api/nano/book/restore', {method:'POST',
+      body: JSON.stringify(data)});
+    $('#bkMsg').textContent = 'восстановлено: ' +
+      Object.entries(out.relations).map(([k,v]) => k + '=' + v).join(', ');
+    loadCatalog();
+  } catch (e) { $('#bkMsg').textContent = '✗ ' + e.message; }
+}
 
+renderHist();
 loadCatalog();
 </script>
 </body>

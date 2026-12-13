@@ -20,6 +20,9 @@ REST (blueprint `book_bp`, registered in neural_mesh):
 from __future__ import annotations
 
 import re
+import threading
+import time
+import uuid
 import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -27,6 +30,12 @@ from typing import Any, Dict, List, Optional
 from flask import Blueprint, jsonify, request
 
 book_bp = Blueprint("book", __name__)
+
+# ── лимиты загрузки (защита) ────────────────────────────────────────────
+MAX_FILE_BYTES = 5 * 1024 * 1024        #5 МБ на файл книги
+MAX_B64_CHARS = 7_000_000              # ~5 МБ в base64
+MAX_EPUB_UNPACKED = 60 * 1024 * 1024    # сумма распакованных (zip-бомба)
+MAX_EPUB_FILES = 10_000
 
 # ── очистка ─────────────────────────────────────────────────────────────
 _RE_FOOTNOTE = re.compile(r"\[\d{1,4}\]|\(\d{1,4}\)")
@@ -101,6 +110,13 @@ def _from_epub(raw: bytes) -> Dict[str, Any]:
 
     chapters: List[Dict[str, Any]] = []
     with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        infos = zf.infolist()
+        if len(infos) > MAX_EPUB_FILES:
+            raise ValueError(f"epub: слишком много файлов ({len(infos)})")
+        total = sum(i.file_size for i in infos)
+        if total > MAX_EPUB_UNPACKED:
+            raise ValueError(
+                f"epub: распакованный объём {total} > {MAX_EPUB_UNPACKED}")
         names = [n for n in zf.namelist()
                  if n.endswith((".xhtml", ".html", ".htm"))]
         for i, name in enumerate(sorted(names)):
@@ -273,37 +289,220 @@ def _status():
     })
 
 
-@book_bp.route("/api/nano/book/upload", methods=["POST"])
-def _upload():
-    """Файл книги из браузера: {filename, content_b64, layer?, title?}."""
-    import base64 as _b64
-    d = request.get_json(force=True, silent=True) or {}
-    try:
-        name = str(d.get("filename") or "book.txt")
-        fmt = (name.rsplit(".", 1)[-1].lower() if "." in name else "txt")
-        if fmt not in ("txt", "fb2", "epub"):
-            return jsonify({"error": "форматы: txt, fb2, epub"}), 400
-        raw = _b64.b64decode(str(d.get("content_b64") or ""))
-        if not raw:
-            return jsonify({"error": "пустой файл"}), 400
-        parsed = parse_bytes(raw, fmt)
-    except Exception as e:  # noqa: BLE001
-        return jsonify({"error": str(e)}), 400
+_JOBS: Dict[str, Dict[str, Any]] = {}
+_JOBS_LOCK = threading.Lock()
 
-    # ingest — в book_worldview (та же единая память)
+
+def _job_set(jid: str, **kw: Any) -> None:
+    with _JOBS_LOCK:
+        if jid in _JOBS:
+            _JOBS[jid].update(kw)
+
+
+def _run_upload_job(jid: str, raw: bytes, name: str, fmt: str,
+                    title: str, layer: str) -> None:
     try:
+        _job_set(jid, status="running", stage="парсинг", pct=5)
+        parsed = parse_bytes(raw, fmt)
         try:
             from .book_worldview import DEFAULT_LAYER, get_book_worldview
         except ImportError:  # pragma: no cover
             from book_worldview import DEFAULT_LAYER, get_book_worldview
         out = get_book_worldview().ingest(
-            parsed,
-            title=str(d.get("title") or parsed.get("title") or name),
-            layer=str(d.get("layer") or DEFAULT_LAYER))
+            parsed, title=title or parsed.get("title") or name,
+            layer=layer or DEFAULT_LAYER,
+            progress=lambda stage, pct: _job_set(
+                jid, stage=stage, pct=int(pct)))
+        out["filename"] = name
+        _job_set(jid, status="done", stage="готово", pct=100, result=out)
     except Exception as e:  # noqa: BLE001
-        return jsonify({"error": f"ingest: {e}"}), 400
-    out["filename"] = name
+        _job_set(jid, status="error", stage="ошибка", error=str(e))
+
+
+@book_bp.route("/api/nano/book/upload", methods=["POST"])
+def _upload():
+    """Файл книги из браузера → фоновая задача {job}.
+
+    Формат txt/fb2/epub, лимит MAX_FILE_BYTES; прогресс —
+    GET /api/nano/book/job/<id>.
+    """
+    import base64 as _b64
+    d = request.get_json(force=True, silent=True) or {}
+    name = str(d.get("filename") or "book.txt")
+    fmt = (name.rsplit(".", 1)[-1].lower() if "." in name else "txt")
+    if fmt not in ("txt", "fb2", "epub"):
+        return jsonify({"error": "форматы: txt, fb2, epub"}), 400
+    b64 = str(d.get("content_b64") or "")
+    if len(b64) > MAX_B64_CHARS:
+        return jsonify({"error": f"файл больше {MAX_FILE_BYTES // 1024 // 1024} МБ"}), 413
+    try:
+        raw = _b64.b64decode(b64)
+    except Exception:  # noqa: BLE001
+        return jsonify({"error": "битый base64"}), 400
+    if not raw:
+        return jsonify({"error": "пустой файл"}), 400
+    if len(raw) > MAX_FILE_BYTES:
+        return jsonify({"error": f"файл больше {MAX_FILE_BYTES // 1024 // 1024} МБ"}), 413
+    jid = uuid.uuid4().hex[:12]
+    with _JOBS_LOCK:
+        _JOBS[jid] = {"status": "queued", "stage": "очередь", "pct": 0,
+                      "started": time.time()}
+    threading.Thread(target=_run_upload_job,
+                     args=(jid, raw, name, fmt,
+                           str(d.get("title") or ""),
+                           str(d.get("layer") or "")),
+                     daemon=True).start()
+    return jsonify({"job": jid, "status": "queued"}), 202
+
+
+@book_bp.route("/api/nano/book/job/<jid>", methods=["GET"])
+def _job(jid: str):
+    with _JOBS_LOCK:
+        job = dict(_JOBS.get(jid) or {})
+    if not job:
+        return jsonify({"error": "задача не найдена"}), 404
+    # вычищаем тяжёлый результат из частых опросов — отдаём целиком
+    return jsonify(job)
+
+
+@book_bp.route("/api/nano/book/delete", methods=["POST"])
+def _delete():
+    """Удалить книгу из памяти: чанки, индекс, происхождение, сцена."""
+    d = request.get_json(force=True, silent=True) or {}
+    book_id = str(d.get("book_id") or d.get("id") or "").strip()
+    if not book_id:
+        return jsonify({"error": "нужен book_id"}), 400
+    try:
+        try:
+            from .book_worldview import get_book_worldview
+        except ImportError:  # pragma: no cover
+            from book_worldview import get_book_worldview
+        out = get_book_worldview().delete_book(book_id)
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"error": str(e)}), 400
     return jsonify(out)
+
+
+@book_bp.route("/api/nano/book/search", methods=["POST"])
+def _search():
+    """Поиск по обратному индексу чанков (chunk_word)."""
+    d = request.get_json(force=True, silent=True) or {}
+    q = str(d.get("q", "")).strip()
+    if not q:
+        return jsonify({"error": "нужен q"}), 400
+    limit = max(1, min(12, int(d.get("limit", 6))))
+    lemmas = [l for l in dict.fromkeys(lemmatize(q)) if len(l) > 2][:25]
+    hits: Dict[Any, Dict[str, int]] = {}
+    for lem in lemmas:
+        try:
+            rows = _search_rows(lem)
+        except Exception:  # noqa: BLE001
+            continue
+        for b, i, n in rows:
+            hits.setdefault((str(b), int(i)), {})[lem] = int(n)
+    if not hits:
+        return jsonify({"query": q, "results": []})
+    try:
+        from .book_worldview import get_book_worldview
+    except ImportError:  # pragma: no cover
+        from book_worldview import get_book_worldview
+    bw = get_book_worldview()
+    ranked = sorted(hits.items(), key=lambda kv: -sum(kv[1].values()))[:limit]
+    out = []
+    for (b, i), hm in ranked:
+        res = bw.g.client.run(
+            "?[text, chapter] := "
+            "*book_chunk{book_id: $b, idx: $i, text, chapter}",
+            {"b": b, "i": i})
+        if not res["rows"]:
+            continue
+        bt = bw.g.client.run(
+            "?[title] := *book{id: $b, title}", {"b": b})
+        out.append({"book_id": b,
+                    "title": str(bt["rows"][0][0]) if bt["rows"] else b,
+                    "chapter": str(res["rows"][0][1]),
+                    "idx": i, "hits": hm,
+                    "total": sum(hm.values()),
+                    "text": str(res["rows"][0][0])[:280]})
+    return jsonify({"query": q, "lemmas": lemmas, "results": out})
+
+
+def _search_rows(lem: str):
+    try:
+        from .book_worldview import get_book_worldview
+    except ImportError:  # pragma: no cover
+        from book_worldview import get_book_worldview
+    return get_book_worldview().g.client.run(
+        "?[book_id, idx, n] := *chunk_word{lemma: $l, book_id, idx, n}",
+        {"l": lem})["rows"]
+
+
+_BOOK_RELS = ("book", "book_chunk", "chunk_word", "provenance", "scene_node")
+
+
+@book_bp.route("/api/nano/book/backup", methods=["GET"])
+def _backup():
+    """Экспорт книжной памяти в JSON (без HDC-паспортов узлов)."""
+    try:
+        from .book_worldview import get_book_worldview
+    except ImportError:  # pragma: no cover
+        from book_worldview import get_book_worldview
+    cl = get_book_worldview().g.client
+    rels: Dict[str, Any] = {}
+    for rel in _BOOK_RELS:
+        try:
+            raw_cols = cl.columns(rel)
+            if isinstance(raw_cols, dict) and "rows" in raw_cols:
+                # {'headers': [...], 'rows': [[name, is_key, index, ...]]}
+                hdr = raw_cols["headers"]
+                i_name = hdr.index("column") if "column" in hdr else 0
+                i_idx = hdr.index("index") if "index" in hdr else None
+                pairs = [(r[i_name], r[i_idx] if i_idx is not None else n)
+                         for n, r in enumerate(raw_cols["rows"])]
+                cols = [str(c) for c, _ in sorted(pairs, key=lambda x: x[1])]
+            elif hasattr(raw_cols, "columns"):         # DataFrame
+                key = ("column" if "column" in raw_cols.columns
+                       else raw_cols.columns[0])
+                cols = [str(c) for c in raw_cols[key].tolist()]
+            else:
+                cols = [str(c) for c in raw_cols]
+            head = ", ".join(cols)
+            rows = cl.run(f"?[{head}] := *" + rel + "{" + head + "}",
+                          {})["rows"]
+            rels[rel] = {"columns": cols, "rows": [list(r) for r in rows]}
+        except Exception as e:  # noqa: BLE001
+            rels[rel] = {"error": str(e), "columns": [], "rows": []}
+    return jsonify({"format": "potok-book-backup/1",
+                    "generated_at": int(time.time()),
+                    "relations": rels})
+
+
+@book_bp.route("/api/nano/book/restore", methods=["POST"])
+def _restore():
+    """Восстановление из backup (upsert по ключам)."""
+    d = request.get_json(force=True, silent=True) or {}
+    rels = d.get("relations") or {}
+    if not isinstance(rels, dict) or not rels:
+        return jsonify({"error": "нужен relations"}), 400
+    try:
+        from .book_worldview import get_book_worldview
+    except ImportError:  # pragma: no cover
+        from book_worldview import get_book_worldview
+    cl = get_book_worldview().g.client
+    restored: Dict[str, int] = {}
+    for rel, payload in rels.items():
+        if rel not in _BOOK_RELS:
+            continue
+        cols = payload.get("columns") or []
+        rows = payload.get("rows") or []
+        if not cols or not rows:
+            restored[rel] = 0
+            continue
+        head = ", ".join(cols)
+        cl.run(f"?[{head}] <- $data :put {rel} {{ {head} }}",
+               {"data": [list(r) for r in rows]})
+        restored[rel] = len(rows)
+    return jsonify({"status": "restored", "relations": restored})
 
 
 @book_bp.route("/book", methods=["GET"])

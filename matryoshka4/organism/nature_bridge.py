@@ -12,8 +12,15 @@
   * роль-бонус: «ингрессия_мост» +0.2 (мосты стыкуют этажи);
   * если природного аналога нет — честный «Статус 0 (Брусенцов)».
 
+Цитаты: если природного прототипа нет (или как дополнение) — поиск
+лучшего чанка библиотеки по леммам вопроса + 4D-косинус → ответ-цитата
+с книгой и главой (статус «quote»). Каждый ответ пишется в наблюдения
+самороста (`self_growth.record`).
+
 REST (blueprint `book_bp`):
-  POST /api/nano/bridge/answer {question} → {answer, bridge, coords}
+  POST /api/nano/bridge/answer {question, context?} → {answer, bridge,
+      quote, candidates}
+  POST /api/nano/chat {session, message} → диалог с памятью сессии
 """
 
 from __future__ import annotations
@@ -28,10 +35,12 @@ try:  # package mode
     from .belief_immune import get_belief_immune
     from .book_parser import lemmatize
     from .book_worldview import _vec_from_text, get_book_worldview
+    from .self_growth import get_self_growth
 except ImportError:  # pragma: no cover — flat mode
     from belief_immune import get_belief_immune
     from book_parser import lemmatize
     from book_worldview import _vec_from_text, get_book_worldview
+    from self_growth import get_self_growth
 
 MIN_SIM = 0.55
 
@@ -134,17 +143,132 @@ def _source_info(bridge: Dict[str, Any]) -> Dict[str, Any]:
             "excerpt": excerpt}
 
 
-def synthesize_answer(question: str) -> Dict[str, Any]:
-    """Сборка ответа (Леонтьев: образ → программа высказывания)."""
-    bridge, cands = find_bridge(question)
-    if not bridge:
+MIN_QUOTE = 0.30   # порог ответа-цитаты (0.6·покрытие лемм + 0.4·4D)
+
+
+def find_quote(text: str) -> Optional[Dict[str, Any]]:
+    """Лучший чанк библиотеки под леммы текста → ответ-цитата.
+
+    Скоринг: 0.6 · (сколько лемм вопроса нашлось в чанке) +
+             0.4 · max(0, косинус 4D-скелетов).
+    """
+    bw = get_book_worldview()
+    # служебные слова не могут быть предметом цитаты («что» из оглавления
+    # не должно побеждать содержательную лемму)
+    stop = {"что", "это", "как", "но", "или", "для", "при", "из", "по",
+            "к", "о", "об", "от", "до", "же", "бы", "ли", "не", "ни",
+            "вы", "мы", "они", "он", "она", "оно", "я", "ты", "в", "на",
+            "с", "у", "и", "е", "их", "мне", "мой", "твой", "свой",
+            "этот", "тот", "такой", "весь", "все", "можно", "надо",
+            "уже", "еще", "ещё", "быть", "есть", "тут", "там", "здесь",
+            "теперь", "потом", "когда", "где", "куда", "чтобы", "если"}
+    q_lemmas = [l for l in dict.fromkeys(lemmatize(text))
+                if len(l) > 2 and l not in stop][:25]
+    if not q_lemmas:
+        return None
+    rows_by_lem: Dict[str, List[Tuple[str, int, int]]] = {}
+    for lem in q_lemmas:
+        try:
+            rows_by_lem[lem] = [
+                (str(b), int(i), int(n)) for b, i, n in bw.g.client.run(
+                    "?[book_id, idx, n] := "
+                    "*chunk_word{lemma: $l, book_id, idx, n}",
+                    {"l": lem})["rows"]]
+        except Exception:  # noqa: BLE001
+            rows_by_lem[lem] = []
+    hits: Dict[Tuple[str, int], Dict[str, int]] = {}
+    for lem, rows in rows_by_lem.items():
+        for b, i, n in rows:
+            hits.setdefault((b, i), {})[lem] = n
+    if not hits:
+        return None
+    # IDF: редкая содержательная лемма («ненасилие») весит больше
+    # частотной («книга») — иначе частота давит содержание
+    n_chunks = len(bw.g.client.run(
+        "?[book_id, idx] := *book_chunk{book_id, idx}")["rows"]) or 1
+    w = {lem: math.log(1.0 + n_chunks / (1.0 + len(rows)))
+         for lem, rows in rows_by_lem.items()}
+    w_sum = sum(w.values()) or 1.0
+    qv = _vec_from_text(text)
+    best: Optional[Dict[str, Any]] = None
+    for (b, i), hm in hits.items():
+        wcover = sum(w.get(l, 0.0) for l in hm) / w_sum
+        try:
+            res = bw.g.client.run(
+                "?[text, chapter] := "
+                "*book_chunk{book_id: $b, idx: $i, text, chapter}",
+                {"b": b, "i": i})
+            if not res["rows"]:
+                continue
+            chunk_text, chapter = str(res["rows"][0][0]), str(res["rows"][0][1])
+            # оглавление/служебные разделы — не источник цитаты
+            if chapter.lower().startswith(("contentnotes", "оглавл",
+                                           "содержание")):
+                continue
+            bt = bw.g.client.run(
+                "?[title, layer] := *book{id: $b, title, layer}", {"b": b})
+            title = str(bt["rows"][0][0]) if bt["rows"] else b
+            layer = str(bt["rows"][0][1]) if bt["rows"] else ""
+        except Exception:  # noqa: BLE001
+            continue
+        cos = max(0.0, _cos(qv, _vec_from_text(chunk_text)))
+        # IDF-покрытие вопроса + масса попаданий + 4D-близость
+        score = 0.6 * wcover + 0.4 * cos
+        if best is None or score > best["score"]:
+            top_lem = max(hm, key=lambda l: hm[l] * w.get(l, 0.0))
+            best = {"score": round(score, 4), "cover": round(wcover, 3),
+                    "hits": sum(hm.values()),
+                    "lemma": top_lem, "text": chunk_text[:320],
+                    "chapter": chapter, "book_title": title,
+                    "book_id": b, "layer": layer, "idx": i}
+    if best and best["score"] >= MIN_QUOTE:
+        return best
+    return None
+
+
+def synthesize_answer(question: str,
+                      context: str = "") -> Dict[str, Any]:
+    """Сборка ответа (Леонтьев: образ → программа высказывания).
+
+    context — предыдущие реплики диалога (ищем с учётом контекста,
+    отвечаем на текущий вопрос).
+    """
+    search_q = (f"{context} {question}").strip() if context else question
+    bridge, cands = find_bridge(search_q)
+    # цитата — по сути текущего вопроса (контекст разбавил бы покрытие);
+    # при пустом результате пробуем с контекстом («А деревья?» → тема)
+    quote = find_quote(question) or (find_quote(search_q) if context else None)
+    growth = get_self_growth()
+
+    if not bridge and not quote:
+        growth.record(0.0, False)
         return {
             "status": "hypothesis",
             "answer": ("Статус 0 (Брусенцов): в библиотеке пока нет "
-                       "подтверждённых природных аналогов — загрузите "
-                       "книгу о природе (слой nature) и повторите."),
-            "bridge": None, "candidates": [],
+                       "подтверждённых природных аналогов и цитат — "
+                       "загрузите книгу и повторите."),
+            "bridge": None, "quote": None, "candidates": [],
         }
+
+    # ── ответ-цитата (книга-источник: философия, основания, худ. и т.д.)
+    quote_block = ""
+    if quote:
+        quote_block = (
+            f"\n[Цитата | совпадение {quote['score']} | "
+            f"«{quote['lemma']}»]\n"
+            f"«{quote['text']}»\n"
+            f"— «{quote['book_title']}», {quote['chapter']}.")
+
+    if not bridge:
+        growth.record(quote["score"], True)
+        answer = (
+            f"[Ответ найден в книгах | совпадение {quote['score']}]\n"
+            f"Ваш вопрос: «{question}».\n{quote_block}\n"
+            f"Вывод: источник — сам текст книги; цитата приведена с "
+            f"указанием главы (прозрачность, без счётчика толпы).")
+        return {"status": "quote", "answer": answer, "bridge": None,
+                "quote": quote, "candidates": cands}
+
     info = _source_info(bridge)
     lemma = bridge["id"][2:]
     coords = info.get("coords") or {}
@@ -165,12 +289,13 @@ def synthesize_answer(question: str) -> Dict[str, Any]:
         f"мощность связи подтверждена самой природой, а не числом "
         f"повторяющих голосов."
     )
-    return {"status": "law", "answer": answer,
+    growth.record(bridge["sim"], True)
+    return {"status": "law", "answer": answer + quote_block,
             "bridge": {"atom": bridge["id"], "sim": bridge["sim"],
                        "role": role, "z": z, "book": bridge["book"],
                        "book_title": book_title, "chapter": chapter,
                        "coords": coords},
-            "candidates": cands[1:]}
+            "quote": quote, "candidates": cands[1:]}
 
 
 # ── REST ────────────────────────────────────────────────────────────────
@@ -194,6 +319,48 @@ def _bridge_status():
     return jsonify({
         "concept": ("изоморфизм Бонгарда: геометрия, а не слова; "
                     "оба полюса созидательны; роль-бонус за "
-                    "ингрессию"),
-        "min_sim": MIN_SIM,
+                    "ингрессию; цитаты из книг при нет моста"),
+        "min_sim": MIN_SIM, "min_quote": MIN_QUOTE,
     })
+
+
+# ── чат с памятью сессии ───────────────────────────────────────────────
+import threading as _threading  # noqa: E402
+
+_SESSIONS: Dict[str, List[Dict[str, str]]] = {}
+_SESS_LOCK = _threading.Lock()
+_SESS_TURNS = 20
+
+
+@book_bp.route("/api/nano/chat", methods=["POST"])
+def _chat():
+    """Диалог с памятью: контекст последних реплик участвует в поиске."""
+    d = request.get_json(force=True, silent=True) or {}
+    sess_in = d.get("session")
+    # session: строка = id сессии (как в UI), массив = лента реплик
+    sid = str(d.get("session_id")
+              or (sess_in if isinstance(sess_in, str) else "default"))[:64]
+    msg = str(d.get("message", "")).strip()
+    if not msg:
+        return jsonify({"error": "нужен message"}), 400
+    with _SESS_LOCK:
+        hist = _SESSIONS.setdefault(sid, [])
+        if isinstance(sess_in, list):
+            # клиент прислал ленту реплик — контекст берём из неё
+            ctx = " ".join(str(t.get("text", "")) for t in sess_in[-4:]
+                           if isinstance(t, dict)
+                           and t.get("role") == "user")[-400:]
+        else:
+            ctx = " ".join(t["text"] for t in hist[-2:]
+                           if t.get("role") == "user")
+    out = synthesize_answer(msg, context=ctx)
+    with _SESS_LOCK:
+        hist.append({"role": "user", "text": msg})
+        hist.append({"role": "bot", "text": out["answer"],
+                     "status": out["status"]})
+        del hist[:-_SESS_TURNS]
+        # лента клиенту: его массив, иначе серверная история
+        out["session"] = (sess_in[-20:] if isinstance(sess_in, list)
+                          else list(hist))
+    out["session_id"] = sid
+    return jsonify(out)
