@@ -82,7 +82,12 @@ class TestAutonomousPulse(unittest.TestCase):
     def test_background_thread_lifecycle(self):
         self.pulse.start()
         self.assertTrue(self.pulse.is_running)
-        time.sleep(0.35)  # Ожидаем несколько ударов сердца
+        # Первый такт в живом окружении может занимать ~1–2 с
+        # (инициализация ClickHouse-связи при локе другого инстанса) —
+        # ждём два удара с дедлайном, а не фиксированным sleep.
+        deadline = time.time() + 3.0
+        while self.pulse.heartbeat_counter < 2 and time.time() < deadline:
+            time.sleep(0.05)
         self.assertGreaterEqual(self.pulse.heartbeat_counter, 2)
         self.pulse.stop()
         self.assertFalse(self.pulse.is_running)
