@@ -64,6 +64,7 @@ from organism.sense_layer import senses_bp
 from organism.mgua_exam import exam_bp
 from organism.wisard_registry import wisard_bp
 from organism.popcount_c import popcount_bp
+from organism.bnn_layer import bnn_bp
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
@@ -100,6 +101,7 @@ app.register_blueprint(senses_bp)
 app.register_blueprint(exam_bp)
 app.register_blueprint(wisard_bp)
 app.register_blueprint(popcount_bp)
+app.register_blueprint(bnn_bp)
 
 # Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
 autonomous_pulse.start()
