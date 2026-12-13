@@ -1,0 +1,11 @@
+dom.:1053 {
+    hosts {
+        127.0.0.1 node.dom
+        127.0.0.1 world4d.dom
+        127.0.0.1 workshops.dom
+        127.0.0.1 drakon.dom
+        127.0.0.1 sklad.dom
+        fallthrough
+    }
+    log
+}

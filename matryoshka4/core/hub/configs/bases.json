@@ -1,0 +1,15 @@
+{
+  "cocoon_id": "main_hub",
+  "http_port": 8200,
+  "llm_port": 0,
+  "native_snapshot": "native_db/snapshot.json",
+  "native_wal": "native_db/native.wal",
+  "cozo_4d_db": "native_db/cozo_4d.db",
+  "onnx_frida": "models/tolmach_go/rubert-mini-frida/model.onnx",
+  "onnx_turbo": "models/tolmach_go/rubert-tiny-turbo/model.onnx",
+  "nats_url": "127.0.0.1:4222",
+  "openobserve_url": "127.0.0.1:5080",
+  "silero_url": "127.0.0.1:8701",
+  "clickhouse_url": "127.0.0.1:8123",
+  "hub_bridge_url": "127.0.0.1:8200"
+}

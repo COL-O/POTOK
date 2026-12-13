@@ -1,0 +1,14 @@
+{
+  "node_name": "matryoshka_v4_otp@localhost",
+  "cookie": "matryoshka4_otp_2026",
+  "http_port": 8200,
+  "shutdown_timeout_sec": 15,
+  "min_free_ram_mb": 1150,
+  "llm_idle_sleep_sec": 90,
+  "autostart_depts": [],
+  "v2_bridge_url": "http://127.0.0.1:8097",
+  "nats_url": "nats://127.0.0.1:4222",
+  "openobserve_url": "http://127.0.0.1:5080",
+  "step_deadline_sec": 45,
+  "architecture_source": "https://elixirforum.com"
+}

@@ -1,0 +1,6 @@
+{
+  "cpu_limit_pct": 50,
+  "total_cores": 4,
+  "nice_level": 5,
+  "apply_on_boot": true
+}

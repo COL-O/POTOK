@@ -1,0 +1,12 @@
+{
+  "hot_limit": 10,
+  "auto_cool_on_overflow": true,
+  "warm_preview_limit": 8,
+  "fallback_keyword_search": true,
+  "search_tables": [
+    "boot_pack",
+    "thought_node",
+    "potok_knowledge",
+    "wisdom_library"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "boot_delay_sec": 2,
+  "warm_kan_colonies": true,
+  "warm_tolmach": true,
+  "warm_llm": true,
+  "warm_voice": true,
+  "llm_warmup_tokens": 8
+}

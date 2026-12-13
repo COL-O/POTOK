@@ -1,0 +1,54 @@
+{
+  "min_free_ram_mb": 450,
+  "auto_grow_gokan": true,
+  "workshops": [
+    {
+      "id": "drakon_flow",
+      "name": "Цех 0: Технолог-ДРАКОН (stateless + chromem-go)",
+      "ram_quota_mb": 120,
+      "target_ns": "amber/society",
+      "target_table": "plan_directive",
+      "input_dir": "workshops/drakon_flow"
+    },
+    {
+      "id": "knowledge_colly",
+      "name": "Цех 1: Знания и Архивы (Colly + goquery)",
+      "ram_quota_mb": 180,
+      "target_ns": "amber/society",
+      "target_table": "potok_knowledge",
+      "input_dir": "workshops/knowledge_colly"
+    },
+    {
+      "id": "gis_h3",
+      "name": "Цех 2: Геоинформатика (Orb + 4D-Сфера)",
+      "ram_quota_mb": 260,
+      "target_ns": "amber/society",
+      "target_table": "potok_knowledge",
+      "input_dir": "workshops/gis_h3"
+    },
+    {
+      "id": "cad_evo",
+      "name": "Цех 3: Расчёты и 3D-САПР (Gonum + SDFX)",
+      "ram_quota_mb": 340,
+      "target_ns": "amber/society",
+      "target_table": "plan_task",
+      "input_dir": "workshops/cad_evo"
+    },
+    {
+      "id": "hw_tinygo",
+      "name": "Цех 4: Железо и Прошивки (TinyGo)",
+      "ram_quota_mb": 320,
+      "target_ns": "amber/society",
+      "target_table": "thought_node",
+      "input_dir": "workshops/hw_tinygo"
+    },
+    {
+      "id": "mesh_exchange",
+      "name": "Цех 5: Эфир (Croc + CoreDNS + Yggdrasil + NATS)",
+      "ram_quota_mb": 160,
+      "target_ns": "amber/society",
+      "target_table": "symbiosis",
+      "input_dir": "workshops/mesh_exchange"
+    }
+  ]
+}
