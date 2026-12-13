@@ -170,6 +170,24 @@ class LivingGraph:
                 "scales": {"time": r[4], "place": r[5], "eval": r[6]},
                 "w": float(r[7]), "last_used": float(r[8]), "hits": int(r[9])}
 
+    def edges_between(self, a: str, b: str) -> List[Dict[str, Any]]:
+        """Все рёбра между парой узлов (в обе стороны) — для щита/связок Н2."""
+        res = self.client.run(
+            "?[src, field, dst, status, t_scale, p_scale, e_scale, w, "
+            "last_used, hits] := *living_edge{src, src, field, dst, status, "
+            "t_scale, p_scale, e_scale, w, last_used, hits}, "
+            "(src == $a && dst == $b) || (src == $b && dst == $a)",
+            {"a": a, "b": b},
+        )
+        out: List[Dict[str, Any]] = []
+        for r in res["rows"]:
+            out.append({"src": r[0], "field": r[1], "dst": r[2],
+                        "status": int(r[3]),
+                        "scales": {"time": r[4], "place": r[5], "eval": r[6]},
+                        "w": float(r[7]), "last_used": float(r[8]),
+                        "hits": int(r[9])})
+        return out
+
     def _all_edges(self) -> List[List[Any]]:
         res = self.client.run(
             "?[src, field, dst, status, t_scale, p_scale, e_scale, w, "
