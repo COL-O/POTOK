@@ -271,3 +271,43 @@ def _status():
                     "txt/fb2/epub без внешних зависимостей"),
         "formats": ["txt", "fb2", "epub"],
     })
+
+
+@book_bp.route("/api/nano/book/upload", methods=["POST"])
+def _upload():
+    """Файл книги из браузера: {filename, content_b64, layer?, title?}."""
+    import base64 as _b64
+    d = request.get_json(force=True, silent=True) or {}
+    try:
+        name = str(d.get("filename") or "book.txt")
+        fmt = (name.rsplit(".", 1)[-1].lower() if "." in name else "txt")
+        if fmt not in ("txt", "fb2", "epub"):
+            return jsonify({"error": "форматы: txt, fb2, epub"}), 400
+        raw = _b64.b64decode(str(d.get("content_b64") or ""))
+        if not raw:
+            return jsonify({"error": "пустой файл"}), 400
+        parsed = parse_bytes(raw, fmt)
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"error": str(e)}), 400
+
+    # ingest — в book_worldview (та же единая память)
+    try:
+        try:
+            from .book_worldview import DEFAULT_LAYER, get_book_worldview
+        except ImportError:  # pragma: no cover
+            from book_worldview import DEFAULT_LAYER, get_book_worldview
+        out = get_book_worldview().ingest(
+            parsed,
+            title=str(d.get("title") or parsed.get("title") or name),
+            layer=str(d.get("layer") or DEFAULT_LAYER))
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"error": f"ingest: {e}"}), 400
+    out["filename"] = name
+    return jsonify(out)
+
+
+@book_bp.route("/book", methods=["GET"])
+def _book_ui():
+    """Страница «Книжная память»: загрузка → каталог → чат → обработки."""
+    html = (Path(__file__).parent / "book_ui.html").read_bytes()
+    return html, 200, {"Content-Type": "text/html; charset=utf-8"}
