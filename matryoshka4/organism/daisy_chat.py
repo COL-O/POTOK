@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import sys
 import time
 import urllib.parse
 from typing import Any, Dict, List, Optional
@@ -170,6 +171,18 @@ def daisy_answer(message: str, use_brain: bool = True,
             "matched": [c["cluster_id"] for c in cands
                         if c["jaccard"] >= 0.40][:3],
             "pulse": pulse}
+    # Н13 «оперативка»: новые слова реплики пишутся за 1 такт (WiSARD).
+    # Берём sibling-модуль того же пакета, что и daisy (иначе в тестах
+    # разъезжаются два синглтона organism.* / matryoshka4.organism.*).
+    try:
+        _wise = sys.modules[__name__.rsplit(".", 1)[0] + ".wisard_registry"]
+        meta["wisard"] = _wise.admit_dialog(msg)
+    except Exception:
+        try:
+            from organism.wisard_registry import admit_dialog
+            meta["wisard"] = admit_dialog(msg)
+        except Exception:
+            meta["wisard"] = {}
 
     j1, margin = met["support"], met["margin"]
     if cands and j1 >= 0.40 and margin >= 0.04:
