@@ -311,6 +311,41 @@
       </div>
     `;
     document.body.appendChild(el);
+    loadVoiceSettingsFromDepartment();
+  }
+
+  // Единые настройки озвучки: Отдел настроек организма — источник правды.
+  // Если ключей ещё нет, остаются дефолты; ошибка сети не мешает интерфейсу.
+  async function loadVoiceSettingsFromDepartment() {
+    try {
+      const r = await fetch('/api/organism/settings', { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      const v = d.values || {};
+      if (v['voice.speaker'] && v['voice.speaker'] !== 'random') {
+        sileroSettings.speaker = v['voice.speaker'];
+      }
+      if (v['voice.emotion']) sileroSettings.emotion = v['voice.emotion'];
+      if (typeof v['voice.muted'] === 'boolean') ttsMuted = v['voice.muted'];
+
+      const sp = document.getElementById('voice-cfg-speaker');
+      if (sp) sp.value = sileroSettings.speaker;
+      const em = document.getElementById('voice-cfg-emotion');
+      if (em) em.value = sileroSettings.emotion;
+      const btn = document.getElementById('voice-tts-toggle-btn');
+      if (btn) {
+        btn.innerText = ttsMuted ? '🔇 Озвучка: ВЫКЛ' : '🔊 Озвучка: ВКЛ';
+        btn.style.color = ttsMuted ? '#f43f5e' : '#34d399';
+      }
+    } catch (e) { /* организм недоступен — работаем на дефолтах */ }
+  }
+
+  function saveVoiceSettings(patch) {
+    fetch('/api/organism/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch)
+    }).catch(() => {});
   }
 
   // Публичный контроллер
@@ -342,18 +377,35 @@
     },
 
     updateCfg: function() {
-      sileroSettings.speaker = document.getElementById('voice-cfg-speaker').value;
-      const emEl = document.getElementById('voice-cfg-emotion');
-      if (emEl) sileroSettings.emotion = emEl.value;
-      sileroSettings.sampleRate = parseInt(document.getElementById('voice-cfg-sr').value, 10);
-      sileroSettings.rate = parseFloat(document.getElementById('voice-cfg-rate').value);
-      sileroSettings.pitch = parseInt(document.getElementById('voice-cfg-pitch').value, 10);
-      sileroSettings.putAccent = document.getElementById('voice-cfg-accent').checked;
-      sileroSettings.putYo = document.getElementById('voice-cfg-yo').checked;
-      sileroSettings.engine = document.getElementById('voice-cfg-engine').value;
+      // Поля могут отсутствовать в виджете — читаем безопасно, без падения.
+      const val = (id, fallback) => {
+        const el = document.getElementById(id);
+        return el ? el.value : fallback;
+      };
+      const checked = (id, fallback) => {
+        const el = document.getElementById(id);
+        return el ? el.checked : fallback;
+      };
+      sileroSettings.speaker = val('voice-cfg-speaker', sileroSettings.speaker);
+      sileroSettings.emotion = val('voice-cfg-emotion', sileroSettings.emotion);
+      const sr = parseInt(val('voice-cfg-sr', String(sileroSettings.sampleRate)), 10);
+      sileroSettings.sampleRate = Number.isFinite(sr) ? sr : sileroSettings.sampleRate;
+      const rate = parseFloat(val('voice-cfg-rate', String(sileroSettings.rate)));
+      sileroSettings.rate = Number.isFinite(rate) ? rate : sileroSettings.rate;
+      const pitch = parseInt(val('voice-cfg-pitch', String(sileroSettings.pitch)), 10);
+      sileroSettings.pitch = Number.isFinite(pitch) ? pitch : sileroSettings.pitch;
+      sileroSettings.putAccent = checked('voice-cfg-accent', sileroSettings.putAccent);
+      sileroSettings.putYo = checked('voice-cfg-yo', sileroSettings.putYo);
+      sileroSettings.engine = val('voice-cfg-engine', sileroSettings.engine);
 
-      document.getElementById('voice-val-rate').innerText = sileroSettings.rate.toFixed(2) + 'x';
-      document.getElementById('voice-val-pitch').innerText = sileroSettings.pitch > 0 ? `+${sileroSettings.pitch} st` : `${sileroSettings.pitch} st`;
+      const rateEl = document.getElementById('voice-val-rate');
+      if (rateEl) rateEl.innerText = sileroSettings.rate.toFixed(2) + 'x';
+      const pitchEl = document.getElementById('voice-val-pitch');
+      if (pitchEl) pitchEl.innerText = sileroSettings.pitch > 0 ? `+${sileroSettings.pitch} st` : `${sileroSettings.pitch} st`;
+      saveVoiceSettings({
+        'voice.speaker': sileroSettings.speaker === 'random' ? 'baya' : sileroSettings.speaker,
+        'voice.emotion': sileroSettings.emotion
+      });
     },
 
     toggleTTS: function() {
@@ -361,6 +413,7 @@
       const btn = document.getElementById('voice-tts-toggle-btn');
       btn.innerText = ttsMuted ? '🔇 Озвучка: ВЫКЛ' : '🔊 Озвучка: ВКЛ';
       btn.style.color = ttsMuted ? '#f43f5e' : '#34d399';
+      saveVoiceSettings({ 'voice.muted': ttsMuted });
     },
 
     startListening: function() {

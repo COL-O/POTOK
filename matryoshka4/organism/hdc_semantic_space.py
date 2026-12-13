@@ -49,6 +49,9 @@ from flask import Blueprint, jsonify, request
 D = 10_000
 HDC_DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "dict" / "hdc"
 SCAN_CHUNK = 4000
+SIG_BITS = 256          # подпись образа для быстрого предотбора кандидатов
+SIGNATURE_FILE = HDC_DATA_DIR / "hdc_signatures.npy"
+SIGNATURE_META = HDC_DATA_DIR / "hdc_signatures.json"
 
 hdc_bp = Blueprint("hdc", __name__)
 
@@ -79,6 +82,107 @@ def encode(text: str) -> np.ndarray:
 def similarity(a: str, b: str) -> float:
     """Косинус образов двух текстов (толкований)."""
     return float(encode(a) @ encode(b))
+
+
+# ------------------------------------------------- быстрый предотбор по подписям
+# Полный скан 772 000 лемм через hv_int8 занимает минуты. Поэтому один раз
+# строим 256-битные подписи образов (32 байта на лемму, ~24 МБ), кладём их
+# рядом со словарём и дальше ищем так: грубый отбор по Хэммингу → точный косинус
+# только для ~400 кандидатов. Ответ — доли секунды вместо минут.
+_POP = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
+_SIG: dict = {"ready": False, "sig": None, "building": False, "lock": threading.Lock()}
+
+
+def _sig_vector(word: str) -> np.ndarray:
+    """Первые SIG_BITS бит образа слова, упакованные в байты."""
+    return np.packbits(hv_int8(word)[:SIG_BITS] > 0)
+
+
+def _sig_meta(st: dict) -> dict:
+    lemmas = st["lemmas"]
+    return {"n": len(lemmas), "bits": SIG_BITS,
+            "first": lemmas[:3], "last": lemmas[-3:]}
+
+
+def build_signatures(st: dict | None = None, force: bool = False) -> bool:
+    """Построить (или загрузить с диска) подписи образов всех лемм."""
+    st = st or _STATE
+    if _SIG["ready"] and not force:
+        return True
+    with _SIG["lock"]:
+        if _SIG["ready"] and not force:
+            return True
+        lemmas = st["lemmas"]
+        n = len(lemmas)
+        if n == 0:
+            return False
+        meta = _sig_meta(st)
+        width = SIG_BITS // 8
+        if not force and SIGNATURE_FILE.is_file() and SIGNATURE_META.is_file():
+            try:
+                saved = json.loads(SIGNATURE_META.read_text(encoding="utf-8"))
+                if saved == meta:
+                    sig = np.load(SIGNATURE_FILE)
+                    if sig.shape == (n, width):
+                        _SIG["sig"] = sig
+                        _SIG["ready"] = True
+                        return True
+            except Exception:
+                pass
+        sig = np.zeros((n, width), dtype=np.uint8)
+        for i, w in enumerate(lemmas):
+            sig[i] = _sig_vector(w)
+        _SIG["sig"] = sig
+        _SIG["ready"] = True
+        try:
+            np.save(SIGNATURE_FILE, sig)
+            SIGNATURE_META.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+        return True
+
+
+def _build_signatures_bg() -> None:
+    try:
+        build_signatures()
+    except Exception:
+        pass
+
+
+def _scan_sig(query: np.ndarray, k: int, limit: int = 0,
+              exclude: str | None = None) -> list:
+    """Быстрый поиск: грубый отбор по подписи, точный косинус у кандидатов."""
+    st = _STATE
+    lemmas = st["lemmas"]
+    sig = _SIG["sig"]
+    n = len(lemmas)
+    if limit and limit < n:
+        n = limit
+    if n <= 0 or sig is None:
+        return []
+    qb = np.packbits(query[:SIG_BITS] > 0)
+    scores_parts, idx_parts = [], []
+    for i in range(0, n, 200_000):
+        block = sig[i:min(i + 200_000, n)] ^ qb
+        pc = _POP[block].sum(axis=1)
+        score = (SIG_BITS - 2 * pc.astype(np.int32))
+        take = min(600, score.size)
+        idx = np.argpartition(score, -take)[-take:]
+        scores_parts.append(score[idx])
+        idx_parts.append(idx + i)
+    scores = np.concatenate(scores_parts)
+    idxs = np.concatenate(idx_parts)
+    order = np.argsort(-scores)[:400]
+    q = query.astype(np.float32)
+    found, seen = [], set()
+    for j in idxs[order]:
+        w = lemmas[int(j)]
+        if (exclude and w == exclude) or w in seen:
+            continue
+        seen.add(w)
+        found.append((float(hv_int8(w).astype(np.float32) @ q), w))
+    found.sort(reverse=True)
+    return found[:k]
 
 
 # --------------------------------------------------------------------------- данные
@@ -162,7 +266,14 @@ def ensure_data(force: bool = False) -> dict:
         st["lemmas"] = sorted(lemmas)
         st["index"] = lemmas
         st["loaded"] = True
-        return st
+
+    # Подписи образов строим в фоне: первый поиск не ждёт минуты,
+    # последующие работают по быстрому пути (~0.2 с вместо ~200 с).
+    if not _SIG["ready"] and not _SIG["building"]:
+        _SIG["building"] = True
+        threading.Thread(target=_build_signatures_bg, daemon=True,
+                         name="hdc-signatures").start()
+    return st
 
 
 def _aura(word: str, st: dict) -> np.ndarray | None:
@@ -177,7 +288,9 @@ def _aura(word: str, st: dict) -> np.ndarray | None:
 
 
 def _scan(query: np.ndarray, k: int, limit: int = 0, exclude: str | None = None) -> list:
-    """Чанкованный скан по словарю: топ-k по косинусу. limit>0 — первые N лемм (для тестов)."""
+    """Топ-k по косинусу: быстрый путь по подписям, иначе чанкованный полный скан."""
+    if _SIG["ready"]:
+        return _scan_sig(query, k, limit, exclude)
     st = _STATE
     lemmas = st["lemmas"]
     if limit and limit < len(lemmas):
@@ -254,7 +367,7 @@ def to_production(word: str, st: dict | None = None) -> dict:
     w = _norm(word)
     if w in PRODUCTION_GLOSSARY:
         return {"word": w, "symbol": PRODUCTION_GLOSSARY[w], "via": "direct"}
-    for nb in st["by_src"].get(w, [])[:8]:
+    for nb in st["by_src"].get(w, [])[:200]:
         if nb in PRODUCTION_GLOSSARY:
             return {"word": w, "symbol": PRODUCTION_GLOSSARY[nb],
                     "via": f"neighbor:{nb}"}

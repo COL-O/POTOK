@@ -184,6 +184,14 @@ class AutonomousOrganismPulse:
             except Exception as e:
                 # В живом организме сбой одного такта не должен убивать организм
                 pass
+            # такт берём из Отдела настроек: изменение применяется без перезапуска
+            try:
+                from organism.settings_department import get_setting as _gs
+                _tact = _gs("nanonet.pulse_interval_sec")
+                if _tact:
+                    self.pulse_interval_sec = max(0.5, min(60.0, float(_tact)))
+            except Exception:
+                pass
             time.sleep(self.pulse_interval_sec)
 
     def beat(self) -> Dict[str, Any]:
