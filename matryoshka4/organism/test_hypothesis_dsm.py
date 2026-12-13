@@ -203,5 +203,36 @@ class TestDaisyBridge(unittest.TestCase):
             org_lg._DEFAULT = old
 
 
+class TestDemo(unittest.TestCase):
+    def test_demo_seeds_and_hypothesizes(self):
+        """POST /hypothesis/demo: сажает жар/тепло и строит гипотезу."""
+        from flask import Flask
+        import matryoshka4.organism.hypothesis_dsm as dm
+
+        g = _graph()
+        g.put_node("огонь", {"свет": "яркий"})
+        old = org_lg._DEFAULT
+        org_lg._DEFAULT = g
+        try:
+            app = Flask(__name__)
+            app.register_blueprint(dm.dsm_bp)
+            c = app.test_client()
+
+            r = c.post("/api/nano/hypothesis/demo",
+                       json={"concept": "огонь", "plant": True})
+            data = r.get_json()
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(data["seeded"], ["жар", "тепло"])
+            self.assertEqual(data["status"], "hypothesis")
+            self.assertIn("Предположение", data["phrase"])
+            self.assertEqual(data["planted"], True)
+
+            # повторный вызов не ломается (узлы уже сажены)
+            r2 = c.post("/api/nano/hypothesis/demo", json={"concept": "жар"})
+            self.assertEqual(r2.status_code, 200)
+        finally:
+            org_lg._DEFAULT = old
+
+
 if __name__ == "__main__":
     unittest.main()

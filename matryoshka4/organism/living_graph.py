@@ -337,13 +337,26 @@ def get_living_graph() -> LivingGraph:
 
 
 # ── REST ────────────────────────────────────────────────────────────────
+def _safe(rec):
+    """JSON-безопасная копия записи узла: байты (hdc и пр.) → base64."""
+    import base64 as _b64
+    out = {}
+    for k, v in rec.items():
+        if isinstance(v, bytes):
+            out[k] = (v.decode("utf-8", "replace") if k in ("lex", "sense")
+                      else _b64.b64encode(v).decode("ascii"))
+        else:
+            out[k] = v
+    return out
+
+
 @living_bp.route("/api/nano/living/node", methods=["POST"])
 def _node():
     d = request.get_json(force=True, silent=True) or {}
     try:
-        return jsonify(get_living_graph().put_node(
+        return jsonify(_safe(get_living_graph().put_node(
             str(d.get("id", "")).strip(), d.get("image"), d.get("sense"),
-            d.get("lex")))
+            d.get("lex"))))
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
