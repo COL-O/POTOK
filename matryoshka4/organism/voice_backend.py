@@ -27,6 +27,7 @@ from __future__ import annotations
 import io
 import os
 import time
+import urllib.parse
 import wave
 from typing import Any, Dict, List, Optional
 
@@ -37,6 +38,13 @@ TTS_URL = os.environ.get("MATRYOSHKA_TTS_URL", "http://127.0.0.1:8700/v1/tts")
 STT_URL = os.environ.get("MATRYOSHKA_STT_URL", "http://127.0.0.1:8702/v1/stt")
 TTS_TIMEOUT = float(os.environ.get("MATRYOSHKA_TTS_TIMEOUT", "30"))
 STT_TIMEOUT = float(os.environ.get("MATRYOSHKA_STT_TIMEOUT", "120"))
+
+# Развёртывания служб различаются: у сборщика — OpenAI-совместимые
+# /v1/tts и /v1/stt, в репозиторных silero_clean/vosk_clean — /tts и
+# /stt (+ /api/v1/*). Primary из env/выше остаётся первым, ниже —
+# запасные пути того же хоста: 404 → следующий, успех → дальше без проб.
+_TTS_FALLBACK_PATHS = ("/tts", "/api/v1/synthesize")
+_STT_FALLBACK_PATHS = ("/stt", "/api/v1/stt")
 
 ENGINE_NAME = "Silero TTS :8700 (настоящая речь) + Vosk STT :8702 (настоящий слух)"
 MODEL_NAME = "silero-tts-8700 / vosk-model-small-ru-0.22"
@@ -49,6 +57,10 @@ class VoiceServiceError(RuntimeError):
     подставить выдуманный WAV или выдуманный текст.
     """
 
+    def __init__(self, message: str, status_code: int = 0) -> None:
+        super().__init__(message)
+        self.status_code = status_code  # 0 = сеть/сокет, иначе HTTP
+
 
 def _post(url: str, *, timeout: float, **kwargs) -> requests.Response:
     try:
@@ -57,9 +69,49 @@ def _post(url: str, *, timeout: float, **kwargs) -> requests.Response:
         raise VoiceServiceError(f"Служба {url} недоступна: {exc}") from exc
     if resp.status_code >= 400:
         raise VoiceServiceError(
-            f"Служба {url} ответила {resp.status_code}: {resp.text[:300]}"
+            f"Служба {url} ответила {resp.status_code}: {resp.text[:300]}",
+            status_code=resp.status_code,
         )
     return resp
+
+
+def _host_root(url: str) -> str:
+    """scheme://host:port — для запасных путей того же хоста."""
+    parts = urllib.parse.urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def _candidate_urls(primary: str, fallback_paths: tuple) -> List[str]:
+    """Primary первым, затем запасные пути того же хоста (без дублей)."""
+    root = _host_root(primary)
+    urls = [primary]
+    for path in fallback_paths:
+        alt = root + path
+        if alt not in urls:
+            urls.append(alt)
+    return urls
+
+
+def _post_first(urls: List[str], *, timeout: float, **kwargs) -> requests.Response:
+    """Первый успех; 404 → следующий кандидат; прочие ошибки — сразу наружу.
+
+    404 означает «пути у этой версии службы нет» — пробуем запасной путь.
+    Остальные ошибки (503, сеть) — честный отказ без гонки по адресам.
+    """
+    last_404: Optional[VoiceServiceError] = None
+    for url in urls:
+        try:
+            return _post(url, timeout=timeout, **kwargs)
+        except VoiceServiceError as exc:
+            if exc.status_code == 404:
+                last_404 = exc
+                continue
+            raise
+    assert last_404 is not None
+    raise VoiceServiceError(
+        f"Ни один путь не найден: {', '.join(urls)} — {last_404}",
+        status_code=404,
+    )
 
 
 def synthesize_wav(
@@ -105,7 +157,9 @@ def synthesize_wav(
     if volume_gain_db:
         payload["volume_gain_db"] = volume_gain_db
 
-    resp = _post(TTS_URL, timeout=timeout or TTS_TIMEOUT, json=payload)
+    resp = _post_first(
+        _candidate_urls(TTS_URL, _TTS_FALLBACK_PATHS),
+        timeout=timeout or TTS_TIMEOUT, json=payload)
     wav = resp.content or b""
     if not wav.startswith(b"RIFF"):
         raise VoiceServiceError(
@@ -148,8 +202,8 @@ def recognize_wav(
     if hint_text:
         # Подсказка — только метаданные, распознавание всё равно акустическое.
         headers["X-Audio-Hint"] = hint_text
-    resp = _post(
-        STT_URL,
+    resp = _post_first(
+        _candidate_urls(STT_URL, _STT_FALLBACK_PATHS),
         timeout=timeout or STT_TIMEOUT,
         data=audio_bytes,
         headers=headers,
@@ -160,7 +214,9 @@ def recognize_wav(
         raise VoiceServiceError(f"Служба {STT_URL} вернула не JSON") from exc
 
     text = str(data.get("text") or "").strip()
-    words_in = data.get("words") or []
+    # Службы отдают слова по-разному: /v1/stt — "words", репозиторные
+    # vosk_clean — "result" (та же форма {word,start,end,conf}).
+    words_in = data.get("words") or data.get("result") or []
     result = []
     for w in words_in:
         if isinstance(w, dict):

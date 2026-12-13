@@ -65,6 +65,19 @@ class TestTtsClient(unittest.TestCase):
         with self.assertRaises(voice_backend.VoiceServiceError):
             voice_backend.synthesize_wav("   ")
 
+    def test_falls_back_on_404_to_repo_path(self):
+        """У службы другой версии путь /v1/tts отдаёт 404 → пробуем /tts."""
+        wav = _silence_wav()
+        resp404 = mock.Mock(status_code=404, content=b"not found", text="")
+        resp200 = mock.Mock(status_code=200, content=wav, text="")
+        with mock.patch.object(voice_backend.requests, "post",
+                               side_effect=[resp404, resp200]) as post:
+            out = voice_backend.synthesize_wav("проверка")
+
+        self.assertEqual(out, wav)
+        self.assertEqual(post.call_count, 2)
+        self.assertTrue(post.call_args_list[1][0][0].endswith("/tts"))
+
 
 class TestSttClient(unittest.TestCase):
     def test_parses_vosk_answer_into_old_format(self):
@@ -90,6 +103,22 @@ class TestSttClient(unittest.TestCase):
     def test_empty_audio_is_error(self):
         with self.assertRaises(voice_backend.VoiceServiceError):
             voice_backend.recognize_wav(b"")
+
+    def test_parses_repo_result_key(self):
+        """Репозиторные vosk_clean отдают слова в ключе result, не words."""
+        payload = {
+            "text": "статус портов",
+            "result": [
+                {"word": "статус", "start": 0.0, "end": 0.4, "conf": 0.9},
+                {"word": "портов", "start": 0.5, "end": 0.9, "conf": 0.8},
+            ],
+        }
+        resp = mock.Mock(status_code=200, json=lambda: payload, text="")
+        with mock.patch.object(voice_backend.requests, "post", return_value=resp):
+            res = voice_backend.recognize_wav(_silence_wav())
+
+        self.assertEqual(len(res["result"]), 2)
+        self.assertAlmostEqual(res["confidence"], 0.85)
 
 
 class TestLiveServices(unittest.TestCase):
