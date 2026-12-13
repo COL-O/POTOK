@@ -184,11 +184,21 @@ def daisy_answer(message: str, use_brain: bool = True,
         meta["decision"] = "veto"
         return _wrap(msg, text, "daisy_veto", t0, meta)
 
-    # абстиненция: поле молчит честно — отвечает общая цепочка
+    # абстиненция: поле молчит честно — отвечает общая цепочка;
+    # Н3 «Гипотезник»: если в живом графе есть аналоги — ДСМ добавляет
+    # честное «Предположение по аналогии… (нет данных)», иначе молчит
     inner = chain(msg, use_brain=use_brain)
     meta["decision"] = "abstain"
+    hyp = ""
+    try:
+        from organism.hypothesis_dsm import offer as _hyp_offer
+        hyp = _hyp_offer(msg)
+        if hyp:
+            meta["hypothesis"] = hyp
+    except Exception:
+        hyp = ""
     text = (f"Ромашки молчат (лучший Ж={j1:.2f} < 0.34) — темы нет в поле. "
-            f"{inner['answer']}")
+            f"{inner['answer']}" + (f" {hyp}" if hyp else ""))
     return _wrap(msg, text, f"daisy_abstain:{inner['source']}", t0, meta)
 
 
