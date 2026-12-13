@@ -171,6 +171,36 @@ def seed(graph, seq: List[Dict[str, Any]], plant: bool = True,
 
 
 # ── REST ────────────────────────────────────────────────────────────────
+@dsm_bp.route("/api/nano/hypothesis/demo", methods=["POST"])
+def _hypo_demo():
+    """Живое поле ДСМ: добрасывает недостающие «жар/тепло» (цепочка
+    огня) и строит гипотезу — воспроизводимый смоук из чистого состояния."""
+    d = request.get_json(force=True, silent=True) or {}
+    g = get_living_graph()
+    now = time.time()
+    g.put_node("огонь", {"температура": "высокая", "свет": "яркий"},
+               {"польза": "+1 тепло", "опасность": "+1 ожог"},
+               {"слово": "огонь", "род": "муж"})
+    g.put_node("жар", {"температура": "высокая", "суть": "жар огня"},
+               {"польза": "+1 готовка", "опасность": "+1 ожог"},
+               {"слово": "жар", "связь": "огонь даёт жар"})
+    g.put_node("тепло", {"ощущение": "тепло", "источник": "огонь"},
+               {"польза": "+1 жизнь"}, {"слово": "тепло", "связь": "жар даёт тепло"})
+    g.put_edge("огонь", "ИЗДАЁТ", "жар", 1,
+               {"time": "во время", "place": "пламя", "eval": "полезно"},
+               0.8, now)
+    g.put_edge("жар", "ПЕРЕДАЁТ", "тепло", 1,
+               {"time": "после", "place": "контакт", "eval": "полезно"},
+               0.7, now)
+    t0 = time.perf_counter()
+    out = hypothesize(g, str(d.get("concept", "огонь")),
+                      top_k=int(d.get("top_k", 5)),
+                      plant=bool(d.get("plant", False)))
+    out["ms"] = round((time.perf_counter() - t0) * 1000, 2)
+    out["seeded"] = ["жар", "тепло"]
+    return jsonify(out)
+
+
 @dsm_bp.route("/api/nano/hypothesis", methods=["POST"])
 def _hypo():
     d = request.get_json(force=True, silent=True) or {}

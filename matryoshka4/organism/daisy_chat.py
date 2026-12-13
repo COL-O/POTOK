@@ -152,6 +152,15 @@ def daisy_answer(message: str, use_brain: bool = True,
     from organism.chamomile import get_chamomile_store, route
     from organism.nano_chat import answer as chain
 
+    # Н4 «Чувства»: каждая реплика кормит якорь доминанты и LNN-пульс
+    # (доминанта подпитывает тему, пульс меряет темп диалога)
+    pulse: Dict[str, Any] = {}
+    try:
+        from organism.sense_layer import feed_dialog
+        pulse = feed_dialog(msg)
+    except Exception:
+        pulse = {}
+
     st = store if store is not None else get_chamomile_store()
     q = query_passport(msg)
     routed = route(q, k=5, store=st)
@@ -159,7 +168,8 @@ def daisy_answer(message: str, use_brain: bool = True,
     met = field_metrics(cands)
     meta = {**met, "decision": "", "lateral": routed.get("lateral"),
             "matched": [c["cluster_id"] for c in cands
-                        if c["jaccard"] >= 0.40][:3]}
+                        if c["jaccard"] >= 0.40][:3],
+            "pulse": pulse}
 
     j1, margin = met["support"], met["margin"]
     if cands and j1 >= 0.40 and margin >= 0.04:
@@ -179,6 +189,15 @@ def daisy_answer(message: str, use_brain: bool = True,
             hint = f"Уточните вопрос — ближе «{slugs[0]}» или «{slugs[1]}»?"
         else:
             hint = "Уточните вопрос — без уточнения отвечу по общим словарям."
+        # Н4: осциллятор-судья — совет по якорю темы, только в метаданных
+        # (текст вопроса и контракт вето не меняем)
+        try:
+            from organism.sense_layer import resonance_from_daisy
+            res = resonance_from_daisy(st, cands, msg)
+            if res:
+                meta["resonance"] = res
+        except Exception:
+            pass
         text = (f"Консенсус-вето: Ромашки не уверены — лучший Ж={j1:.2f} "
                 f"(порог 0.40), энтропия {met['entropy']:.2f}. {hint}")
         meta["decision"] = "veto"
