@@ -2,7 +2,7 @@ MODULE := organism
 BINARY := bin/organism
 IMAGE  := organism:latest
 
-.PHONY: all tidy test race bench-zero-gc bench run simple drone build docker deploy down logs ps monitoring-up monitoring-down clean mesh
+.PHONY: all tidy test race bench-zero-gc bench run simple drone build docker deploy down logs ps monitoring-up monitoring-down clean mesh probe
 
 all: tidy test race bench-zero-gc build
 
@@ -27,6 +27,10 @@ run:
 # Живая память: нервная система организма на :8003 (книжная память, диалог)
 mesh:
 	cd matryoshka4 && python3 organism/neural_mesh.py
+
+# Пробирник: пробы стыковок кусков (словари↔книга↔Cozo↔ответ↔рост)
+probe:
+	cd matryoshka4 && python3 -m organism.probe_harness
 
 simple:
 	go run ./examples/simple/main.go
