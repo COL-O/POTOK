@@ -2,7 +2,7 @@ MODULE := organism
 BINARY := bin/organism
 IMAGE  := organism:latest
 
-.PHONY: all tidy test race bench-zero-gc bench run simple drone build docker deploy down logs ps monitoring-up monitoring-down clean mesh probe
+.PHONY: all tidy test race bench-zero-gc bench run simple drone build docker deploy down logs ps monitoring-up monitoring-down clean mesh probe organism-tests organism-tests-timings
 
 all: tidy test race bench-zero-gc build
 
@@ -31,6 +31,24 @@ mesh:
 # Пробирник: пробы стыковок кусков (словари↔книга↔Cozo↔ответ↔рост)
 probe:
 	cd matryoshka4 && python3 -m organism.probe_harness
+
+# Связка тестов организма: канонические 640 (контракт дома).
+# Запускать ТОЛЬКО из matryoshka4 — модули импортируются как organism.*,
+# из корня репозитория часть тестов не загружается.
+organism-tests:
+	cd matryoshka4 && python3 -m unittest discover -s organism -p 'test_*.py'
+
+# Тайминговые тесты отдельно: пороги (30/50/300/500 мс) «на грани» и на
+# нагруженной машине падают честно, но не по вине кода. Это инструмент
+# перезапуска на голодной машине, а не замена полной связке.
+organism-tests-timings:
+	cd matryoshka4 && python3 -m unittest -v \
+		organism.test_autonomous_pulse \
+		organism.test_nano_allies \
+		organism.test_polyphonic_biocenosis \
+		organism.test_qualitative_leap \
+		organism.test_style_synth \
+		organism.test_reservoir_prc
 
 simple:
 	go run ./examples/simple/main.go

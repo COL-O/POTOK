@@ -1,0 +1,48 @@
+# Зависимости для проверок организма (тесты + проба), сверх requirements.txt
+#
+# Установка:
+#   uv pip install --python .venv-m4/bin/python -r matryoshka4/requirements-dev.txt
+#
+# Чем отличается от requirements.txt:
+#   requirements.txt      — минимум, чтобы поднялся организм (проба и чат);
+#   requirements-dev.txt  — всё, что импортируют тесты и вспомогательные модули.
+#
+# Тесты запускать ТОЛЬКО из каталога matryoshka4 (модули импортируются как
+# organism.*), иначе часть набора не загрузится:
+#   cd matryoshka4 && python3 -m unittest discover -s organism -p 'test_*.py'
+#   make organism-tests          # то же самое, из корня репозитория
+#   make organism-tests-timings  # только пороговые (тайминги), для голодной машины
+
+-r requirements.txt
+
+# HTTP-клиент для речевого контура (organism/voice_backend.py: Silero :8700, Vosk :8702)
+requests>=2.31
+
+# Графы: живые связи книги, сцена, рост (organism/living_graph.py и тесты)
+networkx>=3.0
+
+# Матричные/ML-хелперы в части тестов и бенчмарков
+scikit-learn>=1.3
+
+# Системные метрики в тестах железа и самолечения
+psutil>=5.9
+
+# OR-Tools нужен одному модулю оптимизации (fractal_matryoshka/смежные);
+# ставьте, если гоняете весь набор. Модуль импортируется лениво, без пакета
+# соответствующие тесты падают на импорте.
+ortools>=9.8
+
+# --- ВНИМАНИЕ: duckdb на CPU без AVX2 ---------------------------------------
+# Колесо duckdb из PyPI собрано под AVX2. На старых ноутбуках (например,
+# AMD A10-5757M без AVX2) `import duckdb` падает SIGILL и роняет весь прогон.
+# Поэтому duckdb НЕ включён в список по умолчанию.
+#
+# Что делать:
+#   1) на машине с AVX2 — раскомментировать строку ниже;
+#   2) на старом CPU — поставить встроенную замену chdb (тот же SQL-диалект
+#      ClickHouse, без AVX2-требований):
+#        uv pip install --python .venv-m4/bin/python chdb
+#   3) либо честно пропустить тесты, которым нужен duckdb (они помечены
+#      skipUnless), и не выдавать зелёный за счёт подмены.
+#
+# duckdb>=0.9
