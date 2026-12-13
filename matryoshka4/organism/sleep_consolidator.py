@@ -70,9 +70,18 @@ def _union_find_pairs(pairs: List[Tuple[str, str]]) -> Dict[str, List[str]]:
 
 class SleepConsolidator:
     def __init__(self, store: Optional[NanoModelStore] = None,
-                 chamomile_store=None):
+                 chamomile_store=None, living_graph=None):
         self.store = store or get_store()
         self._chamomile_store = chamomile_store
+        self._living_graph = living_graph
+
+    @property
+    def living_graph(self):
+        """Живой граф Н1 (инжектируется в тестах, иначе — синглтон)."""
+        if self._living_graph is None:
+            from organism.living_graph import get_living_graph
+            self._living_graph = get_living_graph()
+        return self._living_graph
 
     @property
     def chamomile_store(self):
@@ -481,14 +490,27 @@ class SleepConsolidator:
         return {"checked": checked, "boosted": boosted,
                 "replaced": replaced, "skipped_no_stats": skipped}
 
+    # ── шаг «сна»: внешний экзамен МГУА + клаузы GraphTM (Н5) ──────────
+    def exam(self, **kwargs) -> Dict[str, Any]:
+        """Этап Н5 «Садовник-2»: split-half экзамен связей (МГУА)."""
+        from organism.mgua_exam import mgua_exam
+        return mgua_exam(self.living_graph, **kwargs)
+
+    def clauses(self, **kwargs) -> Dict[str, Any]:
+        """Этап Н5: читаемые формулы ЕСЛИ—И—НЕ—ТО из статистики w."""
+        from organism.mgua_exam import graph_tm
+        return graph_tm(self.living_graph, **kwargs)
+
     # ── полный цикл ─────────────────────────────────────────────────────
     def consolidate_cycle(
         self, min_jaccard: float = 0.85, prune: bool = True,
         min_confidence: float = 0.4, max_age_days: float = 30.0,
-        time_budget_s: float = 5.0,
+        time_budget_s: float = 5.0, exam: bool = True,
+        clauses: bool = True,
     ) -> Dict[str, Any]:
-        """Один «сон»: близнецы → слияние → обрезка → пакетный flush.
-        Ограничен по времени — старый ноутбук не греется."""
+        """Один «сон»: близнецы → слияние → обрезка → экзамен МГУА →
+        клаузы GraphTM → пакетный flush. Ограничен по времени — старый
+        ноутбук не греется."""
         t0 = time.perf_counter()
         stats: Dict[str, Any] = {"phase": "twins"}
         pairs = self.find_twins(min_jaccard=min_jaccard)
@@ -531,6 +553,16 @@ class SleepConsolidator:
             stats["phase"] = "gardener"
             stats.update({"gardener_" + k: v for k, v in
                           self.gardener_pass().items()})
+        # Н5 «Садовник-2»: внешний экзамен МГУА (затухание провалов) и
+        # читаемые клаузы GraphTM из статистики w
+        if exam and time.perf_counter() - t0 <= time_budget_s:
+            stats["phase"] = "exam"
+            stats.update({"exam_" + k: v for k, v in self.exam().items()
+                          if k != "scores"})
+        if clauses and time.perf_counter() - t0 <= time_budget_s:
+            stats["phase"] = "clauses"
+            stats.update({"clauses_" + k: v for k, v in self.clauses().items()
+                          if k not in ("clauses", "fold_accs")})
         stats["phase"] = "flush"
         stats["flushed"] = self.store.flush()
         stats["ms"] = round((time.perf_counter() - t0) * 1000, 1)
@@ -571,6 +603,8 @@ def sleep_run():
         min_confidence=float(data.get("min_confidence", 0.4)),
         max_age_days=float(data.get("max_age_days", 30)),
         time_budget_s=float(data.get("time_budget_s", 5.0)),
+        exam=bool(data.get("exam", True)),
+        clauses=bool(data.get("clauses", True)),
     )
     return jsonify(stats)
 
@@ -591,7 +625,7 @@ if __name__ == "__main__":
                 confidence=0.9, frozen=True)
     st.flush()
     sc = SleepConsolidator(st)
-    out = sc.consolidate_cycle(prune=False)
+    out = sc.consolidate_cycle(prune=False, exam=False, clauses=False)
     print("цикл:", out)
     print("итого моделей:", st.count(), "(ожидается2: близнец слит + LUT_KAN)")
     assert st.count() == 2, st.count()
