@@ -265,4 +265,7 @@ python3 matryoshka4/runtime/scripts/e2e_lifetrac_assembly.py
 # Запуск ядра Go
 ./bootstrap.sh --check
 make run
+
+# Живая память: нервная система + книжный контур на :8003 (make mesh)
+make mesh
 ```

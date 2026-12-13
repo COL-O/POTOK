@@ -313,5 +313,272 @@ class TestEndpoints(unittest.TestCase):
             self.assertEqual(self.c.get(url).status_code, 200)
 
 
+class TestQuote(unittest.TestCase):
+    """Ответ-цитата: философская книга без природного моста."""
+
+    PHILO = ("Ненасилие — закон жизни. Тот, кто следует ненасилию, "
+             "идёт путём любви и правды. Ненасилие требует мужества "
+             "и полного отказа от насилия над любым живым существом. "
+             "Ненасилие — это сила души, а не слабость.")
+
+    def setUp(self):
+        bw = get_book_worldview()
+        parsed = book_parser.parse_bytes(self.PHILO.encode("utf-8"), "txt")
+        bw.ingest(parsed, title="Ненасилие (тест-цитата)", layer="philosophy")
+
+    def test_quote_found_with_source(self):
+        out = synthesize_answer("Что такое ненасилие по Ганди?")
+        self.assertIsNotNone(out.get("quote"),
+                             f"цитата не найдена: {out['status']}")
+        q = out["quote"]
+        # в общей базе может победить реальный «Хинд Сварадж» (там тоже
+        # «ненасилие») — приемлемы оба источника
+        self.assertTrue(
+            "Ненасилие" in q["book_title"] or "Хинд" in q["book_title"],
+            q["book_title"])
+        self.assertGreaterEqual(q["score"], 0.30)
+        self.assertTrue(q["chapter"])
+        self.assertIn("Цитата", out["answer"])
+        self.assertIn(out["status"], ("quote", "law"))
+
+    def test_no_quote_no_bridge_honest_zero(self):
+        out = synthesize_answer("Абракадабра дзынь мурчащая ложка")
+        self.assertEqual(out["status"], "hypothesis")
+        self.assertIsNone(out.get("quote"))
+
+
+class TestChat(unittest.TestCase):
+    """Диалог с памятью сессии."""
+
+    @classmethod
+    def setUpClass(cls):
+        from flask import Flask
+        from matryoshka4.organism import nature_bridge  # noqa: F401
+        from matryoshka4.organism.book_parser import book_bp
+        bw = get_book_worldview()
+        parsed = book_parser.parse_bytes(TALE.encode("utf-8"), "txt")
+        bw.ingest(parsed, title="Притча о роще (тест)", layer="nature")
+        app = Flask(__name__)
+        app.register_blueprint(book_bp)
+        cls.c = app.test_client()
+
+    def test_session_memory_grows(self):
+        sid = "test-sess-1"
+        r1 = self.c.post("/api/nano/chat",
+                         json={"session": sid, "message": "Почему роща устояла?"})
+        self.assertEqual(r1.status_code, 200)
+        d1 = r1.get_json()
+        self.assertIn(d1["status"], ("law", "quote", "hypothesis"))
+        self.assertEqual(len(d1["session"]), 2)
+        r2 = self.c.post("/api/nano/chat",
+                         json={"session": sid, "message": "А деревья?"})
+        d2 = r2.get_json()
+        self.assertEqual(len(d2["session"]), 4)
+        # память: первая реплика пользователя на месте
+        self.assertTrue(d2["session"][0]["text"].startswith("Почему"))
+
+    def test_chat_validation(self):
+        r = self.c.post("/api/nano/chat", json={"session": "x", "message": ""})
+        self.assertEqual(r.status_code, 400)
+
+
+class TestGrowth(unittest.TestCase):
+    """Саморост: Error > 0.25 → рост; λ-затухание связей."""
+
+    CAND = ("Пчёлы носили нектар в улей усердно, облака плыли над рощей "
+            "медленно. Пчёлы носили нектар в улей каждый день, облака "
+            "плыли над рощей тихо.")
+
+    @classmethod
+    def setUpClass(cls):
+        from matryoshka4.organism.self_growth import get_self_growth
+        cls.growth = get_self_growth()
+        bw = get_book_worldview()
+        parsed = book_parser.parse_bytes(cls.CAND.encode("utf-8"), "txt")
+        bw.ingest(parsed, title="Кандидаты самороста (тест)", layer="nature")
+
+    def setUp(self):
+        self.growth.reset()
+
+    def tearDown(self):
+        self.growth.reset()
+
+    def test_error_triggers_growth_and_decay(self):
+        st = None
+        for i in range(16):
+            st = self.growth.record(0.0, False)
+        self.assertEqual(st["trigger"], "error", st)
+        self.assertGreater(st["error_rate"], 0.25)
+        # рост: кандидат-связи status=0 place=саморост
+        st2 = self.growth.status()
+        self.assertGreaterEqual(st2["seed_edges"], 1,
+                                "связи самороста не выращены")
+        # λ-затухание «на 100 дней вперёд»: w=0.3·e^(−0.08·100) < 0.05
+        import time as _t
+        out = self.growth.decay(now=_t.time() + 100 * 86400)
+        self.assertGreaterEqual(out["removed"], 1, out)
+        self.assertEqual(self.growth.status()["seed_edges"], 0)
+
+    def test_dq_momentum_trigger(self):
+        # качество подросло:10 провалов, затем10 успехов
+        for _ in range(10):
+            self.growth.record(0.0, False)
+        for _ in range(10):
+            self.growth.record(0.95, True)
+        st = self.growth.status()
+        self.assertIsNotNone(st["dq"])
+        self.assertGreater(st["dq"], 0.05)
+
+
+class TestDeleteReplace(unittest.TestCase):
+    """Жизненный цикл книги: удаление и замена."""
+
+    def test_delete_and_replace(self):
+        bw = get_book_worldview()
+        title = "Удаляемая книга (тест)"
+        parsed = book_parser.parse_bytes(
+            "Долгий текст про рощу и деревья, чтобы получить атомы и "
+            "рёбра в живой памяти нано-контура.".encode("utf-8"), "txt")
+        out1 = bw.ingest(parsed, title=title, layer="fiction")
+        bid = out1["book_id"]
+        self.assertIn(bid, [b["id"] for b in bw.library()])
+        # замена: повторный инжест той же книги
+        out2 = bw.ingest(parsed, title=title, layer="fiction")
+        self.assertTrue(out2["replaced"])
+        # удаление
+        d = bw.delete_book(bid)
+        self.assertEqual(d["status"], "deleted")
+        self.assertNotIn(bid, [b["id"] for b in bw.library()])
+        rows = bw.g.client.run("?[idx] := *book_chunk{book_id: $b, idx}",
+                               {"b": bid})
+        self.assertEqual(len(rows["rows"]), 0)
+
+
+class TestSearchBackup(unittest.TestCase):
+    """Поиск по чанкам и бэкап/восстановление памяти."""
+
+    def test_search_finds_tale(self):
+        from flask import Flask
+        from matryoshka4.organism.book_parser import book_bp
+        bw = get_book_worldview()
+        parsed = book_parser.parse_bytes(TALE.encode("utf-8"), "txt")
+        bw.ingest(parsed, title="Притча о роще (тест)", layer="nature")
+        app = Flask(__name__)
+        app.register_blueprint(book_bp)
+        c = app.test_client()
+        r = c.post("/api/nano/book/search", json={"q": "вместе корни"})
+        self.assertEqual(r.status_code, 200)
+        d = r.get_json()
+        self.assertGreater(len(d["results"]), 0)
+        self.assertTrue(any("вместе" in r2["hits"] or "корень" in r2["hits"]
+                            for r2 in d["results"]))
+
+    def test_backup_restore_roundtrip(self):
+        from flask import Flask
+        from matryoshka4.organism.book_parser import book_bp
+        app = Flask(__name__)
+        app.register_blueprint(book_bp)
+        c = app.test_client()
+        r = c.get("/api/nano/book/backup")
+        self.assertEqual(r.status_code, 200)
+        d = r.get_json()
+        self.assertEqual(d["format"], "potok-book-backup/1")
+        self.assertGreater(len(d["relations"]["book"]["rows"]), 0)
+        self.assertGreater(len(d["relations"]["book_chunk"]["rows"]), 0)
+        r2 = c.post("/api/nano/book/restore", json=d)
+        self.assertEqual(r2.status_code, 200)
+        self.assertEqual(r2.get_json()["status"], "restored")
+
+
+class TestUploadAsync(unittest.TestCase):
+    """Фоновая загрузка: job → прогресс → результат."""
+
+    def test_upload_job_completes(self):
+        import base64
+        import time as _t
+        from flask import Flask
+        from matryoshka4.organism.book_parser import book_bp
+        app = Flask(__name__)
+        app.register_blueprint(book_bp)
+        c = app.test_client()
+        txt = ("Загрузочный тест: пчёлы спасли улей от мороза, сплотившись "
+               "в плотный клуб. Деревья стояли вместе, их корни были "
+               "связаны под землёй и помогли выжить в засуху.")
+        r = c.post("/api/nano/book/upload", json={
+            "filename": "загрузка-тест.txt",
+            "content_b64": base64.b64encode(txt.encode()).decode(),
+            "layer": "nature", "title": "Загрузка (тест-async)"})
+        self.assertEqual(r.status_code, 202)
+        jid = r.get_json()["job"]
+        job, deadline = {}, _t.time() + 60
+        while _t.time() < deadline:
+            job = c.get(f"/api/nano/book/job/{jid}").get_json()
+            if job.get("status") in ("done", "error"):
+                break
+            _t.sleep(0.25)
+        self.assertEqual(job.get("status"), "done", job)
+        self.assertGreater(job["result"]["chunks"], 0)
+        self.assertEqual(job["result"]["filename"], "загрузка-тест.txt")
+        # убираем за собой
+        get_book_worldview().delete_book(job["result"]["book_id"])
+
+    def test_upload_limits(self):
+        import base64
+        from flask import Flask
+        from matryoshka4.organism.book_parser import book_bp, MAX_FILE_BYTES
+        app = Flask(__name__)
+        app.register_blueprint(book_bp)
+        c = app.test_client()
+        big = b"x" * (MAX_FILE_BYTES + 1)
+        r = c.post("/api/nano/book/upload", json={
+            "filename": "big.txt",
+            "content_b64": base64.b64encode(big).decode()})
+        self.assertEqual(r.status_code, 413)
+        r2 = c.post("/api/nano/book/upload", json={
+            "filename": "bad.exe", "content_b64": "eA=="})
+        self.assertEqual(r2.status_code, 400)
+
+
+class TestNewRoutes(unittest.TestCase):
+    """Свежие роуты: страница, саморост, валидации."""
+
+    @classmethod
+    def setUpClass(cls):
+        from flask import Flask
+        from matryoshka4.organism import nature_bridge  # noqa: F401
+        from matryoshka4.organism import self_growth  # noqa: F401
+        from matryoshka4.organism.book_parser import book_bp
+        app = Flask(__name__)
+        app.register_blueprint(book_bp)
+        cls.c = app.test_client()
+
+    def test_book_page(self):
+        r = self.c.get("/book")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("КНИЖНАЯ ПАМЯТЬ", r.get_data(as_text=True))
+
+    def test_growth_routes(self):
+        r = self.c.get("/api/nano/growth/status")
+        self.assertEqual(r.status_code, 200)
+        d = r.get_json()
+        self.assertIn("constants", d)
+        self.assertEqual(d["constants"]["ERROR_MAX"], 0.25)
+        r2 = self.c.post("/api/nano/growth/record",
+                         json={"sim": 0.9, "ok": True})
+        self.assertEqual(r2.status_code, 200)
+        r3 = self.c.post("/api/nano/growth/decay", json={})
+        self.assertEqual(r3.status_code, 200)
+
+    def test_validations(self):
+        self.assertEqual(
+            self.c.post("/api/nano/book/delete", json={}).status_code, 400)
+        self.assertEqual(
+            self.c.post("/api/nano/book/search", json={}).status_code, 400)
+        self.assertEqual(
+            self.c.get("/api/nano/book/job/nope").status_code, 404)
+        self.assertEqual(
+            self.c.post("/api/nano/book/restore", json={}).status_code, 400)
+
+
 if __name__ == "__main__":
     unittest.main()

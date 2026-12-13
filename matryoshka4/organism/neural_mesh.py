@@ -70,6 +70,8 @@ from organism import (book_worldview, belief_immune,  # noqa: F401
 from organism.book_parser import book_bp
 
 app = Flask(__name__, static_folder="ui")
+# лимит тела запроса: загрузка книги (base64 ≤5 МБ) + запас на JSON
+app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 app.register_blueprint(drakon4d_bp)
 app.register_blueprint(self_healing_bp)
 app.register_blueprint(hdc_bp)
@@ -91,6 +93,9 @@ app.register_blueprint(rns_bp)
 app.register_blueprint(cheatsheet_bp)
 app.register_blueprint(gmdh_bp)
 app.register_blueprint(pipeline_bp)
+# book_bp РАНЬШЕ chat_bp: у обоих есть POST /api/nano/chat —
+# первый зарегистрированный побеждает; book-диалог (память+цитаты) — канон
+app.register_blueprint(book_bp)
 app.register_blueprint(chat_bp)
 app.register_blueprint(daisy_bp)
 app.register_blueprint(store_bp)
@@ -105,7 +110,6 @@ app.register_blueprint(exam_bp)
 app.register_blueprint(wisard_bp)
 app.register_blueprint(popcount_bp)
 app.register_blueprint(bnn_bp)
-app.register_blueprint(book_bp)
 
 # Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
 autonomous_pulse.start()

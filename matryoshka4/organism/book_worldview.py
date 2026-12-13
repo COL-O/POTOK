@@ -150,13 +150,29 @@ class BookWorldview:
 
     # ── инжест ─────────────────────────────────────────────────────────
     def ingest(self, source: Dict[str, Any], title: str = "",
-               layer: str = DEFAULT_LAYER) -> Dict[str, Any]:
-        """Парсенная книга → атомы + веполи + сцена в living.db."""
+               layer: str = DEFAULT_LAYER,
+               progress: Optional[Any] = None) -> Dict[str, Any]:
+        """Парсенная книга → атомы + веполи + сцена в living.db.
+
+        progress(stage, pct) — колбэк прогресса. Если книга с тем же
+        id уже есть — старая версия удаляется и заменяется (не дозапись).
+        """
         t0 = time.perf_counter()
+        _p = progress or (lambda _stage, _pct: None)
         layer = layer if layer in LAYER_Z else DEFAULT_LAYER
         z_lo, z_hi = LAYER_Z[layer]
         title = title or source.get("title") or "Без имени"
         book_id = "book:" + _slug(title)
+        replaced = False
+        try:
+            ids = {r[0] for r in self.g.client.run(
+                "?[id] := *book{id}")["rows"]}
+            if book_id in ids:
+                self.delete_book(book_id)
+                replaced = True
+        except Exception:  # noqa: BLE001
+            pass
+        _p("чанки и лемматизация", 10)
         chs = book_parser.chunks(source)
         if not chs:
             return {"status": "empty", "book_id": book_id}
@@ -283,6 +299,7 @@ class BookWorldview:
                 "?[subject, axiom_id, book_id] <- $data "
                 ":put provenance {subject, axiom_id, book_id}",
                 {"data": [[f"n:{lem}", book_id, book_id]]})
+        _p("атомы готовы", 45)
 
         # пересчёт смысла атомов по их рёбрам (polarity = среднее)
         for lem in atoms:
@@ -290,7 +307,12 @@ class BookWorldview:
                 "?[e_scale] := *living_edge{src: $id, e_scale}",
                 {"id": f"n:{lem}"})
             if res["rows"]:
-                pols = [float(r[0]) for r in res["rows"] if r[0]]
+                pols = []
+                for r in res["rows"]:
+                    try:
+                        pols.append(float(r[0]))
+                    except (TypeError, ValueError):  # нечисловой eval
+                        continue
                 if pols:
                     node = g.get_node(f"n:{lem}")
                     if node:
@@ -299,6 +321,7 @@ class BookWorldview:
                         g.put_node(f"n:{lem}", image=node["image"],
                                    sense=node["sense"], hdc=node["hdc"])
 
+        _p("веполи и полярность", 75)
         # роли Богданова по графу книги
         roles = self._assign_roles(atoms)
         for lem, role in roles.items():
@@ -346,6 +369,7 @@ class BookWorldview:
             "layer": layer, "chunks": len(chs), "atoms": len(nouns),
             "edges": len(edge_seen), "taboo": taboos,
             "scene_nodes": scene.get("nodes", 0),
+            "replaced": replaced,
             "ms": round((time.perf_counter() - t0) * 1000, 1),
         }
 
@@ -453,7 +477,51 @@ class BookWorldview:
                 pass
         return {"nodes": len(rows),
                 "points": [{"node_id": r[1], "x": r[2], "y": r[3],
-                            "z": r[4], "role": r[5]} for r in rows]}
+                            "z": r[4], "role": r[5]} for r in rows],
+                "edges": [{"src": a, "dst": d, "status": st}
+                          for a, d, _w, st in edges]}
+
+    # ── жизненный цикл ─────────────────────────────────────────────────
+    def delete_book(self, book_id: str) -> Dict[str, Any]:
+        """Полное удаление книги из памяти (чанки, индекс, происхождение,
+        сцена, карточка). Атомы-узлы общие — НЕ удаляются (могут
+        принадлежать другим книгам)."""
+        cl = self.g.client
+        counts: Dict[str, Any] = {"book_id": book_id}
+        idxs = [r[0] for r in cl.run(
+            "?[idx] := *book_chunk{book_id: $b, idx}",
+            {"b": book_id})["rows"]]
+        if idxs:
+            cl.run("?[book_id, idx] <- $data :rm book_chunk {book_id, idx}",
+                   {"data": [[book_id, i] for i in idxs]})
+        counts["chunks"] = len(idxs)
+        cw = cl.run("?[lemma, idx] := *chunk_word{book_id: $b, lemma, idx}",
+                    {"b": book_id})["rows"]
+        if cw:
+            cl.run("?[lemma, book_id, idx] <- $data "
+                   ":rm chunk_word { lemma, book_id, idx }",
+                   {"data": [[l, book_id, i] for l, i in cw]})
+        counts["words"] = len(cw)
+        subs = [r[0] for r in cl.run(
+            "?[subject] := *provenance{book_id: $b, subject}",
+            {"b": book_id})["rows"]]
+        if subs:
+            cl.run("?[subject, book_id] <- $data "
+                   ":rm provenance { subject, book_id }",
+                   {"data": [[x, book_id] for x in subs]})
+        counts["provenance"] = len(subs)
+        nodes = [r[0] for r in cl.run(
+            "?[node_id] := *scene_node{scene_id: $b, node_id}",
+            {"b": book_id})["rows"]]
+        if nodes:
+            cl.run("?[scene_id, node_id] <- $data "
+                   ":rm scene_node { scene_id, node_id }",
+                   {"data": [[book_id, n] for n in nodes]})
+        counts["scene"] = len(nodes)
+        cl.run("?[id] <- $data :rm book { id }", {"data": [[book_id]]})
+        counts["book"] = 1
+        counts["status"] = "deleted"
+        return counts
 
     # ── библиотека ─────────────────────────────────────────────────────
     def library(self) -> List[Dict[str, Any]]:
