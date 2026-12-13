@@ -65,6 +65,9 @@ from organism.mgua_exam import exam_bp
 from organism.wisard_registry import wisard_bp
 from organism.popcount_c import popcount_bp
 from organism.bnn_layer import bnn_bp
+from organism import (book_worldview, belief_immune,  # noqa: F401
+                      nature_bridge, curious_agent)   # роуты book_bp
+from organism.book_parser import book_bp
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
@@ -102,6 +105,7 @@ app.register_blueprint(exam_bp)
 app.register_blueprint(wisard_bp)
 app.register_blueprint(popcount_bp)
 app.register_blueprint(bnn_bp)
+app.register_blueprint(book_bp)
 
 # Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
 autonomous_pulse.start()
