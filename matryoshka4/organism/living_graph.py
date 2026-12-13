@@ -188,6 +188,19 @@ class LivingGraph:
                         "hits": int(r[9])})
         return out
 
+    def out_edges(self, src: str,
+                  status: Optional[int] = None) -> List[Dict[str, Any]]:
+        """Исходящие рёбра узла (опционально — только с данным статусом)."""
+        q = ("?[field, dst, status, w] := *living_edge{src: $s, src, field, "
+             "dst, status, w}, src == $s")
+        params: Dict[str, Any] = {"s": src}
+        if status is not None:
+            q += ", status == $st"
+            params["st"] = int(status)
+        res = self.client.run(q, params)
+        return [{"src": src, "field": r[0], "dst": r[1],
+                 "status": int(r[2]), "w": float(r[3])} for r in res["rows"]]
+
     def _all_edges(self) -> List[List[Any]]:
         res = self.client.run(
             "?[src, field, dst, status, t_scale, p_scale, e_scale, w, "
