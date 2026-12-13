@@ -451,7 +451,9 @@ class BookWorldview:
                     {"data": rows})
             except Exception:
                 pass
-        return {"nodes": len(rows)}
+        return {"nodes": len(rows),
+                "points": [{"node_id": r[1], "x": r[2], "y": r[3],
+                            "z": r[4], "role": r[5]} for r in rows]}
 
     # ── библиотека ─────────────────────────────────────────────────────
     def library(self) -> List[Dict[str, Any]]:
