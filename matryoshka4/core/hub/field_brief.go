@@ -1,0 +1,3 @@
+package main
+import ("fmt";"strings";"time")
+func runBackgroundFieldBrief(speaker, prompt, card string) { t0 := time.Now(); _, k := buildKan4DContext(speaker, prompt); h := fallbackDBSearch(prompt, 4, 300); b := fmt.Sprintf("L2-3 (%dms): %s | %s", time.Since(t0).Milliseconds(), k, strings.Join(h, "; ")); dbUpsertNS("amber/society", "field_brief", "latest", map[string]any{"id":"field_brief:latest","brief":b,"ts":time.Now().Unix()}); if strings.TrimSpace(card)=="" && len([]rune(prompt))>12 { id := fmt.Sprintf("gap_%d", time.Now().Unix()%100000); dbUpsertNS("amber/society", "plan_task", id, map[string]any{"id":"plan_task:"+id,"title":"Добор: "+prompt,"status":"open","ts":time.Now().Unix()}) } }

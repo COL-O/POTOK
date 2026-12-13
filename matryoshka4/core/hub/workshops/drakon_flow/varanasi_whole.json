@@ -1,0 +1,160 @@
+{
+  "name": "Единый организм Go-пространства (ДРАКОН-Силуэт 4D)",
+  "access": "write",
+  "silhouette": [
+    "Фаза 1: Осмысление",
+    "Фаза 2: Ресурсы",
+    "Фаза 3: Воплощение",
+    "Фаза 4: Рост Целого"
+  ],
+  "items": {
+    "1": {
+      "type": "beginend",
+      "content": "1. Вход импульса в 4D-пространство (node.dom)",
+      "one": "2",
+      "meta": {
+        "axis": "shampur",
+        "organ": "gateway",
+        "role": "Диспетчер входа",
+        "branch_type": "shampur",
+        "shop_id": "",
+        "guard": "",
+        "target_ns": "amber/society",
+        "kan_zone": "ядро"
+      }
+    },
+    "2": {
+      "type": "action",
+      "content": "2. 312D-Толмачи + 40K GoKAN определяют смысл и 4D-точку",
+      "one": "3",
+      "meta": {
+        "axis": "shampur",
+        "organ": "tolmach_gokan",
+        "role": "Библиотекари 312D + GoKAN",
+        "branch_type": "shampur",
+        "shop_id": "",
+        "guard": "",
+        "target_ns": "",
+        "kan_zone": "орбита"
+      }
+    },
+    "3": {
+      "type": "action",
+      "content": "3. chromem-go + bitset сверяют опыт и карту готовности",
+      "one": "4",
+      "meta": {
+        "axis": "shampur",
+        "organ": "chromem_bitset",
+        "role": "Память опыта и карта готовности",
+        "branch_type": "shampur",
+        "shop_id": "drakon_flow",
+        "guard": "experience_ok",
+        "target_ns": "",
+        "kan_zone": "ядро"
+      }
+    },
+    "4": {
+      "type": "question",
+      "content": "4. Охранник stateless: ОЗУ в норме для сменного цеха?",
+      "one": "5",
+      "two": "6",
+      "meta": {
+        "axis": "shampur",
+        "organ": "stateless",
+        "role": "Охранник перехода",
+        "branch_type": "shampur",
+        "shop_id": "",
+        "guard": "ram_ok",
+        "target_ns": "",
+        "kan_zone": "ядро"
+      }
+    },
+    "5": {
+      "type": "action",
+      "content": "5 [Да • Шампур]. Смена цехов по расписанию rrule-go",
+      "one": "7",
+      "meta": {
+        "axis": "shampur",
+        "organ": "workshops",
+        "role": "Сменные цеха",
+        "branch_type": "shampur",
+        "shop_id": "auto",
+        "guard": "ram_ok",
+        "target_ns": "polyana_2/base",
+        "kan_zone": "орбита"
+      }
+    },
+    "6": {
+      "type": "action",
+      "content": "6 [Нет • Отвод вправо]. Санитар ОЗУ + Новый подход LFM2.5",
+      "one": "7",
+      "meta": {
+        "axis": "risk_right",
+        "organ": "sanitar_llm",
+        "role": "Санитар ОЗУ + новый подход",
+        "branch_type": "risk_right",
+        "shop_id": "",
+        "guard": "ram_low",
+        "target_ns": "amber/society",
+        "kan_zone": "периферия"
+      }
+    },
+    "7": {
+      "type": "action",
+      "content": "7. Запись в NativeDB + рост ромашек GoKAN + след в chromem-go",
+      "one": "9",
+      "meta": {
+        "axis": "shampur",
+        "organ": "nativedb_gokan",
+        "role": "Память и рост ромашек",
+        "branch_type": "shampur",
+        "shop_id": "",
+        "guard": "",
+        "target_ns": "polyana_2/base",
+        "kan_zone": "орбита"
+      }
+    },
+    "8": {
+      "type": "beginend",
+      "content": "8. Целое обновлено (0 МБ лишней ОЗУ в покое)",
+      "meta": {
+        "axis": "shampur",
+        "organ": "rest_0mb",
+        "role": "Покой и выгрузка",
+        "branch_type": "shampur",
+        "shop_id": "",
+        "guard": "",
+        "target_ns": "",
+        "kan_zone": "ядро"
+      }
+    },
+    "9": {
+      "type": "action",
+      "content": "9. Обратная связь опыта: удачный маршрут, время и ОЗУ записаны в chromem-go + bitset",
+      "one": "8",
+      "meta": {
+        "axis": "shampur",
+        "organ": "experience_feedback",
+        "role": "Обучение на пройденном пути",
+        "branch_type": "novel_4d",
+        "shop_id": "drakon_flow",
+        "guard": "",
+        "target_ns": "amber/society",
+        "kan_zone": "ядро"
+      }
+    }
+  },
+  "silhouette_meta": {
+    "Фаза 1: Осмысление": "вход, 312D-смысл, 4D-точка",
+    "Фаза 2: Ресурсы": "опыт chromem-go, карта bitset, охранник ОЗУ",
+    "Фаза 3: Воплощение": "смена цеха, запись в NativeDB, рост GoKAN",
+    "Фаза 4: Рост Целого": "обратная связь опыта, покой 0 МБ"
+  },
+  "rules": {
+    "shampur": "главный успешный путь — строго вниз по вертикали",
+    "risk_right": "отклонения и нехватка ОЗУ уходят вправо и возвращаются на ствол",
+    "no_crossing": "линии не пересекаются, сложное делится на силуэты",
+    "bilingual": "у каждого узла текст для человека и meta для Go-машины",
+    "learning": "каждый проход оставляет след в chromem-go и bitset"
+  }
+}

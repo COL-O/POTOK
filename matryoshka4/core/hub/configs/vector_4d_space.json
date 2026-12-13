@@ -1,0 +1,10 @@
+{
+  "sphere_radius": 1000.0,
+  "core_zone_radius": 450.0,
+  "vector_dim_kan": 16,
+  "vector_dim_tolmach": 312,
+  "use_semantic_312d": true,
+  "spread_activation": true,
+  "pass_4d_to_llm": true,
+  "auto_bind_symbiosis": true
+}

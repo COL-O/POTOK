@@ -1,0 +1,35 @@
+{
+  "name": "Регламент приёма базы и запуска цехов (ДРАКОН)",
+  "steps": [
+    {
+      "id": "start",
+      "title": "1. Старт: Проверка свободной ОЗУ и диска",
+      "next": "warm_check",
+      "guard": "ram_ok"
+    },
+    {
+      "id": "warm_check",
+      "title": "2. Контроль готовности 5 органов Узла",
+      "next": "run_shop",
+      "guard": "system_ready"
+    },
+    {
+      "id": "run_shop",
+      "title": "3. Сменная работа цеха и запись в базу",
+      "next": "grow_gokan",
+      "guard": "shop_done"
+    },
+    {
+      "id": "grow_gokan",
+      "title": "4. Прорастание ромашек GoKAN в 4D-мире",
+      "next": "done",
+      "guard": "gokan_synced"
+    },
+    {
+      "id": "done",
+      "title": "5. Завершение смены и выгрузка из ОЗУ",
+      "next": "",
+      "guard": ""
+    }
+  ]
+}

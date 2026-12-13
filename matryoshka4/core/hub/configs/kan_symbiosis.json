@@ -1,0 +1,8 @@
+{
+  "auto_colonize_on_boot": true,
+  "harmony_high": 0.78,
+  "harmony_mid": 0.55,
+  "search_candidates": 8,
+  "default_tolmach": "rubert-mini-frida",
+  "colony_max_len": 60
+}

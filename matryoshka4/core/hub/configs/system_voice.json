@@ -1,0 +1,12 @@
+{
+  "observe_warn_latency_ms": 35000,
+  "observe_ring_size": 500,
+  "sanitar_min_free_mb": 1400,
+  "sanitar_cleanup_ports": [
+    8101,
+    1237,
+    8711
+  ],
+  "voice_default_speaker": "eugene",
+  "voice_silero_port": 8701
+}

@@ -1,0 +1,17 @@
+{
+  "enabled": true,
+  "tick_ms": 50,
+  "link_radius_norm": 0.62,
+  "drift_speed": 0.014,
+  "max_history_snapshots": 60,
+  "tables": [
+    "boot_pack",
+    "potok_knowledge",
+    "wisdom_library",
+    "thought_node",
+    "model_notebooks",
+    "plan_directive",
+    "plan_task",
+    "symbiosis"
+  ]
+}
