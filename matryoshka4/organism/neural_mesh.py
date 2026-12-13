@@ -909,19 +909,26 @@ def api_voice_synthesize():
     is_ssml = str(data.get("ssml", "false")).lower() in ["true", "1", "yes"] or "<speak>" in text or "<break" in text
     vol_gain = float(data.get("volume_gain_db", 0.0))
 
-    from models.tolmach_go.tolmach_engine import tolmach_voice_engine
-    wav_bytes = tolmach_voice_engine.generate_speech_wav(
-        text=text,
-        speaker=speaker,
-        sample_rate=sample_rate,
-        speed=speed,
-        pitch=pitch,
-        put_accent=put_accent,
-        put_yo=put_yo,
-        ssml=is_ssml,
-        volume_gain_db=vol_gain,
-        emotion=emotion
-    )
+    # Настоящий Silero (:8700), а не формантная имитация Толмача.
+    # Путь и формат ответа прежние: WAV в теле.
+    from organism.voice_backend import synthesize_wav, VoiceServiceError
+    try:
+        wav_bytes = synthesize_wav(
+            text=text,
+            speaker=speaker,
+            sample_rate=sample_rate,
+            speed=speed,
+            pitch=pitch,
+            put_accent=put_accent,
+            put_yo=put_yo,
+            ssml=is_ssml,
+            volume_gain_db=vol_gain,
+            emotion=emotion
+        )
+    except VoiceServiceError as exc:
+        # Честная ошибка вместо выдуманной речи.
+        return jsonify({"status": "ERROR", "service": "tts",
+                        "message": str(exc)}), 503
     return Response(wav_bytes, mimetype="audio/wav")
 
 
@@ -963,8 +970,13 @@ def api_voice_recognize():
     if not audio_bytes:
         return jsonify({"status": "ERROR", "message": "No audio data provided"}), 400
 
-    from models.tolmach_go.tolmach_engine import tolmach_voice_engine
-    res = tolmach_voice_engine.recognize_speech_audio(audio_bytes, hint_text=hint_text, grammar=grammar)
+    # Настоящий Vosk (:8702), а не фразы по длительности.
+    from organism.voice_backend import recognize_wav, VoiceServiceError
+    try:
+        res = recognize_wav(audio_bytes, hint_text=hint_text, grammar=grammar)
+    except VoiceServiceError as exc:
+        return jsonify({"status": "ERROR", "service": "stt",
+                        "message": str(exc)}), 503
     return jsonify(res)
 
 
