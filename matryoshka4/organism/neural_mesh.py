@@ -61,6 +61,7 @@ from organism.living_graph import living_bp
 from organism.style_synth import style_bp
 from organism.hypothesis_dsm import dsm_bp
 from organism.sense_layer import senses_bp
+from organism.mgua_exam import exam_bp
 
 app = Flask(__name__, static_folder="ui")
 app.register_blueprint(drakon4d_bp)
@@ -94,6 +95,7 @@ app.register_blueprint(living_bp)
 app.register_blueprint(style_bp)
 app.register_blueprint(dsm_bp)
 app.register_blueprint(senses_bp)
+app.register_blueprint(exam_bp)
 
 # Старт автономного пульса жизни организма (реальное время, 24/7 автопоэзис)
 autonomous_pulse.start()
