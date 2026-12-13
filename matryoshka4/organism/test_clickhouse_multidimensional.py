@@ -25,9 +25,17 @@ class TestClickHouseMultidimensional(unittest.TestCase):
         cls.engine = clickhouse_engine
 
     def test_hypercube_ingestion_and_count(self):
-        """Проверка вставки многомерной точки телеметрии в ClickHouse MergeTree."""
-        initial_raw = self.engine.execute_sql("SELECT count() FROM potok.organism_hypercube", "JSON")
-        initial_count = json.loads(initial_raw)["data"][0]["count()"]
+        """Проверка вставки многомерной точки телеметрии в ClickHouse MergeTree.
+
+        Считаем только строки ЭТОЙ вставки: общий count() ловит чужие
+        параллельные записи живого контура (телеметрия идёт в ту же таблицу)
+        — на машине сборщика и в рабочей копии это давало флейк ±1.
+        """
+        marker = ("SELECT count() FROM potok.organism_hypercube "
+                  "WHERE organ_id = 'BIOELECTRIC_CORTEX' "
+                  "AND phi_max = 5.25 AND v_mem = -55.0")
+        initial_count = json.loads(
+            self.engine.execute_sql(marker, "JSON"))["data"][0]["count()"]
 
         self.engine.ingest_telemetry_point(
             plan_id=3,
@@ -47,8 +55,8 @@ class TestClickHouseMultidimensional(unittest.TestCase):
             hypervector=[1, 0, -1, 1],
             semantic_embedding=[0.1111, 0.2222, 0.3333, 0.4444, 0.5555, 0.6666, 0.7777, 0.8888]
         )
-        res_raw = self.engine.execute_sql("SELECT count() FROM potok.organism_hypercube", "JSON")
-        new_count = json.loads(res_raw)["data"][0]["count()"]
+        new_count = json.loads(
+            self.engine.execute_sql(marker, "JSON"))["data"][0]["count()"]
         self.assertEqual(new_count, initial_count + 1)
 
     def test_multidimensional_slicing(self):
