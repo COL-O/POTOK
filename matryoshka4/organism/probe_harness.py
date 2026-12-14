@@ -36,6 +36,8 @@ import tempfile
 import time
 from typing import Any, Callable, Dict, List, Optional
 
+import numpy as np
+
 # bootstrap путей: корень репозитория (matryoshka4.organism.*) и сам
 # matryoshka4 (плоские импорты вида `daisy_chat`) — как в тестах
 _HERE = os.path.dirname(os.path.abspath(__file__))            # organism/
@@ -322,6 +324,151 @@ def _p_agent_curious(ctx) -> str:
     return f"F={h['F']}, ключи запроса: {f['query_terms'][:3]}"
 
 
+# ── пробы Г1-блока4: ядро и макро (план C1, блок4) ────────────────────
+def _holo(ctx):
+    """HoloUniverse на той же базе, что и живой граф пробы."""
+    try:
+        from . import holo_universe as hu
+    except ImportError:
+        import holo_universe as hu
+    u = hu.HoloUniverse(ctx["g"].db_path)
+    u.ensure_schema()
+    return u
+
+
+def _cos(a, b) -> float:
+    """Косинус через int64: dot в int8 переполняется на D=10000."""
+    return float(np.dot(np.asarray(a, dtype=np.int64),
+                        np.asarray(b, dtype=np.int64))) / len(a)
+
+
+def _p_apple_archetype(ctx) -> str:
+    """Стык: архетип ядра ↔ повреждённый образ ↔ ячейка живой таблицы (A3).
+
+    Контракт (СООБЩЕНИЕ-02, п.25): образ с30% шума всё ещё узнаётся
+    (запас над чужим уровнем ≥0.25); archetype_id живёт в living_node.
+    """
+    try:
+        from . import hdc_semantic_space as hdc
+    except ImportError:
+        import hdc_semantic_space as hdc
+    u = _holo(ctx)
+    u.seed_core_genome()
+    arch = u.get_core_entry("arch_apple")
+    _need(arch is not None, "архетип arch_apple не в core_genome")
+    hv = hdc.hv_int8("arch_apple")
+    rng = np.random.default_rng(42)
+    damaged = hv.copy()
+    damaged[rng.random(hv.size) < 0.30] *= -1
+    sim_ok = _cos(hv, damaged)
+    sim_oth = _cos(damaged, hdc.hv_int8("law_ahimsa"))
+    _need(sim_ok >= 0.35, f"архетип не узнаётся под30% шума: {sim_ok:.3f}")
+    _need(sim_oth <= 0.10, f"чужой образ слишком похож: {sim_oth:.3f}")
+    _need(sim_ok - sim_oth >= 0.25,
+          f"запас узнавания мал: {sim_ok - sim_oth:.3f}")
+    # связка A3: ячейка живой таблицы помнит свой архетип
+    u.client.run(
+        "?[id, image, sense, hdc, lex, energy, archetype_id, polarity] "
+        "<- $d :put living_node {id => image, sense, hdc, lex, energy, "
+        "archetype_id, polarity}",
+        {"d": [["n:apple-probe", "{}", "{}", b"", "{}", 0.5,
+                "arch_apple", 1.0]]})
+    got = u.client.run(
+        "?[archetype_id] := *living_node{id: 'n:apple-probe', "
+        "archetype_id}")["rows"]
+    _need(got and got[0][0] == "arch_apple",
+          "archetype_id не сохранился в ячейке")
+    return (f"узнавание {sim_ok:.3f} vs чужой {sim_oth:.3f} "
+            f"(запас {sim_ok - sim_oth:.3f}); ячейка помнит arch_apple")
+
+
+def _p_hdc_genome(ctx) -> str:
+    """Стык: законы ядра → Ω₀ (sign∑hv) → узнавание + алгебра (блок2).
+
+    Контракт: каждый закон узнавается кристаллом заметно лучше чужого
+    образа; повреждение Ω на30% не убивает узнавание; bind/unbind,
+    аналогия и гейт surprise работают на образах ядра.
+    """
+    try:
+        from . import hdc_semantic_space as hdc
+    except ImportError:
+        import hdc_semantic_space as hdc
+    u = _holo(ctx)
+    u.seed_core_genome()
+    omega = u.core_crystal()
+    laws = [r[0] for r in u.client.run(
+        "?[entry_id] := *core_genome{entry_id, kind: 'law'}")["rows"]]
+    _need(len(laws) >= 10, f"законов в ядре мало: {len(laws)}")
+    worst = min(_cos(omega, hdc.hv_int8(l)) for l in laws)
+    foreign = _cos(omega, hdc.hv_int8("arch_apple"))
+    _need(worst >= 0.20, f"кристалл не узнаёт законы: {worst:.3f} < 0.20")
+    _need(foreign <= 0.10, f"чужой образ на уровне законов: {foreign:.3f}")
+    _need(worst - foreign >= 0.15, f"запас мал: {worst - foreign:.3f}")
+    # п.25:30% повреждения Ω — узнавание сохраняется (честно: слабее)
+    rng = np.random.default_rng(7)
+    od = omega.copy()
+    od[rng.random(omega.size) < 0.30] *= -1
+    worst_d = min(_cos(od, hdc.hv_int8(l)) for l in laws)
+    _need(worst_d >= 0.05,
+          f"повреждённый Ω не держит законы: {worst_d:.3f} < 0.05")
+    # алгебра блока2 на образах ядра
+    a, b = hdc.hv_int8("law_ahimsa"), hdc.hv_int8("law_vernad_biosphere")
+    _need(np.array_equal(hdc.unbind(hdc.bind(a, b), a), b),
+          "unbind не вернул b")
+    c = hdc.hv_int8("law_bogdanov_tectology")
+    d = hdc.solve_by_analogy(a, b, c)
+    _need(np.array_equal(hdc.unbind(d, c), hdc.bind(a, b)),
+          "аналогия a:b::c:d не сошлась")
+    st, p = hdc.compose_with_surprise(a.astype(np.float64), a)
+    _need(p < hdc.SURPRISE_THRESHOLD
+          and np.array_equal(st, a.astype(np.float64)),
+          "гейт surprise пропустил дубль закона")
+    return (f"Ω₀: законы ≥{worst:.3f} (чужой {foreign:.3f}), "
+            f"Ω-30% ≥{worst_d:.3f}; bind/аналогия/гейт ✓")
+
+
+def _p_apple_garden(ctx) -> str:
+    """Стык: coord_lattice ↔ атлас осей ↔ фильтр-HNSW ↔ macro_union.
+
+    Контракт: рекурсия gx = px + dx*sf (п.14), макро-поиск возвращает
+    только ROOT-узлы (фильтр parent_id=='ROOT'), стыковка облаков
+    roundtrip (put_union/get_union).
+    """
+    u = _holo(ctx)
+    u.put_lattice_batch([
+        {"parent_id": "ROOT", "node_id": "garden", "prop_name": "сад",
+         "dx": 0.0, "dy": 0.0, "dz": 0.0, "scale_factor": 1.0,
+         "box_extent": 10.0, "level_z": 4, "status": 1,
+         "source_book": "probe", "phase_angle": 0.0},
+        {"parent_id": "ROOT", "node_id": "apple_tree", "prop_name": "дерево",
+         "dx": 3.0, "dy": 0.0, "dz": 0.0, "scale_factor": 1.0,
+         "box_extent": 4.0, "level_z": 4, "status": 1,
+         "source_book": "probe", "phase_angle": 0.0},
+        {"parent_id": "garden", "node_id": "apple", "prop_name": "плод",
+         "dx": 1.0, "dy": 2.0, "dz": 0.0, "scale_factor": 2.0,
+         "box_extent": 0.3, "level_z": 3, "status": 1,
+         "source_book": "probe", "phase_angle": 0.0},
+    ])
+    pos = {r[0]: r for r in u.world_positions()}
+    _need("apple" in pos, "вложенный узел не развёрнут рекурсией")
+    gx, gy = pos["apple"][1], pos["apple"][2]
+    _need(abs(gx - 2.0) < 1e-9 and abs(gy - 4.0) < 1e-9,
+          f"формула gx = px + dx*sf не сошлась: ({gx}, {gy})")
+    nb = u.macro_neighbors("garden", k=5)
+    _need("garden" in nb, "макро-поиск не вернул сам узел")
+    _need("apple_tree" in nb, "макро-сосед не найден")
+    _need("apple" not in nb, "микро-узел просочился в макро-индекс")
+    ax = u.get_axis("сад")
+    _need(ax is not None, "ось «сад» не в атласе")
+    u.put_union("garden_union", "Плодоносящий сад",
+                [("garden", ax["axis_id"], 1.0),
+                 ("apple_tree", ax["axis_id"], 0.8)])
+    rows = u.get_union("garden_union")
+    _need(len(rows) == 2, f"стыковка облаков неполна: {len(rows)}")
+    return (f"рекурсия ({gx}, {gy}), макро {len(nb)} (без микро), "
+            f"union {len(rows)} записи")
+
+
 # ── пробы живого режима (целостность на текущей базе) ──────────────────
 def _p_live_library(ctx) -> str:
     lib = get_book_worldview().library()
@@ -410,6 +557,13 @@ PROBES: List[Probe] = [
           _p_backup_restore),
     Probe("agent-curiosity", "агент", "голод → структурный запрос",
           _p_agent_curious),
+    # — Г1-блок4: ядро и макро (план C1) —
+    Probe("apple-archetype", "ядро", "архетип узнаётся под30% шума",
+          _p_apple_archetype),
+    Probe("hdc-genome", "ядро", "Ω₀ кристалл узнаёт законы",
+          _p_hdc_genome),
+    Probe("apple-garden", "макро", "рекурсия сетки, фильтр-макро, стыковка",
+          _p_apple_garden),
     # — живой режим —
     Probe("live-library", "живой", "в живой базе есть книги",
           _p_live_library, live=True),
