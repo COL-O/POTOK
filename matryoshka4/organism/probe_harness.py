@@ -628,6 +628,27 @@ def _p_live_dict(ctx) -> str:
     return _p_dict_hdc(ctx)
 
 
+def _p_control_shot(ctx) -> str:
+    """Сквозной «Контрольный выстрел» (ОТВЕТ-5): книга → тензоры →
+    Ω₀-фильтр → природный мост → речь Мельчука + память проекта."""
+    try:
+        from . import control_shot
+    except ImportError:
+        import control_shot
+    out = control_shot.run_control_shot(ctx["g"].db_path)
+    _need(out["anti_status"] == -1, f"ветка −1 не доказана: {out}")
+    _need(out["unions"] and out["unions"][0][2] >= 3,
+          f"мост не собрался: {out['unions']}")
+    _need(out["invariant"] == "помощь" and "окажет" in out["phrase"],
+          f"речь Мельчука не собрана: {out['phrase']!r}")
+    _need(len(out["memory"]["touched"]) >= 5,
+          f"телеметрия цепи пуста: {out['memory']}")
+    return (f"«{out['phrase']}» (инвариант {out['invariant']}, "
+            f"мост {out['unions'][0][2]} оси, память "
+            f"{out['memory']['registered']}, touched "
+            f"{len(out['memory']['touched'])})")
+
+
 # ── реестр проб ─────────────────────────────────────────────────────────
 class Probe:
     def __init__(self, pid: str, group: str, title: str,
@@ -687,6 +708,10 @@ PROBES: List[Probe] = [
     Probe("speech-unroll", "речь",
           "развёртка: Z5 → природный мост → LF Мельчука",
           _p_speech_unroll),
+    # — сквозной цикл ОТВЕТ-5 (память + контрольный выстрел) —
+    Probe("control-shot", "сквозной",
+          "книга → тензоры → Ω₀ → мост → речь + память проекта",
+          _p_control_shot),
     # — живой режим —
     Probe("live-library", "живой", "в живой базе есть книги",
           _p_live_library, live=True),
