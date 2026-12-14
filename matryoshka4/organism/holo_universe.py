@@ -1,0 +1,339 @@
+#!/usr/bin/env python3
+"""Единая координатная база образов (Г1, план C1 — блок 1: схема).
+
+Решения по вопросам A1–C3 (docs/notes/ОТВЕТ-НА-ВОПРОСЫ-ПАЧКА-01-14.md):
+  A1 — канон осей: hv_int8(prop_name); axis_atlas с КЛЮЧОМ prop_name
+       (коллизии исключены на уровне ключа); axis_id — информационный
+       хеш от hv_int8, направление u — сфера Фибоначчи от axis_id.
+  A2 — coord_lattice (parent_id, scale_factor, box_extent, source_book,
+       phase_angle, Validity); записи — батчами (500–2000 строк :put).
+  A3 — living_node += archetype_id, polarity (миграция с копией данных).
+  A4 — living_edge += level_z (default -1 = этаж не назначен).
+  A5 — Validity — только в coord_lattice (живые таблицы не трогаем).
+  A6 — этажи Бернштейна Z=0..5 (0 = микромир/ДНК).
+  A7 — бэкенд sqlite, как во всём проекте.
+  HNSW — индекс macro_idx с фильтром parent_id == 'ROOT' (проверено живьём
+       на pycozo 0.7.6): макро-объекты не смешиваются с микро-сдвигами.
+"""
+
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+import pycozo
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
+from matryoshka4.organism.hdc_semantic_space import hv_int8  # noqa: E402
+
+# Пакетная запись (решение специалиста: батчи500–2000 строк одним :put)
+BATCH_SIZE = 1000
+AXIS_MOD = 10_000
+_LEVEL_MIN, _LEVEL_MAX = 0, 5  # A6: Z=0..5
+_LEGACY_LEVEL = -1  # level_z не назначен (существующие рёбра)
+
+_COORD_LATTICE = """
+:create coord_lattice {
+    parent_id: String, node_id: String, axis_id: Int =>
+    local_vec: <F32; 3>, dx: Float, dy: Float, dz: Float,
+    scale_factor: Float, box_extent: Float, level_z: Int, status: Int,
+    source_book: String, phase_angle: Float, valid_at: Validity
+}"""
+
+_AXIS_ATLAS = """
+:create axis_atlas {
+    prop_name: String =>
+    axis_id: Int, ux: Float, uy: Float, uz: Float,
+    level_z: Int, complement_prop: String
+}"""
+
+_MACRO_UNION = """
+:create macro_union {
+    union_id: String, member_body_id: String =>
+    union_title: String, contact_axis_id: Int, synergy_power: Float
+}"""
+
+_HNSW_MACRO = """
+::hnsw create coord_lattice:macro_idx {
+    dim: 3, m: 32, dtype: F32, fields: [local_vec], distance: L2,
+    ef_construction: 100, filter: parent_id == 'ROOT'
+}"""
+
+# Пробы полей: если запрос проходит — расширение уже есть, миграция не нужна
+_PROBE_NODE = "?[id, archetype_id] := *living_node{id, archetype_id}"
+_PROBE_EDGE = "?[src, level_z] := *living_edge{src, level_z}"
+
+_LIVING_NODE_NEW = """
+:create living_node {id: String => image: String, sense: String, hdc: Bytes,
+    lex: String, energy: Float, archetype_id: String, polarity: Float}"""
+_LIVING_EDGE_NEW = """
+:create living_edge {src: String, field: String, dst: String => status: Int,
+    t_scale: String, p_scale: String, e_scale: String, w: Float,
+    last_used: Float, hits: Int, level_z: Int}"""
+
+_LIVING_NODE_OLD = ["id", "image", "sense", "hdc", "lex", "energy"]
+_LIVING_EDGE_OLD = ["src", "field", "dst", "status", "t_scale", "p_scale",
+                    "e_scale", "w", "last_used", "hits"]
+
+_GOLDEN_ANGLE = math.pi * (3.0 - math.sqrt(5.0))
+
+
+def axis_id_of(prop_name: str) -> int:
+    """Информационный идентификатор оси из канонического hv_int8 (A1).
+
+    Уникальность направления и семантики гарантируется КЛЮЧОМ prop_name
+    в axis_atlas; axis_id — детерминированный хеш от того же hv_int8,
+    что и весь HDC-слой (никакого sha256 параллельно). Берём20 старших
+    битов образа (±1 → биты): 2^20 комбинаций, затем mod10000.
+    """
+    hv = hv_int8(prop_name)
+    bits = (hv[:20] > 0).astype(np.int64)
+    value = int(bits @ (1 << np.arange(20, dtype=np.int64)))
+    return value % AXIS_MOD
+
+
+def fibonacci_direction(axis_id: int) -> Tuple[float, float, float]:
+    """Единичный вектор направления оси на сфере Фибоначчи (от axis_id)."""
+    z = 1.0 - (2.0 * axis_id + 1.0) / AXIS_MOD
+    r_xy = math.sqrt(max(0.0, 1.0 - z * z))
+    theta = axis_id * _GOLDEN_ANGLE
+    return (r_xy * math.cos(theta), r_xy * math.sin(theta), z)
+
+
+def _chunks(rows: Sequence[List[Any]], size: int = BATCH_SIZE):
+    for i in range(0, len(rows), size):
+        yield rows[i:i + size]
+
+
+class HoloUniverse:
+    """Схема единой координатной базы образов поверх living.db."""
+
+    def __init__(self, db_path: str):
+        self.db_path = db_path
+        self.client = pycozo.Client("sqlite", db_path, dataframe=False)
+
+    # ── схема ────────────────────────────────────────────────────────────
+    def _try(self, stmt: str) -> bool:
+        try:
+            self.client.run(stmt)
+            return True
+        except Exception:
+            return False
+
+    def _has_field(self, probe: str) -> bool:
+        try:
+            self.client.run(probe)
+            return True
+        except Exception:
+            return False
+
+    def _relation_exists(self, rel: str, sample_col: str) -> bool:
+        """Есть ли отношение в базе (отличает «нет таблицы» от «нет поля»)."""
+        try:
+            self.client.run(f"?[{sample_col}] := *{rel}{{{sample_col}}}")
+            return True
+        except Exception:
+            return False
+
+    def ensure_schema(self) -> Dict[str, Any]:
+        """Идемпотентное создание схемы Г1 (+ миграция живых таблиц)."""
+        info: Dict[str, Any] = {"created": [], "migrated": []}
+
+        for name, stmt in (("coord_lattice", _COORD_LATTICE),
+                           ("axis_atlas", _AXIS_ATLAS),
+                           ("macro_union", _MACRO_UNION)):
+            if self._try(stmt):
+                info["created"].append(name)
+
+        # A3: living_node += archetype_id, polarity
+        # (свежая база — сразу новая схема; старая без полей — миграция)
+        if not self._relation_exists("living_node", "id"):
+            if self._try(_LIVING_NODE_NEW):
+                info["created"].append("living_node")
+        elif not self._has_field(_PROBE_NODE):
+            self._migrate_node()
+            info["migrated"].append("living_node")
+        # A4: living_edge += level_z
+        if not self._relation_exists("living_edge", "src"):
+            if self._try(_LIVING_EDGE_NEW):
+                info["created"].append("living_edge")
+        elif not self._has_field(_PROBE_EDGE):
+            self._migrate_edge()
+            info["migrated"].append("living_edge")
+
+        if self._try(_HNSW_MACRO):
+            info["created"].append("coord_lattice:macro_idx")
+        return info
+
+    def _migrate_node(self) -> None:
+        """Добавляет archetype_id/polarity в living_node, сохраняя данные."""
+        tmp = "mig_holo_living_node"
+        self._try(f"::remove {tmp}")
+        self._try(_LIVING_NODE_NEW.replace("living_node", tmp, 1))
+        cols = list(_LIVING_NODE_OLD)
+        binds = ", ".join(cols)
+        data = self.client.run(f"?[{binds}] := *living_node{{{binds}}}")["rows"]
+        full = cols + ["archetype_id", "polarity"]
+        full_binds = ", ".join(full)
+        enriched = [list(r) + ["", 0.0] for r in data]
+        for chunk in _chunks(enriched):
+            self.client.run(
+                f"?[{full_binds}] <- $d :put {tmp}{{{full_binds}}}",
+                {"d": chunk})
+        self.client.run("::remove living_node")
+        self.client.run(_LIVING_NODE_NEW)
+        for chunk in _chunks(enriched):
+            self.client.run(
+                f"?[{full_binds}] <- $d :put living_node{{{full_binds}}}",
+                {"d": chunk})
+        self._try(f"::remove {tmp}")
+
+    def _migrate_edge(self) -> None:
+        """Добавляет level_z в living_edge, сохраняя данные."""
+        tmp = "mig_holo_living_edge"
+        self._try(f"::remove {tmp}")
+        self._try(_LIVING_EDGE_NEW.replace("living_edge", tmp, 1))
+        cols = list(_LIVING_EDGE_OLD)
+        binds = ", ".join(cols)
+        data = self.client.run(f"?[{binds}] := *living_edge{{{binds}}}")["rows"]
+        full = cols + ["level_z"]
+        full_binds = ", ".join(full)
+        enriched = [list(r) + [_LEGACY_LEVEL] for r in data]
+        for chunk in _chunks(enriched):
+            self.client.run(
+                f"?[{full_binds}] <- $d :put {tmp}{{{full_binds}}}",
+                {"d": chunk})
+        self.client.run("::remove living_edge")
+        self.client.run(_LIVING_EDGE_NEW)
+        for chunk in _chunks(enriched):
+            self.client.run(
+                f"?[{full_binds}] <- $d :put living_edge{{{full_binds}}}",
+                {"d": chunk})
+        self._try(f"::remove {tmp}")
+
+    # ── атлас осей (A1) ─────────────────────────────────────────────────
+    def register_axis(self, prop_name: str, level_z: int,
+                      complement_prop: str = "") -> Dict[str, Any]:
+        """Регистрирует ось свойства (канон hv_int8, ключ — prop_name)."""
+        if not prop_name:
+            raise ValueError("prop_name обязателен")
+        if not (_LEVEL_MIN <= level_z <= _LEVEL_MAX):
+            raise ValueError(
+                f"level_z вне диапазона {_LEVEL_MIN}..{_LEVEL_MAX}")
+        axis_id = axis_id_of(prop_name)
+        ux, uy, uz = fibonacci_direction(axis_id)
+        self.client.run(
+            "?[prop_name, axis_id, ux, uy, uz, level_z, complement_prop] "
+            "<- $d :put axis_atlas {prop_name => axis_id, ux, uy, uz, "
+            "level_z, complement_prop}",
+            {"d": [[prop_name, axis_id, ux, uy, uz, level_z,
+                    complement_prop]]})
+        return {"prop_name": prop_name, "axis_id": axis_id,
+                "u": (ux, uy, uz), "level_z": level_z,
+                "complement_prop": complement_prop}
+
+    def get_axis(self, prop_name: str) -> Optional[Dict[str, Any]]:
+        res = self.client.run(
+            "?[axis_id, ux, uy, uz, level_z, complement_prop] := "
+            "*axis_atlas{prop_name: $p, axis_id, ux, uy, uz, level_z, "
+            "complement_prop}", {"p": prop_name})
+        if not res["rows"]:
+            return None
+        r = res["rows"][0]
+        return {"prop_name": prop_name, "axis_id": r[0],
+                "u": (r[1], r[2], r[3]), "level_z": r[4],
+                "complement_prop": r[5]}
+
+    # ── фрактальная сетка (A2) ──────────────────────────────────────────
+    def put_lattice_batch(self, rows: Sequence[Dict[str, Any]]) -> int:
+        """Пакетная запись точек coord_lattice (один :put на BATCH_SIZE).
+
+        row: parent_id, node_id, prop_name, dx, dy, dz, scale_factor,
+             box_extent, level_z, status, source_book, phase_angle.
+        axis_id берётся из атласа (регистрируется при необходимости).
+        Для ROOT-строк dx/dy/dz — абсолютные координаты (и local_vec = им),
+        для вложенных — относительные (HNSW их не индексирует: фильтр).
+        """
+        if len(rows) > 2000:
+            raise ValueError("батч не больше 2000 строк (рекомендация A2)")
+        out: List[List[Any]] = []
+        for row in rows:
+            axis = self.get_axis(row["prop_name"])
+            if axis is None:
+                axis = self.register_axis(
+                    row["prop_name"], int(row.get("level_z", 0)),
+                    row.get("complement_prop", ""))
+            dx, dy, dz = float(row["dx"]), float(row["dy"]), float(row["dz"])
+            out.append([
+                row["parent_id"], row["node_id"], axis["axis_id"],
+                [dx, dy, dz], dx, dy, dz,
+                float(row.get("scale_factor", 1.0)),
+                float(row.get("box_extent", 0.0)),
+                int(row["level_z"]), int(row.get("status", 1)),
+                str(row.get("source_book", "")),
+                float(row.get("phase_angle", 0.0)),
+                "ASSERT",
+            ])
+        cols = ("parent_id, node_id, axis_id, local_vec, dx, dy, dz, "
+                "scale_factor, box_extent, level_z, status, source_book, "
+                "phase_angle, valid_at")
+        total = 0
+        for chunk in _chunks(out):
+            self.client.run(
+                f"?[{cols}] <- $d :put coord_lattice{{{cols}}}", {"d": chunk})
+            total += len(chunk)
+        return total
+
+    def world_positions(self, status: int = 1) -> List[List[Any]]:
+        """Развёртка вложенных сеток в абсолютные координаты (рекурсия).
+
+        Формула проверена живьём (п.14): gx = px + dx * scale_factor.
+        """
+        return self.client.run(f"""
+            world_pos[node_id, gx, gy, gz, level_z] :=
+                *coord_lattice{{parent_id: 'ROOT', node_id, dx, dy, dz,
+                level_z, status: {int(status)}}},
+                gx = dx, gy = dy, gz = dz
+            world_pos[child_id, gx, gy, gz, level_z] :=
+                world_pos[parent_id, px, py, pz, _],
+                *coord_lattice{{parent_id, node_id: child_id, dx, dy, dz,
+                scale_factor, level_z, status: {int(status)}}},
+                parent_id != 'ROOT',
+                gx = px + dx * scale_factor,
+                gy = py + dy * scale_factor,
+                gz = pz + dz * scale_factor
+            ?[node_id, gx, gy, gz, level_z] :=
+                world_pos[node_id, gx, gy, gz, level_z]
+            :order level_z, node_id""")["rows"]
+
+    def macro_neighbors(self, of_node: str, k: int = 5) -> List[str]:
+        """Поиск макро-соседей фильтрованным HNSW-индексом macro_idx."""
+        k = max(1, min(int(k), 50))
+        return [r[0] for r in self.client.run(
+            "?[node_id] := "
+            f"*coord_lattice{{parent_id: 'ROOT', node_id: $n, local_vec: q}}, "
+            f"~coord_lattice:macro_idx{{node_id | query: q, k: {k}, "
+            "ef: 32}", {"n": of_node})["rows"]]
+
+    # ── большие образы (стыковка) ───────────────────────────────────────
+    def put_union(self, union_id: str, union_title: str,
+                  members: Sequence[Tuple[str, int, float]]) -> None:
+        """Стыковка облаков: members = [(body_id, contact_axis_id, power)]."""
+        data = [[union_id, body, union_title, int(axis), float(power)]
+                for body, axis, power in members]
+        self.client.run(
+            "?[union_id, member_body_id, union_title, contact_axis_id, "
+            "synergy_power] <- $d :put macro_union "
+            "{union_id, member_body_id => union_title, contact_axis_id, "
+            "synergy_power}", {"d": data})
+
+    def get_union(self, union_id: str) -> List[List[Any]]:
+        return self.client.run(
+            "?[member_body_id, union_title, contact_axis_id, synergy_power] "
+            ":= *macro_union{union_id: $u, member_body_id, union_title, "
+            "contact_axis_id, synergy_power}",
+            {"u": union_id})["rows"]
