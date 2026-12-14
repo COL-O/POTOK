@@ -132,3 +132,50 @@ class TestBackend(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestModuleSurvey(unittest.TestCase):
+    """Опрос модулей: что могут + документация → tech-база (слово основателя)."""
+
+    def test_survey_all_organs(self):
+        from matryoshka4.organism.project_memory import ORGANS
+        from matryoshka4.organism.tech_domain import survey_modules
+        s = survey_modules()
+        self.assertEqual(len(s), len(ORGANS))
+        self.assertFalse(any(r["missing"] for r in s))
+        b2h = next(r for r in s if r["module_id"] == "book_to_holo")
+        self.assertIn("grow_book", b2h["api"])
+        self.assertTrue(b2h["has_test"])
+        holo = next(r for r in s if r["module_id"] == "polyphonic_biocenosis")
+        self.assertGreater(holo["lines"], 500)
+
+    def test_ingest_and_learn_roundtrip(self):
+        from matryoshka4.organism.tech_domain import (
+            ingest_module_docs, learn_modules, survey_modules)
+        tmp = str(Path(tempfile.mkdtemp(prefix="docs_")) / "tech")
+        ing = ingest_module_docs(db_path=tmp, survey=survey_modules())
+        self.assertEqual(ing["ingested"], 84)
+        found = learn_modules("4800000 соратники холобионт", db_path=tmp)
+        self.assertTrue(found)
+        self.assertEqual(found[0]["module_id"], "polyphonic_biocenosis")
+        found2 = learn_modules("живая русская фраза развёртка образа",
+                               db_path=tmp)
+        self.assertEqual(found2[0]["module_id"], "speech_unroll")
+        # идемпотентно: повторное вливание не удваивает строки
+        ingest_module_docs(db_path=tmp, survey=survey_modules())
+        u = tech_universe(tmp)
+        n = u.client.run("?[count(module_id)] := *organ_docs{module_id}")
+        self.assertEqual(int(n["rows"][0][0]), 84)
+
+    def test_holobiont_gap_reported(self):
+        """Аудит стыковки: Холобионт-семейство — честный отчёт о разрыве."""
+        from matryoshka4.organism.tech_domain import survey_modules
+        s = {r["module_id"]: r for r in survey_modules()}
+        for m in ("polyphonic_biocenosis", "nano_allies", "mycelium"):
+            names = s[m].get("refs_out_names", [])
+            stack = [k for k in ("coord_lattice", "holo_universe",
+                                 "project_memory", "tech_domain",
+                                 "book_to_holo", "speech_unroll")
+                     if k in names]
+            self.assertEqual(stack, [],
+                             f"{m} неожиданно стыкуется со стеком: {stack}")

@@ -58,10 +58,13 @@ def _set_energy(g, node_id, value):
     rec = g.get_node(node_id)
     import json
     g.client.run(
-        "?[id, image, sense, hdc, lex, energy] <- $data :put living_node "
-        "{id, image, sense, hdc, lex, energy}",
+        "?[id, image, sense, hdc, lex, energy, archetype_id, polarity] <- $data "
+        ":put living_node {id, image, sense, hdc, lex, energy, "
+        "archetype_id, polarity}",
         {"data": [[node_id, json.dumps(rec["image"]), json.dumps(rec["sense"]),
-                   rec["hdc"], json.dumps(rec["lex"]), float(value)]]},
+                   rec["hdc"], json.dumps(rec["lex"]), float(value),
+                   rec.get("archetype_id", "") or "",
+                   float(rec.get("polarity", 0.0) or 0.0)]]},
     )
 
 

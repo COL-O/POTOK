@@ -85,7 +85,8 @@ class LivingGraph:
         try:
             self.client.run(
                 ":create living_node {id: String => image: String, "
-                "sense: String, hdc: Bytes, lex: String, energy: Float}"
+                "sense: String, hdc: Bytes, lex: String, energy: Float, "
+                "archetype_id: String, polarity: Float}"
             )
         except Exception:
             pass
@@ -93,7 +94,7 @@ class LivingGraph:
             self.client.run(
                 ":create living_edge {src: String, field: String, dst: String => "
                 "status: Int, t_scale: String, p_scale: String, e_scale: String, "
-                "w: Float, last_used: Float, hits: Int}"
+                "w: Float, last_used: Float, hits: Int, level_z: Int}"
             )
         except Exception:
             pass
@@ -111,24 +112,40 @@ class LivingGraph:
             parts += [f"{k} {v}" for k, v in (image or {}).items()]
             parts += [str(v) for v in (sense or {}).values()]
             hdc = fold512(encode_text(" ".join(parts)))
+        # A3: ячейка помнит архетип — перезапись не обнуляет его
+        arch, pol = "", 0.0
+        try:
+            old = self.client.run(
+                "?[archetype_id, polarity] := *living_node{id: $id, "
+                "archetype_id, polarity}", {"id": node_id})["rows"]
+            if old:
+                arch = old[0][0] or ""
+                pol = float(old[0][1] or 0.0)
+        except Exception:  # noqa: BLE001 — старая схема без полей
+            pass
         self.client.run(
-            "?[id, image, sense, hdc, lex, energy] <- $data :put living_node "
-            "{id, image, sense, hdc, lex, energy}",
-            {"data": [[node_id, _j(image), _j(sense), hdc, _j(lex), 0.0]]},
+            "?[id, image, sense, hdc, lex, energy, archetype_id, polarity] <- $data "
+            ":put living_node {id, image, sense, hdc, lex, energy, "
+            "archetype_id, polarity}",
+            {"data": [[node_id, _j(image), _j(sense), hdc, _j(lex), 0.0,
+                       arch, pol]]},
         )
         return {"id": node_id, "hdc": hdc, "hdc_bits": len(hdc) * 8}
 
     def get_node(self, node_id: str) -> Optional[Dict[str, Any]]:
         res = self.client.run(
-            "?[id, image, sense, hdc, lex, energy] := "
-            "*living_node{id: $id, id, image, sense, hdc, lex, energy}, id == $id",
+            "?[id, image, sense, hdc, lex, energy, archetype_id, polarity] := "
+            "*living_node{id: $id, id, image, sense, hdc, lex, energy, "
+            "archetype_id, polarity}, id == $id",
             {"id": node_id},
         )
         if not res["rows"]:
             return None
         r = res["rows"][0]
         return {"id": r[0], "image": _loads(r[1]), "sense": _loads(r[2]),
-                "hdc": r[3], "lex": _loads(r[4]), "energy": float(r[5])}
+                "hdc": r[3], "lex": _loads(r[4]), "energy": float(r[5]),
+                "archetype_id": r[6] or "",
+                "polarity": float(r[7] or 0.0)}
 
     # ── ребро: веполь + шкалы + троичность + проводимость ────────────────
     def put_edge(self, src: str, field: str, dst: str, status: int = 1,
@@ -145,12 +162,14 @@ class LivingGraph:
         sc = scales or {}
         self.client.run(
             "?[src, field, dst, status, t_scale, p_scale, e_scale, w, "
-            "last_used, hits] <- $data :put living_edge {src, field, dst, "
-            "status, t_scale, p_scale, e_scale, w, last_used, hits}",
+            "last_used, hits, level_z] <- $data :put living_edge {src, "
+            "field, dst, status, t_scale, p_scale, e_scale, w, last_used, "
+            "hits, level_z}",
             {"data": [[src, str(field), dst, int(status),
                        str(sc.get("time", "—")), str(sc.get("place", "—")),
                        str(sc.get("eval", "—")), w,
-                       float(now if now is not None else time.time()), 0]]},
+                       float(now if now is not None else time.time()), 0,
+                       -1]]},
         )
         return {"src": src, "field": field, "dst": dst, "status": int(status),
                 "w": w}
@@ -158,8 +177,9 @@ class LivingGraph:
     def get_edge(self, src: str, field: str, dst: str) -> Optional[Dict[str, Any]]:
         res = self.client.run(
             "?[src, field, dst, status, t_scale, p_scale, e_scale, w, "
-            "last_used, hits] := *living_edge{src: $src, src, field, dst, "
-            "status, t_scale, p_scale, e_scale, w, last_used, hits}, "
+            "last_used, hits, level_z] := *living_edge{src: $src, src, "
+            "field, dst, status, t_scale, p_scale, e_scale, w, last_used, "
+            "hits, level_z}, "
             "src == $src, field == $field, dst == $dst",
             {"src": src, "field": field, "dst": dst},
         )
@@ -168,7 +188,8 @@ class LivingGraph:
         r = res["rows"][0]
         return {"src": r[0], "field": r[1], "dst": r[2], "status": int(r[3]),
                 "scales": {"time": r[4], "place": r[5], "eval": r[6]},
-                "w": float(r[7]), "last_used": float(r[8]), "hits": int(r[9])}
+                "w": float(r[7]), "last_used": float(r[8]), "hits": int(r[9]),
+                "level_z": int(r[10])}
 
     def edges_between(self, a: str, b: str) -> List[Dict[str, Any]]:
         """Все рёбра между парой узлов (в обе стороны) — для щита/связок Н2."""
@@ -204,8 +225,9 @@ class LivingGraph:
     def _all_edges(self) -> List[List[Any]]:
         res = self.client.run(
             "?[src, field, dst, status, t_scale, p_scale, e_scale, w, "
-            "last_used, hits] := *living_edge{src, field, dst, status, "
-            "t_scale, p_scale, e_scale, w, last_used, hits}"
+            "last_used, hits, level_z] := *living_edge{src, field, dst, "
+            "status, t_scale, p_scale, e_scale, w, last_used, hits, "
+            "level_z}"
         )
         return res["rows"]
 
@@ -219,12 +241,13 @@ class LivingGraph:
         w = min(W_CAP, e["w"] + float(gain))
         self.client.run(
             "?[src, field, dst, status, t_scale, p_scale, e_scale, w, "
-            "last_used, hits] <- $data :put living_edge {src, field, dst, "
-            "status, t_scale, p_scale, e_scale, w, last_used, hits}",
+            "last_used, hits, level_z] <- $data :put living_edge {src, "
+            "field, dst, status, t_scale, p_scale, e_scale, w, last_used, "
+            "hits, level_z}",
             {"data": [[src, field, dst, e["status"], e["scales"]["time"],
                        e["scales"]["place"], e["scales"]["eval"], w,
                        float(now if now is not None else time.time()),
-                       e["hits"] + 1]]},
+                       e["hits"] + 1, e.get("level_z", -1)]]},
         )
         return w
 
@@ -244,12 +267,13 @@ class LivingGraph:
             if new_w < w - 1e-9:
                 decayed += 1
                 rows.append([src, field, dst, status, r[4], r[5], r[6], new_w,
-                             last_used, hits])
+                             last_used, hits, r[10]])
         if rows:
             self.client.run(
                 "?[src, field, dst, status, t_scale, p_scale, e_scale, w, "
-                "last_used, hits] <- $data :put living_edge {src, field, dst, "
-                "status, t_scale, p_scale, e_scale, w, last_used, hits}",
+                "last_used, hits, level_z] <- $data :put living_edge {src, "
+                "field, dst, status, t_scale, p_scale, e_scale, w, "
+                "last_used, hits, level_z}",
                 {"data": rows},
             )
         return {"checked": checked, "decayed": decayed}

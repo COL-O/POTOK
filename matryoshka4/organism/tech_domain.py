@@ -52,7 +52,7 @@ except ImportError:  # pragma: no cover
     from hdc_semantic_space import bind, encode, hv_int8, shift, similarity
     from holo_universe import HoloUniverse, axis_id_of, fibonacci_direction
 
-_TOKEN = re.compile(r"[а-яё]+")
+_TOKEN = re.compile(r"[а-яё0-9]+")
 BRIDGE_COS_MIN = 0.10   # ниже — шум: «принцип не найден» (честный None)
 
 # ── ленивое подключение полушарий (синглтоны на файл) ──────────────────
@@ -303,3 +303,158 @@ if __name__ == "__main__":  # pragma: no cover
     if args.ingest is not None:
         print(json.dumps(ingest_tech([args.ingest]),
                          ensure_ascii=False, indent=1))
+
+
+# ── ОПРОС МОДУЛЕЙ: что могут + документация → tech-база (слово основателя)
+# ────────────────────────────────────────────────────────────────────────
+_ORG_DOCS = """
+:create organ_docs {
+    module_id: String =>
+    family: String, priority: Int, purpose: String,
+    trigger_condition: String, api: String, classes: String, doc: String,
+    refs_in: Int, refs_out: Int, has_test: Bool, has_probe: Bool,
+    lines: Int, updated_at: Float
+}"""
+
+_DIGITS = __import__("re").compile(r"(?<=\d) (?=\d)")
+
+
+def _norm_digits(text: str) -> str:
+    """«4 800 000» → «4800000»: числа в запросе и в целях должны встречаться."""
+    prev = None
+    while prev != text:
+        prev, text = text, _DIGITS.sub("", text)
+    return text
+
+# место семейства в НОВОЙ структуре (worldview/tech/ядро/мосты)
+FAMILY_PLACE = {
+    "ядро": "worldview: гипервекторное ядро и координаты (HDC, coord_lattice)",
+    "конвейер-книга": "worldview: конвейер книги → тензоры → речь",
+    "нано-цикл": "worldview: нано-цикл Н1–Н5 (гипотезы, форма, пульс)",
+    "кортика": "worldview: смысловая кортика (шаг координатора)",
+    "холобионт": "фоновая жизнь24/7 (4.8M соратников) — стык с новой "
+                 "сеткой через память-реестр, не через coord_lattice",
+    "дракон-4D": "схемы/значки агентов (D-РА-КОН, space4d)",
+    "нано-вычисления": "вычислительные примитивы без GPU — кандидаты "
+                       "tech-полушария при переносе данных",
+    "службы": "службы/выгрузки/региолимы; tech_domain — tech-полушарие",
+    "прочее": "вспомогательные инструменты",
+    "бенчмарк": "замеры производительности",
+}
+
+
+def survey_modules() -> List[Dict[str, Any]]:
+    """Опрос всех органов реестра: API (публичные функции/классы), докстринг,
+    стыки (кто зовёт/кого зовёт), тесты/пробы, строки — что могут и где
+    стоят в новой структуре."""
+    import ast as _ast
+    import re as _re
+    from .project_memory import ORGANS
+    base = Path(__file__).resolve().parent
+    srcs: Dict[str, str] = {}
+    for p in base.glob("*.py"):
+        if not p.name.startswith("test_"):
+            srcs[p.stem] = p.read_text(encoding="utf-8", errors="ignore")
+    test_names = {p.stem[len("test_"):] for p in base.glob("test_*.py")}
+    probe_src = srcs.get("probe_harness", "")
+    out: List[Dict[str, Any]] = []
+    for org in ORGANS:
+        mid = org["module_id"]
+        src = srcs.get(mid, "")
+        if not src:
+            out.append({**org, "api": [], "classes": [], "doc": "",
+                        "refs_in": 0, "refs_out": 0, "has_test": False,
+                        "has_probe": False, "lines": 0, "missing": True})
+            continue
+        try:
+            tree = _ast.parse(src)
+        except SyntaxError:
+            tree = None
+        api, classes, doc = [], [], ""
+        if tree is not None:
+            doc = _ast.get_docstring(tree) or ""
+            api = [n.name for n in tree.body
+                   if isinstance(n, (_ast.FunctionDef, _ast.AsyncFunctionDef))
+                   and not n.name.startswith("_")]
+            classes = [n.name for n in tree.body
+                       if isinstance(n, _ast.ClassDef)
+                       and not n.name.startswith("_")]
+        refs_out = sorted(m for m in srcs
+                          if m != mid and _re.search(r"\b" + _re.escape(m) + r"\b",
+                                                     src))
+        refs_in = sum(1 for m in srcs if m != mid and
+                      _re.search(r"\b" + _re.escape(mid) + r"\b", srcs[m]))
+        has_probe = bool(_re.search(r"\b" + _re.escape(mid) + r"\b", probe_src))
+        out.append({
+            **org,
+            "api": api, "classes": classes, "doc": doc,
+            "refs_in": refs_in, "refs_out": len(refs_out),
+            "refs_out_names": refs_out,
+            "has_test": mid in test_names, "has_probe": has_probe,
+            "lines": src.count("\n"),
+            "place": FAMILY_PLACE.get(org["family"], org["family"]),
+            "missing": False,
+        })
+    return out
+
+
+def ingest_module_docs(db_path: Optional[str] = None,
+                       survey: Optional[List[Dict[str, Any]]] = None
+                       ) -> Dict[str, Any]:
+    """Документация модулей → tech-база (organ_docs): чтобы проект мог
+    «пользоваться» своими органами — API, докстринги, стыки, тесты."""
+    u = tech_universe(db_path)
+    u._try(_ORG_DOCS)
+    rows = survey if survey is not None else survey_modules()
+    now = __import__("time").time()
+    data = [[r["module_id"], r["family"], int(r["priority"]),
+             r.get("purpose_desc") or r.get("purpose", ""),
+             r.get("trigger_condition", ""),
+             ", ".join(r.get("api", [])),
+             ", ".join(r.get("classes", [])), (r.get("doc") or "")[:4000],
+             int(r.get("refs_in", 0)), int(r.get("refs_out", 0)),
+             bool(r.get("has_test", False)), bool(r.get("has_probe", False)),
+             int(r.get("lines", 0)), now] for r in rows if not r.get("missing")]
+    u.client.run(
+        "?[module_id, family, priority, purpose, trigger_condition, api, "
+        "classes, doc, refs_in, refs_out, has_test, has_probe, lines, "
+        "updated_at] <- $d :put organ_docs {module_id, family, priority, "
+        "purpose, trigger_condition, api, classes, doc, refs_in, refs_out, "
+        "has_test, has_probe, lines, updated_at}",
+        {"d": data})
+    return {"ingested": len(data), "db": u.db_path, "backend": u.backend}
+
+
+def learn_modules(query: str, top: int = 5,
+                  db_path: Optional[str] = None) -> List[Dict[str, Any]]:
+    """«Что усвоилось»: поиск органа по запросу в документации tech-базы
+    (токен-пересечение purpose/api/doc + приоритет)."""
+    u = tech_universe(db_path)
+    try:
+        u._try(_ORG_DOCS)
+        rows = u.client.run(
+            "?[module_id, family, priority, purpose, trigger_condition, api, "
+            "doc, refs_in] := *organ_docs{module_id, family, priority, "
+            "purpose, trigger_condition, api, doc, refs_in} "
+            ":order -priority")["rows"]
+    except Exception:  # noqa: BLE001
+        return []
+    toks = set(_TOKEN.findall(_norm_digits((query or "").lower())))
+    if not toks:
+        return []
+    out = []
+    for mid, fam, prio, purpose, trigger, api, doc, refs in rows:
+        # веса: «чем болит»+триггер (×2) главнее документации (×0.5)
+        core = set(_TOKEN.findall(_norm_digits(
+            f"{mid} {purpose} {trigger}".replace("_", " ").lower())))
+        docs = set(_TOKEN.findall(_norm_digits(
+            f"{api} {doc[:1500]}".replace("_", " ").lower())))
+        m_core, m_docs = toks & core, toks & docs
+        if not (m_core or m_docs):
+            continue
+        score = 2.0 * len(m_core) + 0.5 * len(m_docs) + 0.1 * int(prio)
+        out.append({"module_id": mid, "family": fam,
+                    "score": round(score, 3),
+                    "matched": sorted(m_core | m_docs)[:8]})
+    out.sort(key=lambda r: -r["score"])
+    return out[:top]

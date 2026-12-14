@@ -110,7 +110,8 @@ def _incident_edges(graph) -> Dict[str, List[Dict[str, Any]]]:
     for r in graph._all_edges():
         e = {"src": r[0], "field": r[1], "dst": r[2], "status": int(r[3]),
              "scales": {"time": r[4], "place": r[5], "eval": r[6]},
-             "w": float(r[7]), "last_used": float(r[8]), "hits": int(r[9])}
+             "w": float(r[7]), "last_used": float(r[8]), "hits": int(r[9]),
+             "level_z": int(r[10]) if len(r) > 10 else -1}
         e["key"] = (e["src"], e["field"], e["dst"])
         by_node.setdefault(e["src"], []).append(e)
         if e["dst"] != e["src"]:
@@ -155,12 +156,14 @@ def mgua_exam(graph=None, min_facts: int = 4, pass_score: float = 0.5,
         new_w = max(W_FLOOR, e["w"] * float(fade))
         rows.append([e["src"], e["field"], e["dst"], e["status"],
                      e["scales"]["time"], e["scales"]["place"],
-                     e["scales"]["eval"], new_w, e["last_used"], e["hits"]])
+                     e["scales"]["eval"], new_w, e["last_used"], e["hits"],
+                     e.get("level_z", -1)])
     if rows:
         graph.client.run(
             "?[src, field, dst, status, t_scale, p_scale, e_scale, w, "
-            "last_used, hits] <- $data :put living_edge {src, field, dst, "
-            "status, t_scale, p_scale, e_scale, w, last_used, hits}",
+            "last_used, hits, level_z] <- $data :put living_edge {src, "
+            "field, dst, status, t_scale, p_scale, e_scale, w, last_used, "
+            "hits, level_z}",
             {"data": rows},
         )
     if removed:
@@ -177,10 +180,13 @@ def mgua_exam(graph=None, min_facts: int = 4, pass_score: float = 0.5,
                 continue
             new_e = max(0.0, float(rec["energy"]) * float(fade))
             graph.client.run(
-                "?[id, image, sense, hdc, lex, energy] <- $data :put "
-                "living_node {id, image, sense, hdc, lex, energy}",
+                "?[id, image, sense, hdc, lex, energy, archetype_id, "
+                "polarity] <- $data :put living_node {id, image, sense, "
+                "hdc, lex, energy, archetype_id, polarity}",
                 {"data": [[nid, _dumps(rec["image"]), _dumps(rec["sense"]),
-                           rec["hdc"], _dumps(rec["lex"]), new_e]]},
+                           rec["hdc"], _dumps(rec["lex"]), new_e,
+                           rec.get("archetype_id", "") or "",
+                           float(rec.get("polarity", 0.0) or 0.0)]]},
             )
     return {
         "examined": len(scores),
