@@ -935,7 +935,31 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(json.dumps(rep, ensure_ascii=False))
     else:
         print(format_report(rep))
+    _emit_to_o2(rep)
     return 1 if rep["failed"] else 0
+
+
+def _emit_to_o2(rep: Dict[str, Any]) -> None:
+    """Пробы — события в OpenObserve (нервная система видит здоровье стыков).
+
+    Тихо переживает отсутствие O2: пробирник не должен зависеть от сети.
+    """
+    try:
+        from matryoshka4.organism.symbiosis import record_event
+    except Exception:
+        return
+    try:
+        record_event("probe", "run_summary", {
+            "mode": rep["mode"], "quick": rep["quick"],
+            "total": rep["total"], "passed": rep["passed"],
+            "failed": rep["failed"], "seconds": rep["seconds"]})
+        for r in rep["results"]:
+            record_event("probe", "probe_result", {
+                "probe": r["id"], "group": r["group"],
+                "ok": bool(r["ok"]), "ms": r.get("ms"),
+                "detail": str(r.get("detail", ""))[:300]})
+    except Exception:
+        pass
 
 
 if __name__ == "__main__":

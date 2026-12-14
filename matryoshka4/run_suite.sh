@@ -44,5 +44,13 @@ else
     tail -3 "$LOG" | grep -E '^(Ran|OK|FAILED)' >> "$HEARTBEAT" 2>/dev/null
     echo "[watch] $(date '+%H:%M:%S') завершён, код $RC" >> "$HEARTBEAT"
 fi
+
+# След прогона в OpenObserve (нервная система видит здоровье suite)
+RAN=$(grep -oE 'Ran [0-9]+ tests' "$LOG" | tail -1 | grep -oE '[0-9]+')
+curl -s -m 2 -X POST http://127.0.0.1:5080/api/default/organism_events/_json \
+    -H 'Content-Type: application/json' \
+    -d "{\"module\":\"suite\",\"kind\":\"test_run\",\"rc\":$RC,\"tests\":${RAN:-0},\"log\":\"$LOG\",\"ts\":$(date +%s)}" \
+    >/dev/null 2>&1 || true
+
 echo "[watch] heartbeat: $HEARTBEAT"
 exit "$RC"

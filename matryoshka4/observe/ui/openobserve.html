@@ -83,6 +83,7 @@
       <li class="nav-item" onclick="switchNav('metrics')">📊 Метрики и Графики</li>
       <li class="nav-item" onclick="switchNav('alerts')">🚨 Алерты и Триггеры</li>
       <li class="nav-item" onclick="switchNav('vrl')">🧬 VRL Пайплайны</li>
+      <li class="nav-item" onclick="switchNav('workflows')">⚙️ Рабочие процессы</li>
       <li class="nav-item" onclick="switchNav('dashboards')">📈 Дашборды</li>
     </ul>
     <div style="padding: 16px; border-top: 1px solid var(--card-border); font-size: 11px; color: var(--dim);">
@@ -236,6 +237,44 @@
         </div>
       </div>
 
+
+      <!-- ВКЛАДКА: РАБОЧИЕ ПРОЦЕССЫ (PIPELINES / ENRICHMENT / РЕФЛЕКСЫ) -->
+      <div id="pane-workflows" class="tab-pane">
+        <div class="card">
+          <h2>Рабочие процессы (Pipelines)</h2>
+          <p style="font-size:12px;color:var(--dim);margin-bottom:8px;">
+            Real-time: <code>Condition → Function(VRL) → Destination</code> на каждом событии.
+            Scheduled: SQL по расписанию → поток-получатель (аналог ночного «сна»).
+            <button class="btn btn-emerald" style="margin-left:12px;" onclick="runAllScheduled()">▶ Прогнать плановые сейчас</button>
+          </p>
+          <table>
+            <thead><tr><th>Имя</th><th>Тип</th><th>Источник / запрос</th><th>Цепочка узлов</th><th>Состояние</th><th></th></tr></thead>
+            <tbody id="pipelines-body"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Справочники обогащения (Enrichment Tables)</h2>
+          <table>
+            <thead><tr><th>Справочник</th><th>Строк</th></tr></thead>
+            <tbody id="enrich-body"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Функции трансформаций (VRL-диалект)</h2>
+          <table>
+            <thead><tr><th>Имя</th><th>Тело</th></tr></thead>
+            <tbody id="functions-body"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Рефлексы: алерты → webhook → модуль</h2>
+          <table>
+            <thead><tr><th>Код</th><th>Поток</th><th>Название</th><th>Назначение / журнал</th></tr></thead>
+            <tbody id="wf-alerts-body"></tbody>
+          </table>
+        </div>
+      </div>
+
     </div>
   </main>
 
@@ -249,6 +288,7 @@
       if (tabName === 'traces') loadTraces();
       if (tabName === 'metrics') loadMetrics();
       if (tabName === 'alerts') loadAlerts();
+      if (tabName === 'workflows') loadWorkflows();
     }
 
     function setStreamSQL(stream) {
@@ -446,6 +486,51 @@
     runSQL();
     loadMetrics();
     setInterval(runSQL, 5000);
+  
+    async function loadWorkflows() {
+      try {
+        const [p, e, f, a] = await Promise.all([
+          fetch('/api/default/pipelines').then(r => r.json()),
+          fetch('/api/default/enrichment_tables').then(r => r.json()),
+          fetch('/api/default/functions').then(r => r.json()),
+          fetch('/api/default/alerts').then(r => r.json())
+        ]);
+        const pb = document.getElementById('pipelines-body'); pb.innerHTML = '';
+        (p.pipelines || []).forEach(x => {
+          const src = x.type === 'scheduled' ? (x.config.query || '') : ((x.config.source || {}).stream || '');
+          const chain = (x.config.nodes || []).map(n =>
+            n.type + (n.function ? ':' + n.function : '') +
+            (n.stream ? '→' + n.stream : '') + (n.url ? '→webhook' : '')).join(' → ');
+          pb.innerHTML += `<tr><td><b>${x.name}</b></td><td>${x.type}</td>
+            <td><code style="max-width:300px;overflow:hidden;text-overflow:ellipsis;display:block;white-space:nowrap">${src}</code></td>
+            <td><code>${chain}</code></td>
+            <td>${x.enabled ? '🟢' : '⏸'}${x.runs_count ? ' · прогонов: ' + x.runs_count : ''}</td>
+            <td>${x.type === 'scheduled' ? `<button class="btn" onclick="runPipeline('${x.id}')">▶ сейчас</button>` : ''}</td></tr>`;
+        });
+        const eb = document.getElementById('enrich-body'); eb.innerHTML = '';
+        (e.list || []).forEach(t => eb.innerHTML += `<tr><td><b>${t.name}</b></td><td>${t.rows}</td></tr>`);
+        const fb = document.getElementById('functions-body'); fb.innerHTML = '';
+        (f.functions || []).forEach(fn => fb.innerHTML += `<tr><td><b>${fn.name}</b></td><td><code>${String(fn.body || '').slice(0,140)}</code></td></tr>`);
+        const ab = document.getElementById('wf-alerts-body'); ab.innerHTML = '';
+        ((a.configs || []).filter(c => c.webhook_url)).forEach(c => ab.innerHTML +=
+          `<tr><td><code>${c.alert_id}</code></td><td>${c.stream_name}</td><td>${c.title}</td><td><code>${c.webhook_url}</code></td></tr>`);
+        (a.triggered || []).slice(0, 8).forEach(t => ab.innerHTML +=
+          `<tr><td colspan="4">⚡ ${t.title} — ${String(t.message || '').slice(0,160)}</td></tr>`);
+      } catch (err) { console.error(err); }
+    }
+    async function runPipeline(id) {
+      await fetch(`/api/default/pipelines/${id}/run`, { method: 'POST' });
+      loadWorkflows();
+    }
+    async function runAllScheduled() {
+      try {
+        const p = await fetch('/api/default/pipelines').then(r => r.json());
+        for (const x of (p.pipelines || []))
+          if (x.type === 'scheduled' && x.enabled)
+            await fetch(`/api/default/pipelines/${x.id}/run`, { method: 'POST' });
+        loadWorkflows();
+      } catch (err) { console.error(err); }
+    }
   </script>
 </body>
 </html>
