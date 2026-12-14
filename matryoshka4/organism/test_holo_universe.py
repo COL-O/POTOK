@@ -10,8 +10,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
+import numpy as np  # noqa: E402
 import pycozo  # noqa: E402
 
+from matryoshka4.organism.hdc_semantic_space import hv_int8  # noqa: E402
 from matryoshka4.organism.holo_universe import (  # noqa: E402
     HoloUniverse,
     axis_id_of,
@@ -183,6 +185,61 @@ class TestUnion(unittest.TestCase):
         titles = {r[0]: r[1] for r in rows}
         self.assertEqual(titles["apple"], "Плодоносящий сад")
         self.assertEqual(titles["bee"], "Плодоносящий сад")
+
+
+class TestCoreGenome(unittest.TestCase):
+    """B1: «Кристалл Ядра» — relation core_genome + ручная закладка."""
+
+    def setUp(self):
+        self.u = _universe()
+        self.u.ensure_schema()
+
+    def test_schema_created(self):
+        self.assertTrue(self.u._relation_exists("core_genome", "entry_id"))
+
+    def test_seed_and_idempotency(self):
+        n = self.u.seed_core_genome()
+        self.assertGreaterEqual(n, 10)  # первая закладка:10 законов + архетипы
+        self.assertEqual(self.u.seed_core_genome(), 0)  # повтор — пусто
+
+    def test_seed_preserves_manual_edit(self):
+        self.u.seed_core_genome()
+        e = self.u.get_core_entry("law_ahimsa")
+        e["text"] = "РУЧНАЯ ПРАВКА"
+        self.u.put_core_entries([e])
+        self.u.seed_core_genome()  # не должен затереть правку
+        self.assertEqual(self.u.get_core_entry("law_ahimsa")["text"],
+                         "РУЧНАЯ ПРАВКА")
+
+    def test_get_entry_roundtrip(self):
+        self.u.seed_core_genome()
+        e = self.u.get_core_entry("arch_apple")
+        self.assertEqual(e["kind"], "archetype")
+        self.assertEqual(e["author"], "СООБЩЕНИЕ-11")
+        self.assertEqual(e["polarity"], 1.0)
+        self.assertIsNone(self.u.get_core_entry("нет_такого"))
+
+    def test_crystal_matches_formula(self):
+        """Ω₀ = sign(∑ hv_int8(entry_id)) по законам — СООБЩЕНИЕ-02, п.24."""
+        self.u.seed_core_genome()
+        om = self.u.core_crystal()
+        self.assertEqual(om.shape, (10_000,))
+        self.assertEqual(om.dtype, np.int8)
+        ids = [r[0] for r in self.u.client.run(
+            "?[entry_id] := *core_genome{entry_id, kind: 'law'}")["rows"]]
+        acc = np.zeros(10_000, dtype=np.int64)
+        for eid in ids:
+            acc += hv_int8(eid).astype(np.int64)
+        self.assertTrue(np.array_equal(om, np.sign(acc).astype(np.int8)))
+        self.assertTrue(np.array_equal(om, self.u.core_crystal()))
+
+    def test_put_validation(self):
+        with self.assertRaises(ValueError):
+            self.u.put_core_entries([{"entry_id": "x"}])  # нет полей
+        with self.assertRaises(ValueError):
+            self.u.put_core_entries(
+                [{"entry_id": "x", "kind": "zzz", "title": "t",
+                  "text": "t", "author": "a", "polarity": 1.0}])
 
 
 if __name__ == "__main__":

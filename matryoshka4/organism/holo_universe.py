@@ -57,6 +57,77 @@ _MACRO_UNION = """
     union_title: String, contact_axis_id: Int, synergy_power: Float
 }"""
 
+# B1 «Кристалл Ядра»: Ω₀ — нестираемая база законов (СООБЩЕНИЕ-02, п.67).
+# Гипервектор НЕ хранится: hv = hv_int8(entry_id) — производный канон A1.
+_CORE_GENOME = """
+:create core_genome {
+    entry_id: String =>
+    kind: String, title: String, text: String, author: String,
+    polarity: Float, source: String, created_at: String
+}"""
+
+# Первая ручная закладка (B1: «вручную —20–30, остальное парсером»).
+# Источники: Ганди — цитаты из «Хинд Сварадж» (living.db, book_chunk);
+# природа — проектные формулировки по трудам (СООБЩЕНИЕ-02, п.67);
+# основания проекта — наши документы. Архетипы добираются с пробами.
+CORE_GENOME_SEED: List[Dict[str, Any]] = [
+    # ——— этический компас (Ганди, «Хинд Сварадж», пер. Адаменко) ———
+    {"entry_id": "law_ahimsa", "kind": "law", "title": "Ахимса",
+     "text": "Неделание зла и непротивление злу насилием.",
+     "author": "Ганди", "polarity": 1.0, "source": "manually_created"},
+    {"entry_id": "law_nenasilie_sila", "kind": "law",
+     "title": "Ненасилие — сила души",
+     "text": "Ненасилие — закон жизни: идущий им идёт путём любви и правды; "
+             "это сила души, а не слабость.",
+     "author": "Ганди", "polarity": 1.0, "source": "manually_created"},
+    # ——— законы природы (формулировки проектные, по трудам) ———
+    {"entry_id": "law_vernad_biosphere", "kind": "law",
+     "title": "Биосфера",
+     "text": "Биосфера — живое вещество планеты; мысль входит в "
+             "геологические процессы через живое.",
+     "author": "Вернадский", "polarity": 1.0, "source": "manually_created"},
+    {"entry_id": "law_vernad_noosphere", "kind": "law",
+     "title": "Ноосфера",
+     "text": "Ноосфера — оболочка разума, вырастающая из биосферы "
+             "и преобразующая планету.",
+     "author": "Вернадский", "polarity": 1.0, "source": "manually_created"},
+    {"entry_id": "law_bogdanov_tectology", "kind": "law",
+     "title": "Тектология",
+     "text": "Всякая организация есть координация; дезорганизация — "
+             "её отрицание.",
+     "author": "Богданов", "polarity": 1.0, "source": "manually_created"},
+    {"entry_id": "law_kuznetsov_cognizable", "kind": "law",
+     "title": "Познаваемость законов",
+     "text": "Законы природы познаваемы и едины в своём действии.",
+     "author": "Кузнецов", "polarity": 1.0, "source": "manually_created"},
+    # ——— основания проекта (наши документы) ———
+    {"entry_id": "law_hdc_orthogonality", "kind": "law",
+     "title": "Квазиортогональность",
+     "text": "Случайные образы в D=10000 не мешают друг другу "
+             "(≈50% совпадения бит).",
+     "author": "СООБЩЕНИЕ-02", "polarity": 1.0, "source": "manually_created"},
+    {"entry_id": "law_links_over_weights", "kind": "law",
+     "title": "Связи важнее весов",
+     "text": "Смысл живёт в связях, а не в весах.",
+     "author": "КОНЦЕПТ-НАНО-НЕЙРОСЕТИ", "polarity": 1.0,
+     "source": "manually_created"},
+    {"entry_id": "law_honest_unknown", "kind": "law",
+     "title": "Честное «не знаю»",
+     "text": "Честное «не знаю» вместо вранья.",
+     "author": "троичность Брусенцова", "polarity": 1.0,
+     "source": "manually_created"},
+    {"entry_id": "law_no_skip_modules", "kind": "law",
+     "title": "Полнота концепта",
+     "text": "Пропуск любого модуля = неполноценный проект.",
+     "author": "КОНЦЕПТ-НАНО-НЕЙРОСЕТИ", "polarity": 1.0,
+     "source": "manually_created"},
+    # ——— архетипы (инварианты образов; целевой коридор —20–30) ———
+    {"entry_id": "arch_apple", "kind": "archetype", "title": "Яблоко",
+     "text": "Инвариант класса: плод дерева, наличие семян, съедобная мякоть, "
+             "форма с углублением.",
+     "author": "СООБЩЕНИЕ-11", "polarity": 1.0, "source": "manually_created"},
+]
+
 _HNSW_MACRO = """
 ::hnsw create coord_lattice:macro_idx {
     dim: 3, m: 32, dtype: F32, fields: [local_vec], distance: L2,
@@ -145,7 +216,8 @@ class HoloUniverse:
 
         for name, stmt in (("coord_lattice", _COORD_LATTICE),
                            ("axis_atlas", _AXIS_ATLAS),
-                           ("macro_union", _MACRO_UNION)):
+                           ("macro_union", _MACRO_UNION),
+                           ("core_genome", _CORE_GENOME)):
             if self._try(stmt):
                 info["created"].append(name)
 
@@ -337,3 +409,63 @@ class HoloUniverse:
             ":= *macro_union{union_id: $u, member_body_id, union_title, "
             "contact_axis_id, synergy_power}",
             {"u": union_id})["rows"]
+
+    # ── B1: «Кристалл Ядра» / core_genome ─────────────────────────────
+    def put_core_entries(self, entries: Sequence[Dict[str, Any]]) -> int:
+        """Запись ядра (только явный вызов — ручная инициализация B1)."""
+        required = ("entry_id", "kind", "title", "text", "author", "polarity")
+        data = []
+        for e in entries:
+            missing = [k for k in required if k not in e]
+            if missing:
+                raise ValueError(f"core_genome: нет полей {missing} "
+                                 f"в записи {e.get('entry_id', '?')}")
+            if e["kind"] not in ("law", "archetype"):
+                raise ValueError(f"core_genome: kind={e['kind']!r} "
+                                 "должен быть 'law' или 'archetype'")
+            data.append([e["entry_id"], e["kind"], e["title"], e["text"],
+                         e["author"], float(e["polarity"]),
+                         e.get("source", "manually_created"),
+                         e.get("created_at", "2026-12-14")])
+        for chunk in _chunks(data):
+            self.client.run(
+                "?[entry_id, kind, title, text, author, polarity, source, "
+                "created_at] <- $d :put core_genome {entry_id, kind, title, "
+                "text, author, polarity, source, created_at}",
+                {"d": chunk})
+        return len(data)
+
+    def get_core_entry(self, entry_id: str) -> Optional[Dict[str, Any]]:
+        rows = self.client.run(
+            "?[kind, title, text, author, polarity, source, created_at] "
+            ":= *core_genome{entry_id: $e, kind, title, text, author, "
+            "polarity, source, created_at}",
+            {"e": entry_id})["rows"]
+        if not rows:
+            return None
+        kind, title, text, author, polarity, source, created_at = rows[0]
+        return {"entry_id": entry_id, "kind": kind, "title": title,
+                "text": text, "author": author, "polarity": polarity,
+                "source": source, "created_at": created_at}
+
+    def seed_core_genome(self) -> int:
+        """Первая закладка: создаёт ТОЛЬКО отсутствующие записи —
+        вручную отредактированное ядро не перезаписывается (B1)."""
+        have = {r[0] for r in self.client.run(
+            "?[entry_id] := *core_genome{entry_id}")["rows"]}
+        missing = [e for e in CORE_GENOME_SEED
+                   if e["entry_id"] not in have]
+        return self.put_core_entries(missing)
+
+    def core_crystal(self) -> np.ndarray:
+        """Ω₀ — кристалл законов: sign(∑ hv_int8(entry_id)) по kind='law'
+        (формула СООБЩЕНИЕ-02, п.24: один вектор хранит все законы сразу).
+        Производная величина — в базе не хранится."""
+        ids = [r[0] for r in self.client.run(
+            "?[entry_id] := *core_genome{entry_id, kind: 'law'}")["rows"]]
+        if not ids:
+            return np.zeros(hv_int8("__empty__").shape[0], dtype=np.int8)
+        acc = np.zeros(hv_int8(ids[0]).shape[0], dtype=np.int64)
+        for eid in ids:
+            acc += hv_int8(eid).astype(np.int64)
+        return np.sign(acc).astype(np.int8)
