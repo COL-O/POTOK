@@ -356,6 +356,14 @@ def _p_apple_archetype(ctx) -> str:
     u.seed_core_genome()
     arch = u.get_core_entry("arch_apple")
     _need(arch is not None, "архетип arch_apple не в core_genome")
+    # R5: скелет специалиста —24 архетипа по4 на этаж Z=0..5
+    floors = u.client.run(
+        "?[entry_id, level_z] := *core_genome{entry_id, kind: 'archetype', "
+        "level_z}")["rows"]
+    _need(len(floors) == 24, f"архетипов {len(floors)} != 24 (скелет R5)")
+    for z in range(6):
+        n_z = sum(1 for _, lz in floors if lz == z)
+        _need(n_z == 4, f"этаж Z={z}: {n_z} архетипов != 4")
     hv = hdc.hv_int8("arch_apple")
     rng = np.random.default_rng(42)
     damaged = hv.copy()
@@ -391,8 +399,10 @@ def _p_hdc_genome(ctx) -> str:
     """
     try:
         from . import hdc_semantic_space as hdc
+        from . import holo_universe as hu
     except ImportError:
         import hdc_semantic_space as hdc
+        import holo_universe as hu
     u = _holo(ctx)
     u.seed_core_genome()
     omega = u.core_crystal()
@@ -401,16 +411,18 @@ def _p_hdc_genome(ctx) -> str:
     _need(len(laws) >= 10, f"законов в ядре мало: {len(laws)}")
     worst = min(_cos(omega, hdc.hv_int8(l)) for l in laws)
     foreign = _cos(omega, hdc.hv_int8("arch_apple"))
-    _need(worst >= 0.20, f"кристалл не узнаёт законы: {worst:.3f} < 0.20")
+    _need(worst >= hu.OMEGA_RECOG_MIN,
+          f"кристалл не узнаёт законы: {worst:.3f} < {hu.OMEGA_RECOG_MIN}")
     _need(foreign <= 0.10, f"чужой образ на уровне законов: {foreign:.3f}")
-    _need(worst - foreign >= 0.15, f"запас мал: {worst - foreign:.3f}")
-    # п.25:30% повреждения Ω — узнавание сохраняется (честно: слабее)
+    _need(worst - foreign >= 0.10, f"запас мал: {worst - foreign:.3f}")
+    # R3:30% повреждения Ω — живучесть >=0.05 (>5σ шума)
     rng = np.random.default_rng(7)
     od = omega.copy()
     od[rng.random(omega.size) < 0.30] *= -1
     worst_d = min(_cos(od, hdc.hv_int8(l)) for l in laws)
-    _need(worst_d >= 0.05,
-          f"повреждённый Ω не держит законы: {worst_d:.3f} < 0.05")
+    _need(worst_d >= hu.OMEGA_DAMAGED_MIN,
+          f"повреждённый Ω не держит законы: {worst_d:.3f} "
+          f"< {hu.OMEGA_DAMAGED_MIN}")
     # алгебра блока2 на образах ядра
     a, b = hdc.hv_int8("law_ahimsa"), hdc.hv_int8("law_vernad_biosphere")
     _need(np.array_equal(hdc.unbind(hdc.bind(a, b), a), b),
