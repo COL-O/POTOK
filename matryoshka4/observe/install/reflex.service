@@ -1,0 +1,21 @@
+# Рефлекс-приёмник OpenObserve: алерт O2 → webhook → функция модуля.
+# Установка:
+#   cp reflex.service ~/.config/systemd/user/
+#   # поправить WorkingDirectory под путь репозитория на ноутбуке
+#   systemctl --user daemon-reload && systemctl --user enable --now reflex
+[Unit]
+Description=O2 reflex receiver (webhook алертов OpenObserve, :8099)
+After=network.target
+
+[Service]
+Type=simple
+# ← поправить под путь репозитория на ноутбуке
+WorkingDirectory=%h/POTOK
+Environment=REFLEX_PORT=8099
+# при необходимости: EnvironmentFile=%h/.config/project-o2.env
+ExecStart=/usr/bin/python3 matryoshka4/observe/reflex.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -27,11 +27,36 @@ SFERA_YAML_PATH = WORKSPACE_ROOT / "sfera" / "sfera.yaml"
 O2_URL = "http://127.0.0.1:5080"
 
 
+def _o2_auth_headers() -> dict:
+    """Заголовок авторизации для НАСТОЯЩЕГО OpenObserve (basic auth).
+
+    Порядок: env O2_EMAIL/O2_PASSWORD → secrets-файл
+    ~/.config/domovoy/secrets/openobserve-root.txt (2 строки, как в okno;
+    на ноутбуке уже положен Русло) → без заголовка (клон без пароля).
+    """
+    import base64
+    email = os.environ.get("O2_EMAIL", "").strip()
+    password = os.environ.get("O2_PASSWORD", "").strip()
+    if not email:
+        try:
+            secret = Path.home() / ".config/domovoy/secrets/openobserve-root.txt"
+            lines = secret.read_text(encoding="utf-8").splitlines()
+            email, password = lines[0].strip(), lines[1].strip()
+        except Exception:
+            return {}
+    if not email:
+        return {}
+    token = base64.b64encode(f"{email}:{password}".encode()).decode()
+    return {"Authorization": f"Basic {token}"}
+
+
 def send_to_openobserve(stream: str, record: dict):
-    """Отправка события в OpenObserve"""
+    """Отправка события в OpenObserve (с авторизацией настоящего O2)."""
     url = f"{O2_URL}/api/default/{stream}/_json"
     data = json.dumps(record, ensure_ascii=False).encode("utf-8")
-    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    headers.update(_o2_auth_headers())
+    req = urllib.request.Request(url, data=data, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=3.0) as resp:
             return resp.status == 200

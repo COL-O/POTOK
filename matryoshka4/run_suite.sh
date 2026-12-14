@@ -46,8 +46,15 @@ else
 fi
 
 # След прогона в OpenObserve (нервная система видит здоровье suite)
+# Авторизация настоящего O2: env O2_EMAIL/O2_PASSWORD или secrets-файл
+O2_CURL_AUTH=()
+if [ -n "${O2_EMAIL:-}" ]; then
+    O2_CURL_AUTH=(-u "${O2_EMAIL}:${O2_PASSWORD:-}")
+elif [ -f "$HOME/.config/domovoy/secrets/openobserve-root.txt" ]; then
+    O2_CURL_AUTH=(-u "$(head -1 "$HOME/.config/domovoy/secrets/openobserve-root.txt"):$(sed -n 2p "$HOME/.config/domovoy/secrets/openobserve-root.txt")")
+fi
 RAN=$(grep -oE 'Ran [0-9]+ tests' "$LOG" | tail -1 | grep -oE '[0-9]+')
-curl -s -m 2 -X POST http://127.0.0.1:5080/api/default/organism_events/_json \
+curl -s -m 2 "${O2_CURL_AUTH[@]}" -X POST http://127.0.0.1:5080/api/default/organism_events/_json \
     -H 'Content-Type: application/json' \
     -d "{\"module\":\"suite\",\"kind\":\"test_run\",\"rc\":$RC,\"tests\":${RAN:-0},\"log\":\"$LOG\",\"ts\":$(date +%s)}" \
     >/dev/null 2>&1 || true

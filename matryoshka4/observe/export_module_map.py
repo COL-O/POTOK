@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import os
 import json
 import sys
 import urllib.request
@@ -56,9 +57,23 @@ def to_csv(docs: list) -> str:
 def upload(url: str, csv_text: str, org: str = "default") -> dict:
     payload = json.dumps({"name": TABLE, "csv": csv_text},
                          ensure_ascii=False).encode("utf-8")
+    import base64
+    headers = {"Content-Type": "application/json"}
+    email = os.environ.get("O2_EMAIL", "").strip()
+    password = os.environ.get("O2_PASSWORD", "").strip()
+    if not email:
+        try:
+            secret = (Path.home() /
+                      ".config/domovoy/secrets/openobserve-root.txt")
+            lines = secret.read_text(encoding="utf-8").splitlines()
+            email, password = lines[0].strip(), lines[1].strip()
+        except Exception:
+            pass
+    if email:
+        token = base64.b64encode(f"{email}:{password}".encode()).decode()
+        headers["Authorization"] = f"Basic {token}"
     req = urllib.request.Request(
-        f"{url}/api/{org}/enrichment_tables", data=payload,
-        headers={"Content-Type": "application/json"})
+        f"{url}/api/{org}/enrichment_tables", data=payload, headers=headers)
     with urllib.request.urlopen(req, timeout=10.0) as resp:
         return json.loads(resp.read().decode())
 
