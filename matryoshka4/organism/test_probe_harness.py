@@ -19,11 +19,13 @@ class TestRegistry(unittest.TestCase):
     def test_registry_covers_all_stitches(self):
         groups = {p.group for p in ph.PROBES}
         for g in ("словарь", "книга", "этика", "сцена", "ответ", "рост",
-                  "иммунитет", "цикл", "агент", "живой"):
+                  "иммунитет", "цикл", "агент", "живой", "ядро", "макро"):
             self.assertIn(g, groups, f"нет проб группы «{g}»")
-        self.assertGreaterEqual(len(ph.PROBES), 13)
+        self.assertGreaterEqual(len(ph.PROBES), 16)
         ids = [p.id for p in ph.PROBES]
         self.assertEqual(len(ids), len(set(ids)), "дубли id проб")
+        for pid in ("apple-archetype", "hdc-genome", "apple-garden"):
+            self.assertIn(pid, ids, f"проба Г1-блока4 «{pid}» не зарегистрирована")
 
     def test_registry_has_clean_and_live(self):
         self.assertTrue(any(not p.live for p in ph.PROBES))
