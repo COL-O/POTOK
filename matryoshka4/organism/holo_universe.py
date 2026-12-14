@@ -176,6 +176,11 @@ _HNSW_MACRO = """
     ef_construction: 100, filter: parent_id == 'ROOT'
 }"""
 
+# ОТВЕТ-5 ч.6, правило1: покрывающий индекс для поиска «все узлы
+# со свойством axis_id» (без parent_id) — иначе full scan
+_BY_AXIS_INDEX = ("::index create coord_lattice:by_axis "
+                  "{ axis_id, parent_id, node_id }")
+
 # Пробы полей: если запрос проходит — расширение уже есть, миграция не нужна
 _PROBE_NODE = "?[id, archetype_id] := *living_node{id, archetype_id}"
 _PROBE_EDGE = "?[src, level_z] := *living_edge{src, level_z}"
@@ -232,9 +237,20 @@ def _chunks(rows: Sequence[List[Any]], size: int = BATCH_SIZE):
 class HoloUniverse:
     """Схема единой координатной базы образов поверх living.db."""
 
-    def __init__(self, db_path: str):
+    def __init__(self, db_path: str, backend: str = "sqlite"):
+        """backend: 'sqlite' (по умолчанию) или 'rocksdb' (папка LSM —
+        для больших технических массивов); при недоступности движка —
+        тихий откат на sqlite (совет ОТВЕТ-5 ч.6: worldview на sqlite,
+        tech — на rocksdb)."""
         self.db_path = db_path
-        self.client = pycozo.Client("sqlite", db_path, dataframe=False)
+        self.backend = "sqlite"
+        try:
+            self.client = pycozo.Client(backend, db_path, dataframe=False)
+            self.backend = backend
+        except Exception:  # noqa: BLE001 — rocksdb не собран в этом окружении
+            if backend != "sqlite":
+                self.client = pycozo.Client("sqlite", db_path,
+                                            dataframe=False)
 
     # ── схема ────────────────────────────────────────────────────────────
     def _try(self, stmt: str) -> bool:
@@ -309,6 +325,10 @@ class HoloUniverse:
 
         if self._try(_HNSW_MACRO):
             info["created"].append("coord_lattice:macro_idx")
+        # ОТВЕТ-5 ч.6, правило1: покрывающий индекс для поиска «все узлы
+        # со свойством axis_id» (без parent_id) — иначе full scan
+        if self._try(_BY_AXIS_INDEX):
+            info["created"].append("coord_lattice:by_axis")
         return info
 
     def _migrate_lattice(self) -> None:
@@ -490,21 +510,26 @@ class HoloUniverse:
 
         Формула проверена живьём (п.14): gx = px + dx * scale_factor.
         """
+        # ОТВЕТ-5 ч.6, правило5: явный ограничитель глубины (depth ≤ 10) —
+        # на циклическом/глубоком графе рекурсия не съест RAM.
+        # Склейка parent_id == node_id (иначе произведение множеств —
+        # на depth-1 данных не всплывало).
         return self.client.run(f"""
-            world_pos[node_id, gx, gy, gz, level_z] :=
+            world_pos[node_id, gx, gy, gz, level_z, depth] :=
                 *coord_lattice{{parent_id: 'ROOT', node_id, dx, dy, dz,
                 level_z, status: {int(status)}}},
-                gx = dx, gy = dy, gz = dz
-            world_pos[child_id, gx, gy, gz, level_z] :=
-                world_pos[parent_id, px, py, pz, _],
-                *coord_lattice{{parent_id, node_id: child_id, dx, dy, dz,
+                gx = dx, gy = dy, gz = dz, depth = 0
+            world_pos[child_id, gx, gy, gz, level_z, depth2] :=
+                world_pos[parent_id, px, py, pz, _, depth1],
+                *coord_lattice{{parent_id: parent_id, node_id: child_id, dx, dy, dz,
                 scale_factor, level_z, status: {int(status)}}},
                 parent_id != 'ROOT',
+                depth2 = depth1 + 1, depth2 <= 10,
                 gx = px + dx * scale_factor,
                 gy = py + dy * scale_factor,
                 gz = pz + dz * scale_factor
             ?[node_id, gx, gy, gz, level_z] :=
-                world_pos[node_id, gx, gy, gz, level_z]
+                world_pos[node_id, gx, gy, gz, level_z, _]
             :order level_z, node_id""")["rows"]
 
     def macro_neighbors(self, of_node: str, k: int = 5) -> List[str]:
