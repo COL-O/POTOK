@@ -217,7 +217,39 @@ class TestCoreGenome(unittest.TestCase):
         self.assertEqual(e["kind"], "archetype")
         self.assertEqual(e["author"], "СООБЩЕНИЕ-11")
         self.assertEqual(e["polarity"], 1.0)
+        self.assertEqual(e["level_z"], 2)  # этаж из скелета R5
         self.assertIsNone(self.u.get_core_entry("нет_такого"))
+
+    def test_skeleton_24_by_floors(self):
+        """R5: скелет специалиста —24 архетипа по4 на этаж Z=0..5."""
+        self.u.seed_core_genome()
+        rows = self.u.client.run(
+            "?[entry_id, level_z] := *core_genome{entry_id, kind: "
+            "'archetype', level_z}")["rows"]
+        self.assertEqual(len(rows), 24)
+        self.assertEqual(len({r[0] for r in rows}), 24, "дубли entry_id")
+        for z in range(6):
+            self.assertEqual(sum(1 for _, lz in rows if lz == z), 4,
+                             f"этаж Z={z} должен иметь4 архетипа")
+
+    def test_migration_adds_level_z(self):
+        """Старая core_genome без level_z → миграция с сохранением записей."""
+        u = _universe()
+        u.client.run(
+            ":create core_genome {entry_id: String => kind: String, "
+            "title: String, text: String, author: String, polarity: Float, "
+            "source: String, created_at: String}")
+        u.client.run(
+            "?[entry_id, kind, title, text, author, polarity, source, "
+            "created_at] <- $d :put core_genome {entry_id, kind, title, "
+            "text, author, polarity, source, created_at}",
+            {"d": [["law_old", "law", "Старый", "текст", "кто-то", 1.0,
+                    "manually_created", "2026-01-01"]]})
+        info = u.ensure_schema()
+        self.assertIn("core_genome", info["migrated"])
+        e = u.get_core_entry("law_old")
+        self.assertEqual(e["text"], "текст")
+        self.assertEqual(e["level_z"], -1)
 
     def test_crystal_matches_formula(self):
         """Ω₀ = sign(∑ hv_int8(entry_id)) по законам — СООБЩЕНИЕ-02, п.24."""
@@ -240,6 +272,11 @@ class TestCoreGenome(unittest.TestCase):
             self.u.put_core_entries(
                 [{"entry_id": "x", "kind": "zzz", "title": "t",
                   "text": "t", "author": "a", "polarity": 1.0}])
+        with self.assertRaises(ValueError):
+            self.u.put_core_entries(
+                [{"entry_id": "x", "kind": "law", "title": "t",
+                  "text": "t", "author": "a", "polarity": 1.0,
+                  "level_z": 9}])  # этаж вне0..5
 
 
 if __name__ == "__main__":

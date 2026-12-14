@@ -36,6 +36,10 @@ AXIS_MOD = 10_000
 _LEVEL_MIN, _LEVEL_MAX = 0, 5  # A6: Z=0..5
 _LEGACY_LEVEL = -1  # level_z не назначен (существующие рёбра)
 
+# Пороги, замороженные ответом специалиста №2 (R1–R3, ОТВЕТ-2-КАЛИБРОВКА)
+OMEGA_RECOG_MIN = 0.15    # узнавание Ω₀: cos(Ω, закон) >= 0.15 (R2)
+OMEGA_DAMAGED_MIN = 0.05  # живучесть: Ω с30% потерь >= 0.05 = 5σ (R3)
+
 _COORD_LATTICE = """
 :create coord_lattice {
     parent_id: String, node_id: String, axis_id: Int =>
@@ -59,12 +63,22 @@ _MACRO_UNION = """
 
 # B1 «Кристалл Ядра»: Ω₀ — нестираемая база законов (СООБЩЕНИЕ-02, п.67).
 # Гипервектор НЕ хранится: hv = hv_int8(entry_id) — производный канон A1.
-_CORE_GENOME = """
+_CORE_GENOME_OLD = """
 :create core_genome {
     entry_id: String =>
     kind: String, title: String, text: String, author: String,
     polarity: Float, source: String, created_at: String
 }"""
+
+# R5: level_z — этаж Бернштейна архетипа (Z=0..5, −1 = не назначен)
+_CORE_GENOME = """
+:create core_genome {
+    entry_id: String =>
+    kind: String, title: String, text: String, author: String,
+    polarity: Float, source: String, created_at: String, level_z: Int
+}"""
+
+_PROBE_CORE = "?[entry_id, level_z] := *core_genome{entry_id, level_z}"
 
 # Первая ручная закладка (B1: «вручную —20–30, остальное парсером»).
 # Источники: Ганди — цитаты из «Хинд Сварадж» (living.db, book_chunk);
@@ -121,11 +135,110 @@ CORE_GENOME_SEED: List[Dict[str, Any]] = [
      "text": "Пропуск любого модуля = неполноценный проект.",
      "author": "КОНЦЕПТ-НАНО-НЕЙРОСЕТИ", "polarity": 1.0,
      "source": "manually_created"},
-    # ——— архетипы (инварианты образов; целевой коридор —20–30) ———
+    # ——— архетипы: скелет специалиста №2 (R5) —24 по4 на этаж Z=0..5 ———
     {"entry_id": "arch_apple", "kind": "archetype", "title": "Яблоко",
      "text": "Инвариант класса: плод дерева, наличие семян, съедобная мякоть, "
              "форма с углублением.",
-     "author": "СООБЩЕНИЕ-11", "polarity": 1.0, "source": "manually_created"},
+     "author": "СООБЩЕНИЕ-11", "polarity": 1.0, "source": "manually_created",
+     "level_z": 2},
+    # Z=0 — микромир и материя
+    {"entry_id": "arch_atom_element", "kind": "archetype",
+     "title": "Атом-элемент", "text": "Вещество/структура.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 0},
+    {"entry_id": "arch_dna_code", "kind": "archetype",
+     "title": "ДНК-код", "text": "Носитель наследственности/информации.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 0},
+    {"entry_id": "arch_wave_field", "kind": "archetype",
+     "title": "Волна-поле", "text": "Колебание/энергия.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 0},
+    {"entry_id": "arch_crystal_lattice", "kind": "archetype",
+     "title": "Кристаллическая решётка", "text": "Устойчивый порядок.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 0},
+    # Z=1 — стихии и физика среды
+    {"entry_id": "arch_sun_star", "kind": "archetype",
+     "title": "Солнце-звезда", "text": "Источник энергии/света.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 1},
+    {"entry_id": "arch_water_flow", "kind": "archetype",
+     "title": "Вода-поток", "text": "Среда/поток/адаптация.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 1},
+    {"entry_id": "arch_soil_earth", "kind": "archetype",
+     "title": "Почва-земля", "text": "Опора/питание/накопление.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 1},
+    {"entry_id": "arch_wind_atmosphere", "kind": "archetype",
+     "title": "Ветер-атмосфера", "text": "Перенос/внешнее давление.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 1},
+    # Z=2 — живая природа и растения
+    {"entry_id": "arch_tree", "kind": "archetype",
+     "title": "Дерево", "text": "Вертикаль/корни-крона/устойчивость.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 2},
+    {"entry_id": "arch_mycorrhiza", "kind": "archetype",
+     "title": "Микориза", "text": "Скрытая сеть обмена/симбиоз.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 2},
+    {"entry_id": "arch_seed", "kind": "archetype",
+     "title": "Семя", "text": "Свёрнутый потенциал роста.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 2},
+    # Z=3 — живые организмы и поведение
+    {"entry_id": "arch_bee_insect", "kind": "archetype",
+     "title": "Пчела-насекомое", "text": "Опылитель/коллективный труд.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 3},
+    {"entry_id": "arch_bird_flock", "kind": "archetype",
+     "title": "Птичья стая", "text": "Согласованное движение/ритм.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 3},
+    {"entry_id": "arch_root_system", "kind": "archetype",
+     "title": "Корневая система", "text": "Питание и удержание в кризис.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 3},
+    {"entry_id": "arch_immune_barrier", "kind": "archetype",
+     "title": "Иммунный барьер", "text": "Защита границ/фильтр чужого.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 3},
+    # Z=4 — человек, труд и общество
+    {"entry_id": "arch_artisan_creator", "kind": "archetype",
+     "title": "Мастер-создатель", "text": "Мастер/селекционер/созидатель.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 4},
+    {"entry_id": "arch_community_artel", "kind": "archetype",
+     "title": "Община-артель", "text": "Община/взаимопомощь.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 4},
+    {"entry_id": "arch_tool_craft", "kind": "archetype",
+     "title": "Инструмент-ремесло", "text": "Инструмент/усилитель человека.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 4},
+    {"entry_id": "arch_book_knowledge", "kind": "archetype",
+     "title": "Книга-знание", "text": "Передача опыта во времени.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 4},
+    # Z=5 — высшие законы и смыслы
+    {"entry_id": "arch_harmony_sarvodaya", "kind": "archetype",
+     "title": "Гармония-Сарводая", "text": "Благо для всех/баланс.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 5},
+    {"entry_id": "arch_truth_satyagraha", "kind": "archetype",
+     "title": "Истина-Сатьяграха", "text": "Истина/непротиворечивость.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 5},
+    {"entry_id": "arch_bridge_ingression", "kind": "archetype",
+     "title": "Мост-ингрессия", "text": "Связующее звено Богданова.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 5},
+    {"entry_id": "arch_cycle_renewal", "kind": "archetype",
+     "title": "Цикл-обновление", "text": "Круговорот и эволюция.",
+     "author": "специалист (скелет24)", "polarity": 1.0,
+     "source": "manually_created", "level_z": 5},
 ]
 
 _HNSW_MACRO = """
@@ -216,8 +329,7 @@ class HoloUniverse:
 
         for name, stmt in (("coord_lattice", _COORD_LATTICE),
                            ("axis_atlas", _AXIS_ATLAS),
-                           ("macro_union", _MACRO_UNION),
-                           ("core_genome", _CORE_GENOME)):
+                           ("macro_union", _MACRO_UNION)):
             if self._try(stmt):
                 info["created"].append(name)
 
@@ -237,9 +349,41 @@ class HoloUniverse:
             self._migrate_edge()
             info["migrated"].append("living_edge")
 
+        # B1/R5: core_genome (+level_z — этаж архетипа)
+        if not self._relation_exists("core_genome", "entry_id"):
+            if self._try(_CORE_GENOME):
+                info["created"].append("core_genome")
+        elif not self._has_field(_PROBE_CORE):
+            self._migrate_core()
+            info["migrated"].append("core_genome")
+
         if self._try(_HNSW_MACRO):
             info["created"].append("coord_lattice:macro_idx")
         return info
+
+    def _migrate_core(self) -> None:
+        """Добавляет level_z в core_genome, сохраняя записи (R5)."""
+        tmp = "mig_holo_core_genome"
+        self._try(f"::remove {tmp}")
+        self._try(_CORE_GENOME.replace("core_genome", tmp, 1))
+        cols = ["entry_id", "kind", "title", "text", "author", "polarity",
+                "source", "created_at"]
+        binds = ", ".join(cols)
+        data = self.client.run(f"?[{binds}] := *core_genome{{{binds}}}")["rows"]
+        full = cols + ["level_z"]
+        full_binds = ", ".join(full)
+        enriched = [list(r) + [_LEGACY_LEVEL] for r in data]
+        for chunk in _chunks(enriched):
+            self.client.run(
+                f"?[{full_binds}] <- $d :put {tmp}{{{full_binds}}}",
+                {"d": chunk})
+        self.client.run("::remove core_genome")
+        self.client.run(_CORE_GENOME)
+        for chunk in _chunks(enriched):
+            self.client.run(
+                f"?[{full_binds}] <- $d :put core_genome{{{full_binds}}}",
+                {"d": chunk})
+        self._try(f"::remove {tmp}")
 
     def _migrate_node(self) -> None:
         """Добавляет archetype_id/polarity в living_node, сохраняя данные."""
@@ -423,39 +567,55 @@ class HoloUniverse:
             if e["kind"] not in ("law", "archetype"):
                 raise ValueError(f"core_genome: kind={e['kind']!r} "
                                  "должен быть 'law' или 'archetype'")
+            level = int(e.get("level_z", _LEGACY_LEVEL))
+            if not (_LEGACY_LEVEL <= level <= _LEVEL_MAX):
+                raise ValueError(f"core_genome: level_z={level} вне "
+                                 f"{_LEGACY_LEVEL}..{_LEVEL_MAX}")
             data.append([e["entry_id"], e["kind"], e["title"], e["text"],
                          e["author"], float(e["polarity"]),
                          e.get("source", "manually_created"),
-                         e.get("created_at", "2026-12-14")])
+                         e.get("created_at", "2026-12-14"), level])
         for chunk in _chunks(data):
             self.client.run(
                 "?[entry_id, kind, title, text, author, polarity, source, "
-                "created_at] <- $d :put core_genome {entry_id, kind, title, "
-                "text, author, polarity, source, created_at}",
-                {"d": chunk})
+                "created_at, level_z] <- $d :put core_genome {entry_id, "
+                "kind, title, text, author, polarity, source, created_at, "
+                "level_z}", {"d": chunk})
         return len(data)
 
     def get_core_entry(self, entry_id: str) -> Optional[Dict[str, Any]]:
         rows = self.client.run(
-            "?[kind, title, text, author, polarity, source, created_at] "
-            ":= *core_genome{entry_id: $e, kind, title, text, author, "
-            "polarity, source, created_at}",
+            "?[kind, title, text, author, polarity, source, created_at, "
+            "level_z] := *core_genome{entry_id: $e, kind, title, text, "
+            "author, polarity, source, created_at, level_z}",
             {"e": entry_id})["rows"]
         if not rows:
             return None
-        kind, title, text, author, polarity, source, created_at = rows[0]
+        (kind, title, text, author, polarity, source, created_at,
+         level_z) = rows[0]
         return {"entry_id": entry_id, "kind": kind, "title": title,
                 "text": text, "author": author, "polarity": polarity,
-                "source": source, "created_at": created_at}
+                "source": source, "created_at": created_at,
+                "level_z": level_z}
 
     def seed_core_genome(self) -> int:
         """Первая закладка: создаёт ТОЛЬКО отсутствующие записи —
-        вручную отредактированное ядро не перезаписывается (B1)."""
-        have = {r[0] for r in self.client.run(
-            "?[entry_id] := *core_genome{entry_id}")["rows"]}
+        вручную отредактированное ядро не перезаписывается (B1).
+        Существующим без этажа (level_z=-1 после миграции) проставляет
+        level_z из скелета R5, остальные поля не трогает."""
+        have = {r[0]: r[1] for r in self.client.run(
+            "?[entry_id, level_z] := *core_genome{entry_id, level_z}"
+        )["rows"]}
         missing = [e for e in CORE_GENOME_SEED
                    if e["entry_id"] not in have]
-        return self.put_core_entries(missing)
+        n = self.put_core_entries(missing)
+        for e in CORE_GENOME_SEED:
+            if (e["entry_id"] in have and have[e["entry_id"]] == _LEGACY_LEVEL
+                    and int(e.get("level_z", _LEGACY_LEVEL)) >= 0):
+                cur = self.get_core_entry(e["entry_id"])
+                cur["level_z"] = int(e["level_z"])
+                n += self.put_core_entries([cur])
+        return n
 
     def core_crystal(self) -> np.ndarray:
         """Ω₀ — кристалл законов: sign(∑ hv_int8(entry_id)) по kind='law'
