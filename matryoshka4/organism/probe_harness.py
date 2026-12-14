@@ -649,6 +649,57 @@ def _p_control_shot(ctx) -> str:
             f"{len(out['memory']['touched'])})")
 
 
+def _p_tech_hemispheres(ctx) -> str:
+    """Два полушария (ОТВЕТ-5, ч.5): worldview(living.db) и tech_domain.db
+    связаны единым hv_int8; tech открывается лениво по маркеру; мост
+    «мозолистого тела» возвращает природный принцип с честным None."""
+    try:
+        from . import tech_domain as td
+    except ImportError:
+        import tech_domain as td
+    #1. ленивая активация: маркер → файл tech-полушария
+    _need(td.is_technical("как отводить тепло от двигателя"),
+          "технический маркер не распознан")
+    _need(not td.is_technical("роща устояла от ветра"),
+          "ложное срабатывание маркера")
+    tmp = os.path.join(tempfile.mkdtemp(prefix="tech-probe-"), "t.db")
+    u = td.tech_universe(tmp)
+    _need(os.path.exists(tmp), "tech-файл не создан лениво")
+    #2. запись в tech-полушарие
+    res = td.ingest_tech(["Двигатель отводит тепло через систему "
+                          "охлаждения."], db_path=tmp)
+    _need(res["rows_written"] >= 1, f"тех-строки не записаны: {res}")
+    #3. изоляция: в worldview-файле пробы tech-строк нет
+    w = td.worldview_universe(ctx["g"].db_path)
+    w_rows = w.client.run(
+        "?[count(node_id)] := *coord_lattice{node_id}")["rows"][0][0]
+    # пробы apple/speech уже пишут в worldview — важно, что наших tech-нет
+    _need("prop_двигатель" not in [
+        r[0] for r in w.client.run(
+            "?[node_id] := *coord_lattice{node_id}")["rows"]],
+        "tech-узел просочился в worldview")
+    #4. мост: проблема → природный принцип (cos ≥ порога) + честный None
+    pr = td.worldview_principle("как отводить тепло от двигателя", u=w)
+    _need(pr["principle"] == "тепло" and pr["cos"] >= td.BRIDGE_COS_MIN,
+          f"мост не нашёл принцип: {pr}")
+    none_pr = td.worldview_principle("прочность детали при вибрации", u=w)
+    _need(none_pr["principle"] is None,
+          f"шумовой косинус не отсечён: {none_pr}")
+    #5. координаты побитово одинаковы (чистая hv_int8 → axis_id_of)
+    u.put_lattice_batch([{
+        "parent_id": "ROOT", "node_id": "node_резонанс",
+        "prop_name": "резонанс", "dx": 0.0, "dy": 0.0, "dz": 0.0,
+        "scale_factor": 1.0, "box_extent": 0.5, "level_z": 1,
+        "status": 1, "source_book": "tech-probe", "phase_angle": 0.0}])
+    got = u.client.run("?[axis_id] := *axis_atlas"
+                       "{prop_name: 'резонанс', axis_id}")["rows"]
+    _need(int(got[0][0]) == td.axis_id_of("резонанс"),
+          "координаты полушарий разошлись")
+    return (f"tech-маркер ✓, изоляция ✓ (worldview {w_rows} строк), "
+            f"мост «{pr['problem'][:28]}…» → «{pr['principle']}» "
+            f"cos={pr['cos']}, честный None ✓")
+
+
 # ── реестр проб ─────────────────────────────────────────────────────────
 class Probe:
     def __init__(self, pid: str, group: str, title: str,
@@ -712,6 +763,10 @@ PROBES: List[Probe] = [
     Probe("control-shot", "сквозной",
           "книга → тензоры → Ω₀ → мост → речь + память проекта",
           _p_control_shot),
+    # — два полушария (ОТВЕТ-5, ч.5) —
+    Probe("tech-hemispheres", "полушария",
+          "worldview/tech.db, ленивость, изоляция, мост на hv_int8",
+          _p_tech_hemispheres),
     # — живой режим —
     Probe("live-library", "живой", "в живой базе есть книги",
           _p_live_library, live=True),

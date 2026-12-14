@@ -34,7 +34,7 @@ class TestControlShot(unittest.TestCase):
         self.assertEqual(out["bridge"], "корень")
         self.assertIn("Роща окажет помощь корню.", out["phrase"])
         #5. память:83 органа, цепь тронута, мёртвых в цепи нет
-        self.assertEqual(out["memory"]["registered"], 83)
+        self.assertEqual(out["memory"]["registered"], 84)
         self.assertGreaterEqual(len(out["memory"]["touched"]), 5)
         for organ in ("book_to_holo", "speech_unroll", "hdc_semantic_space",
                       "holo_universe", "nature_bridge"):

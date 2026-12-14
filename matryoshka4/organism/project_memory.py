@@ -132,6 +132,7 @@ ORGANS: List[Dict[str, Any]] = [
     {"module_id": "style_synth", "family": "нано-цикл", "purpose_desc": "Этап Н2: «Стилист» (живая речь)", "trigger_condition": "нужна форма фразы: Magn/Oper1, согласование pymorphy3", "priority": 8},
     {"module_id": "swarm_colony", "family": "холобионт", "purpose_desc": "Роевой Интеллект Суперорганизма и Самоулучшение", "trigger_condition": "фоновая жизнь организма 24/7", "priority": 7},
     {"module_id": "symbiosis", "family": "холобионт", "purpose_desc": "Мост Сквозного Симбиоза «МАТРЁШКА-4.0»", "trigger_condition": "фоновая жизнь организма 24/7", "priority": 7},
+    {"module_id": "tech_domain", "family": "службы", "purpose_desc": "Второе полушарие: tech_domain.db — технический пласт (физика/механика), мост в worldview", "trigger_condition": "технический маркер в задаче — открыть tech-полушарие", "priority": 5},
     {"module_id": "telemetry_victoriametrics", "family": "службы", "purpose_desc": "Сверхлёгкий коллектор и клиент телеметрии VictoriaMetrics (:8428)", "trigger_condition": "нужна служба/выгрузка/регламент", "priority": 5},
     {"module_id": "ternary_engine", "family": "ядро", "purpose_desc": "Троичные Вычисления, Процессор «Катунь / Сетунь-70»", "trigger_condition": "троичная логика +1/0/−1 (Катунь/Сетунь)", "priority": 10},
     {"module_id": "tsetlin_machine", "family": "нано-вычисления", "purpose_desc": "Машина Цетлина (Tsetlin Machine, text 17) — нано-правило, без градиентов", "trigger_condition": "нужен вычислительный примитив без GPU", "priority": 6},

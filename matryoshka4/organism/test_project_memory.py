@@ -32,7 +32,7 @@ class TestRegistry(unittest.TestCase):
 
     def test_manifest_shape(self):
         ids = [o["module_id"] for o in ORGANS]
-        self.assertEqual(len(ids), 83)
+        self.assertEqual(len(ids), 84)
         self.assertEqual(len(ids), len(set(ids)), "дубли в реестре")
         self.assertEqual(len({o["family"] for o in ORGANS}), 10)
         for o in ORGANS:
@@ -44,11 +44,11 @@ class TestRegistry(unittest.TestCase):
     def test_seed_full_and_idempotent(self):
         u = _fresh()
         mem = seed_memory(u)
-        self.assertEqual(mem["in_db"], 83)
+        self.assertEqual(mem["in_db"], 84)
         self.assertEqual(mem["missing"], [])
         touch_organ(u, "speech_unroll")
         again = seed_memory(u)          # повторный сид не теряет hits
-        self.assertEqual(again["in_db"], 83)
+        self.assertEqual(again["in_db"], 84)
         self.assertIn("speech_unroll", audit_memory(u)["touched"])
 
     def test_capability_hv_canon(self):
@@ -84,9 +84,9 @@ class TestTelemetry(unittest.TestCase):
         u = _fresh()
         seed_memory(u)
         audit = audit_memory(u)
-        self.assertEqual(audit["in_manifest"], 83)
-        self.assertEqual(audit["in_db"], 83)
-        self.assertEqual(len(audit["silent"]), 83)  # ни один не тронут
+        self.assertEqual(audit["in_manifest"], 84)
+        self.assertEqual(audit["in_db"], 84)
+        self.assertEqual(len(audit["silent"]), 84)  # ни один не тронут
 
 
 class TestReflex(unittest.TestCase):
