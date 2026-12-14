@@ -926,3 +926,89 @@ def hdc_distill():
                 })
         result["pairs"] = pairs
     return jsonify(result)
+
+
+# ------------------------------------- алгебра HDC (Г1-блок2, план C1, B3)
+# Общий канон модуля: векторы int8 ±1 длины D (hv_int8).
+# bind/unbind — биполярное умножение (самобратно, как в cortex.py);
+# shift — циклический сдвиг (как hdc_binary.permute, но на ±1).
+
+SURPRISE_THRESHOLD = 0.15    # B3: стартовый порог surprise (калибровка после проб)
+SURPRISE_GAIN = 2.0          # сила впечатления: λ = 1 + gain·surprise/threshold
+STATE_CAP = 4.0              # предел накопителя: закреплённая память держится
+
+
+def bind(a, b):
+    """Связывание: побитовое умножение ±1. Обратимо: unbind(bind(a,b), a) == b."""
+    return (np.asarray(a, dtype=np.int8) * np.asarray(b, dtype=np.int8)).astype(np.int8)
+
+
+def unbind(bound, key):
+    """Развязывание: в биполярной логике совпадает с bind (самообратность)."""
+    return bind(bound, key)
+
+
+def bundle(vecs):
+    """Суперпозиция (majority): знак суммы; ничья -> +1 (детерминированно)."""
+    s = np.sum([np.asarray(v, dtype=np.float64) for v in vecs], axis=0)
+    return np.where(s >= 0, 1, -1).astype(np.int8)
+
+
+def shift(v, k):
+    """Циклический сдвиг ρ^k (порядок/траектория): shift(shift(v,k),-k) == v."""
+    return np.roll(np.asarray(v, dtype=np.int8), int(k))
+
+
+def solve_by_analogy(a, b, c):
+    """Аналогия a:b :: c:d — d = a⊗b⊗c. Свойство: unbind(d, c) == bind(a, b)."""
+    return bind(bind(a, b), c)
+
+
+def project_slice(vec, axis_ids):
+    """Срез кода по осям атласа: axis_id = индекс измерения гипервектора."""
+    return np.asarray(vec)[np.asarray(axis_ids, dtype=np.int64)]
+
+
+def readback(state):
+    """Чтение аккумулятора: знак вещественного состояния -> int8 ±1 (0 -> +1)."""
+    s = np.sign(np.asarray(state, dtype=np.float64))
+    return np.where(s == 0, 1, s).astype(np.int8)
+
+
+def surprise_of(state, novelty) -> float:
+    """Surprise = (1 - match)/2 — формула специалиста (0 = полное совпадение)."""
+    s = np.asarray(state, dtype=np.float64)
+    v = np.asarray(novelty, dtype=np.float64)
+    ns, nv = float(np.linalg.norm(s)), float(np.linalg.norm(v))
+    if ns == 0.0 or nv == 0.0:
+        return 1.0
+    match = float(s @ v) / (ns * nv)
+    return (1.0 - match) / 2.0
+
+
+def compose_with_surprise(state, novelty, threshold=SURPRISE_THRESHOLD,
+                          gain=SURPRISE_GAIN, cap=STATE_CAP):
+    """Впечатление сцены (ответ специалиста, B3): ГЕЙТ + АККУМУЛЯТОР.
+
+    Гейт: surprise < threshold (дубль/похожее) -> состояние unchanged.
+    Иначе аккумулятор: S <- S + λ·V,  λ = 1 + gain·surprise/threshold
+    (на пороге λ = 1 + gain = 3 >= 2 — требование «λ≥2» из ответа),
+    затем ограничение |S|∞ <= cap: закреплённая память держится, пока
+    surprise не превысит (cap-1)·threshold/gain (=0.225 при cap=4, gain=2).
+
+    Аккумулятор ВЕЩЕСТВЕННЫЙ: в int8 теряется величина накопления, и любое
+    λ>1 переворачивало бы все спорные биты разом (нет градации — замечание
+    по коду специалиста). Чтение: readback(state) -> int8 ±1.
+
+    Возвращает (новое_состояние: float-вектор, surprise: float)."""
+    s = np.asarray(state, dtype=np.float64).copy()
+    v = np.asarray(novelty, dtype=np.float64)
+    surprise = surprise_of(s, v)
+    if surprise < threshold:
+        return s, surprise
+    lam = 1.0 + gain * surprise / threshold
+    s = s + lam * v
+    m = float(np.max(np.abs(s)))
+    if m > cap:
+        s *= cap / m
+    return s, surprise
