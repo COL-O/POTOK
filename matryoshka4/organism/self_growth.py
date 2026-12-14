@@ -210,14 +210,16 @@ class SelfGrowth:
             # фильтр по place — на Python-стороне
             all_rows = cl.run(
                 "?[src, field, dst, status, t_scale, p_scale, e_scale, "
-                "w, last_used, hits] := *living_edge{src, field, dst, "
-                "status, t_scale, p_scale, e_scale, w, last_used, hits}"
+                "w, last_used, hits, level_z] := *living_edge{src, "
+                "field, dst, status, t_scale, p_scale, e_scale, w, "
+                "last_used, hits, level_z}"
             )["rows"]
             rows = [r for r in all_rows if str(r[5]) == "саморост"]
         except Exception as e:  # noqa: BLE001
             return {"error": str(e), "decayed": 0, "removed": 0}
         decayed = removed = 0
-        for (src, field, dst, status, t_sc, p_sc, e_sc, w, t0, hits) in rows:
+        for (src, field, dst, status, t_sc, p_sc, e_sc, w, t0, hits,
+                 lvl) in rows:
             dt_days = max(0.0, (now - float(t0)) / 86400.0)
             w_new = float(w) * math.exp(-LAMBDA_DAY * dt_days)
             if w_new < W_MIN:
@@ -235,11 +237,13 @@ class SelfGrowth:
                     # сбрасывается при каждом вызове)
                     cl.run(
                         "?[src, field, dst, status, t_scale, p_scale, "
-                        "e_scale, w, last_used, hits] <- $data "
+                        "e_scale, w, last_used, hits, level_z] <- $data "
                         ":put living_edge {src, field, dst, status, "
-                        "t_scale, p_scale, e_scale, w, last_used, hits}",
+                        "t_scale, p_scale, e_scale, w, last_used, hits, "
+                        "level_z}",
                         {"data": [[src, field, dst, int(status), t_sc,
-                                   p_sc, e_sc, round(w_new, 5), t0, hits]]})
+                                   p_sc, e_sc, round(w_new, 5), t0, hits,
+                                   lvl]]})
                     decayed += 1
                 except Exception:  # noqa: BLE001
                     continue

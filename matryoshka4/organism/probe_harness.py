@@ -700,6 +700,48 @@ def _p_tech_hemispheres(ctx) -> str:
             f"cos={pr['cos']}, честный None ✓")
 
 
+def _p_module_survey(ctx) -> str:
+    """Опрос модулей (слово основателя): все органы опрошены «что могут»,
+    документация влита в tech-базу, поиск по усвоенному находит органы,
+    аудит стыковки Холобионта с новой сеткой."""
+    try:
+        from . import tech_domain as td
+    except ImportError:
+        import tech_domain as td
+    #1. опрос всех органов реестра
+    s = td.survey_modules()
+    _need(len(s) == 84, f"опрошено {len(s)} вместо84")
+    _need(sum(1 for r in s if r["api"]) >= 50,
+          "слишком мало органов с публичным API")
+    b2h = next(r for r in s if r["module_id"] == "book_to_holo")
+    _need("grow_book" in b2h["api"], f"API book_to_holo: {b2h['api']}")
+    #2. документация → tech-база (временная), поиск = «что усвоилось»
+    tmp = os.path.join(tempfile.mkdtemp(prefix="survey-"), "tech")
+    ing = td.ingest_module_docs(db_path=tmp, survey=s)
+    _need(ing["ingested"] == 84, f"влито {ing}")
+    found = td.learn_modules("4800000 соратники холобионт", db_path=tmp)
+    _need(found and found[0]["module_id"] == "polyphonic_biocenosis",
+          f"усвоение холобионта не найдено: {found}")
+    found2 = td.learn_modules("живая русская фраза развёртка образа",
+                              db_path=tmp)
+    _need(found2 and found2[0]["module_id"] == "speech_unroll",
+          f"усвоение речи не найдено: {found2}")
+    #3. аудит: стык Холобионта с новой координатной сеткой (честный отчёт;
+    # если стык однажды появится — проба просто назовёт его, не падая)
+    holo = next(r for r in s if r["module_id"] == "polyphonic_biocenosis")
+    stack_touch = [m for m in ("coord_lattice", "holo_universe",
+                               "project_memory", "tech_domain",
+                               "book_to_holo", "speech_unroll")
+                   if m in holo.get("refs_out_names", [])]
+    touch_txt = ("ЕСТЬ: " + ", ".join(stack_touch)) if stack_touch else "НЕТ"
+    return (f"опрошено {len(s)} (API {sum(1 for r in s if r['api'])}, "
+            f"тесты {sum(1 for r in s if r['has_test'])}), "
+            f"влито в tech {ing['ingested']}, "
+            f"усвоение: «4800000»→{found[0]['module_id']}, "
+            f"«фраза»→{found2[0]['module_id']}; "
+            f"Холобионт↔coord_lattice: стык {touch_txt}")
+
+
 # ── реестр проб ─────────────────────────────────────────────────────────
 class Probe:
     def __init__(self, pid: str, group: str, title: str,
@@ -767,6 +809,10 @@ PROBES: List[Probe] = [
     Probe("tech-hemispheres", "полушария",
           "worldview/tech.db, ленивость, изоляция, мост на hv_int8",
           _p_tech_hemispheres),
+    # — опрос модулей и усвоение документации (слово основателя) —
+    Probe("module-survey", "опрос",
+          "84 органа опрошены, док в tech-базе, усвоение, аудит Холобионта",
+          _p_module_survey),
     # — живой режим —
     Probe("live-library", "живой", "в живой базе есть книги",
           _p_live_library, live=True),
