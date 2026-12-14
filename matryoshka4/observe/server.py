@@ -24,7 +24,8 @@ from flask import Flask, jsonify, request, send_from_directory, render_template_
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 DATA_DIR = WORKSPACE_ROOT / "matryoshka4" / "data" / "openobserve"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
-DB_PATH = DATA_DIR / "openobserve.db"
+DB_PATH = Path(os.environ.get("OBSERVE_DB") or
+               (DATA_DIR / "openobserve.db"))
 
 app = Flask(__name__, static_folder="ui")
 db_lock = threading.RLock()
@@ -234,6 +235,12 @@ def ingest_json(org, stream):
         for r in records:
             # 1. Пропускаем через VRL Ingest Pipeline
             transformed = apply_vrl_pipeline(stream, r)
+            # 1b. Рабочие процессы: realtime-конвейеры (Condition→Function→
+            #     Destination), обогащение по справочникам, алерты+вебхуки
+            try:
+                transformed = wf_on_ingest(cur, stream, transformed)
+            except Exception:
+                pass
             # 2. Проверяем правила алертов в реальном времени
             check_alerts_on_record(cur, stream, transformed)
             processed_records.append(transformed)
@@ -271,6 +278,12 @@ def ingest_json(org, stream):
 
         conn.commit()
         conn.close()
+
+    # remote-назначения и вебхуки-рефлексы — после коммита, вне блокировки
+    try:
+        wf_flush_remotes()
+    except Exception:
+        pass
 
     return jsonify({
         "code": 200,
@@ -498,6 +511,22 @@ def web_dashboard():
         with open(ui_path, "r", encoding="utf-8") as f:
             return f.read(), 200, {"Content-Type": "text/html; charset=utf-8"}
     return "OpenObserve Dashboard UI Loading...", 200
+
+
+# ── Рабочие процессы (Pipelines / Enrichment / Functions / Alerts) ─────
+try:
+    try:
+        from matryoshka4.observe import workflows as _wf
+    except ImportError:  # запуск скриптом: python3 observe/server.py
+        import workflows as _wf
+    _wf.register(app, get_db, db_lock, ensure_stream_table,
+                 apply_vrl_pipeline)
+    wf_on_ingest = _wf.on_ingest
+    wf_flush_remotes = _wf.flush_remotes
+except Exception as _wf_exc:  # сервер живёт даже если рабочие процессы легли
+    print(f"[O2] Рабочие процессы НЕ подняты: {_wf_exc}")
+    wf_on_ingest = lambda cur, stream, rec: rec  # noqa: E731
+    wf_flush_remotes = lambda: 0  # noqa: E731
 
 
 if __name__ == "__main__":
