@@ -40,13 +40,39 @@ _LEGACY_LEVEL = -1  # level_z не назначен (существующие р
 OMEGA_RECOG_MIN = 0.15    # узнавание Ω₀: cos(Ω, закон) >= 0.15 (R2)
 OMEGA_DAMAGED_MIN = 0.05  # живучесть: Ω с30% потерь >= 0.05 = 5σ (R3)
 
-_COORD_LATTICE = """
+_LEVEL_UNIVERSAL = -1  # внеэтажная ось/запись (этаж не назначен)
+
+# R7 (ОТВЕТ-3): базис отпочкования —6 осей-генераторов (правила пространства,
+# НЕ предметы). Складываются в axis_atlas при старте (ensure_schema).
+BASIS_AXES = [
+    "ось_формы_и_границ",        # где начинается и кончается объект
+    "ось_внутреннего_состава",   # из каких микро-сеток сложен вглубь
+    "ось_энергии_и_действия",    # что объект делает / веполь
+    "ось_времени_и_цикла",       # откуда возник и во что переходит
+    "ось_среды_и_связей",        # с какими соседними облаками стыкуется
+    "ось_смысла_и_пользы",       # усиливает ли жизнь и устойчивость
+]
+
+# R10 (ОТВЕТ-4): ГЛАВНЫЙ носитель смысла — tensor_hv (свёрнутый тензор
+# 10 000D) + depth; dx/dy/dz — только 3D-проекция для HNSW (coarse).
+_COORD_LATTICE_OLD = """
 :create coord_lattice {
     parent_id: String, node_id: String, axis_id: Int =>
     local_vec: <F32; 3>, dx: Float, dy: Float, dz: Float,
     scale_factor: Float, box_extent: Float, level_z: Int, status: Int,
     source_book: String, phase_angle: Float, valid_at: Validity
 }"""
+
+_COORD_LATTICE = """
+:create coord_lattice {
+    parent_id: String, node_id: String, axis_id: Int =>
+    local_vec: <F32; 3>, dx: Float, dy: Float, dz: Float,
+    scale_factor: Float, box_extent: Float, level_z: Int, status: Int,
+    source_book: String, phase_angle: Float, tensor_hv: Bytes, depth: Int,
+    valid_at: Validity
+}"""
+
+_PROBE_LATTICE = "?[node_id, tensor_hv] := *coord_lattice{node_id, tensor_hv}"
 
 _AXIS_ATLAS = """
 :create axis_atlas {
@@ -135,110 +161,13 @@ CORE_GENOME_SEED: List[Dict[str, Any]] = [
      "text": "Пропуск любого модуля = неполноценный проект.",
      "author": "КОНЦЕПТ-НАНО-НЕЙРОСЕТИ", "polarity": 1.0,
      "source": "manually_created"},
-    # ——— архетипы: скелет специалиста №2 (R5) —24 по4 на этаж Z=0..5 ———
+    # ——— архетипы: R6 (ОТВЕТ-3) — только1 калибровочный (Яблоко);
+    # остальные система выращивает сама (book_to_holo, созревание ≥15) ———
     {"entry_id": "arch_apple", "kind": "archetype", "title": "Яблоко",
      "text": "Инвариант класса: плод дерева, наличие семян, съедобная мякоть, "
              "форма с углублением.",
      "author": "СООБЩЕНИЕ-11", "polarity": 1.0, "source": "manually_created",
      "level_z": 2},
-    # Z=0 — микромир и материя
-    {"entry_id": "arch_atom_element", "kind": "archetype",
-     "title": "Атом-элемент", "text": "Вещество/структура.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 0},
-    {"entry_id": "arch_dna_code", "kind": "archetype",
-     "title": "ДНК-код", "text": "Носитель наследственности/информации.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 0},
-    {"entry_id": "arch_wave_field", "kind": "archetype",
-     "title": "Волна-поле", "text": "Колебание/энергия.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 0},
-    {"entry_id": "arch_crystal_lattice", "kind": "archetype",
-     "title": "Кристаллическая решётка", "text": "Устойчивый порядок.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 0},
-    # Z=1 — стихии и физика среды
-    {"entry_id": "arch_sun_star", "kind": "archetype",
-     "title": "Солнце-звезда", "text": "Источник энергии/света.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 1},
-    {"entry_id": "arch_water_flow", "kind": "archetype",
-     "title": "Вода-поток", "text": "Среда/поток/адаптация.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 1},
-    {"entry_id": "arch_soil_earth", "kind": "archetype",
-     "title": "Почва-земля", "text": "Опора/питание/накопление.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 1},
-    {"entry_id": "arch_wind_atmosphere", "kind": "archetype",
-     "title": "Ветер-атмосфера", "text": "Перенос/внешнее давление.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 1},
-    # Z=2 — живая природа и растения
-    {"entry_id": "arch_tree", "kind": "archetype",
-     "title": "Дерево", "text": "Вертикаль/корни-крона/устойчивость.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 2},
-    {"entry_id": "arch_mycorrhiza", "kind": "archetype",
-     "title": "Микориза", "text": "Скрытая сеть обмена/симбиоз.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 2},
-    {"entry_id": "arch_seed", "kind": "archetype",
-     "title": "Семя", "text": "Свёрнутый потенциал роста.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 2},
-    # Z=3 — живые организмы и поведение
-    {"entry_id": "arch_bee_insect", "kind": "archetype",
-     "title": "Пчела-насекомое", "text": "Опылитель/коллективный труд.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 3},
-    {"entry_id": "arch_bird_flock", "kind": "archetype",
-     "title": "Птичья стая", "text": "Согласованное движение/ритм.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 3},
-    {"entry_id": "arch_root_system", "kind": "archetype",
-     "title": "Корневая система", "text": "Питание и удержание в кризис.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 3},
-    {"entry_id": "arch_immune_barrier", "kind": "archetype",
-     "title": "Иммунный барьер", "text": "Защита границ/фильтр чужого.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 3},
-    # Z=4 — человек, труд и общество
-    {"entry_id": "arch_artisan_creator", "kind": "archetype",
-     "title": "Мастер-создатель", "text": "Мастер/селекционер/созидатель.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 4},
-    {"entry_id": "arch_community_artel", "kind": "archetype",
-     "title": "Община-артель", "text": "Община/взаимопомощь.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 4},
-    {"entry_id": "arch_tool_craft", "kind": "archetype",
-     "title": "Инструмент-ремесло", "text": "Инструмент/усилитель человека.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 4},
-    {"entry_id": "arch_book_knowledge", "kind": "archetype",
-     "title": "Книга-знание", "text": "Передача опыта во времени.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 4},
-    # Z=5 — высшие законы и смыслы
-    {"entry_id": "arch_harmony_sarvodaya", "kind": "archetype",
-     "title": "Гармония-Сарводая", "text": "Благо для всех/баланс.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 5},
-    {"entry_id": "arch_truth_satyagraha", "kind": "archetype",
-     "title": "Истина-Сатьяграха", "text": "Истина/непротиворечивость.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 5},
-    {"entry_id": "arch_bridge_ingression", "kind": "archetype",
-     "title": "Мост-ингрессия", "text": "Связующее звено Богданова.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 5},
-    {"entry_id": "arch_cycle_renewal", "kind": "archetype",
-     "title": "Цикл-обновление", "text": "Круговорот и эволюция.",
-     "author": "специалист (скелет24)", "polarity": 1.0,
-     "source": "manually_created", "level_z": 5},
 ]
 
 _HNSW_MACRO = """
@@ -288,6 +217,13 @@ def fibonacci_direction(axis_id: int) -> Tuple[float, float, float]:
     return (r_xy * math.cos(theta), r_xy * math.sin(theta), z)
 
 
+def _as_bytes(v: Any) -> bytes:
+    """tensor_hv: bytes | int8-массив → bytes для столбца Bytes."""
+    if isinstance(v, np.ndarray):
+        return v.astype(np.int8).tobytes()
+    return bytes(v) if v else b""
+
+
 def _chunks(rows: Sequence[List[Any]], size: int = BATCH_SIZE):
     for i in range(0, len(rows), size):
         yield rows[i:i + size]
@@ -327,11 +263,25 @@ class HoloUniverse:
         """Идемпотентное создание схемы Г1 (+ миграция живых таблиц)."""
         info: Dict[str, Any] = {"created": [], "migrated": []}
 
-        for name, stmt in (("coord_lattice", _COORD_LATTICE),
-                           ("axis_atlas", _AXIS_ATLAS),
+        # R10: coord_lattice с tensor_hv/depth (свежая — сразу новая;
+        # старая без полей — миграция с копией строк)
+        if not self._relation_exists("coord_lattice", "node_id"):
+            if self._try(_COORD_LATTICE):
+                info["created"].append("coord_lattice")
+        elif not self._has_field(_PROBE_LATTICE):
+            self._migrate_lattice()
+            info["migrated"].append("coord_lattice")
+
+        for name, stmt in (("axis_atlas", _AXIS_ATLAS),
                            ("macro_union", _MACRO_UNION)):
             if self._try(stmt):
                 info["created"].append(name)
+
+        # R7: базис отпочкования —6 осей-генераторов (внеэтажные, -1),
+        # идемпотентный :put при каждом ensure
+        for _ax in BASIS_AXES:
+            self.register_axis(_ax, _LEVEL_UNIVERSAL)
+        info["basis_axes"] = len(BASIS_AXES)
 
         # A3: living_node += archetype_id, polarity
         # (свежая база — сразу новая схема; старая без полей — миграция)
@@ -360,6 +310,34 @@ class HoloUniverse:
         if self._try(_HNSW_MACRO):
             info["created"].append("coord_lattice:macro_idx")
         return info
+
+    def _migrate_lattice(self) -> None:
+        """Добавляет tensor_hv/depth в coord_lattice, сохраняя строки (R10)."""
+        tmp = "mig_holo_coord_lattice"
+        self._try(f"::remove {tmp}")
+        self._try(_COORD_LATTICE.replace("coord_lattice", tmp, 1))
+        cols = ["parent_id", "node_id", "axis_id", "local_vec", "dx", "dy",
+                "dz", "scale_factor", "box_extent", "level_z", "status",
+                "source_book", "phase_angle", "valid_at"]
+        binds = ", ".join(cols)
+        data = self.client.run(f"?[{binds}] := *coord_lattice{{{binds}}}")["rows"]
+        full = cols + ["tensor_hv", "depth"]
+        full_binds = ", ".join(full)
+        # порядок значений = порядку full_binds (cols, где valid_at последний,
+        # + tensor_hv, depth); Validity читается как [ts, flag] и через
+        # параметр не кладётся — переписываем в ASSERT
+        enriched = [list(r[:13]) + ["ASSERT", b"", 0] for r in data]
+        for chunk in _chunks(enriched):
+            self.client.run(
+                f"?[{full_binds}] <- $d :put {tmp}{{{full_binds}}}",
+                {"d": chunk})
+        self.client.run("::remove coord_lattice")
+        self.client.run(_COORD_LATTICE)
+        for chunk in _chunks(enriched):
+            self.client.run(
+                f"?[{full_binds}] <- $d :put coord_lattice{{{full_binds}}}",
+                {"d": chunk})
+        self._try(f"::remove {tmp}")
 
     def _migrate_core(self) -> None:
         """Добавляет level_z в core_genome, сохраняя записи (R5)."""
@@ -437,9 +415,10 @@ class HoloUniverse:
         """Регистрирует ось свойства (канон hv_int8, ключ — prop_name)."""
         if not prop_name:
             raise ValueError("prop_name обязателен")
-        if not (_LEVEL_MIN <= level_z <= _LEVEL_MAX):
+        if not (_LEVEL_UNIVERSAL <= level_z <= _LEVEL_MAX):
             raise ValueError(
-                f"level_z вне диапазона {_LEVEL_MIN}..{_LEVEL_MAX}")
+                f"level_z вне диапазона {_LEVEL_UNIVERSAL}..{_LEVEL_MAX} "
+                f"({_LEVEL_UNIVERSAL} = внеэтажная ось)")
         axis_id = axis_id_of(prop_name)
         ux, uy, uz = fibonacci_direction(axis_id)
         self.client.run(
@@ -492,11 +471,13 @@ class HoloUniverse:
                 int(row["level_z"]), int(row.get("status", 1)),
                 str(row.get("source_book", "")),
                 float(row.get("phase_angle", 0.0)),
+                _as_bytes(row.get("tensor_hv", b"")),
+                int(row.get("depth", 0)),
                 "ASSERT",
             ])
         cols = ("parent_id, node_id, axis_id, local_vec, dx, dy, dz, "
                 "scale_factor, box_extent, level_z, status, source_book, "
-                "phase_angle, valid_at")
+                "phase_angle, tensor_hv, depth, valid_at")
         total = 0
         for chunk in _chunks(out):
             self.client.run(

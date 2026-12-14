@@ -113,9 +113,23 @@ class TestAxisAtlas(unittest.TestCase):
         with self.assertRaises(ValueError):
             u.register_axis("ось", 6)
         with self.assertRaises(ValueError):
-            u.register_axis("ось", -1)
-        with self.assertRaises(ValueError):
             u.register_axis("", 0)
+        # R7: -1 = внеэтажная ось-генератор (базис) — разрешён
+        u.register_axis("внеэтажная_ось", -1)
+        self.assertEqual(u.get_axis("внеэтажная_ось")["level_z"], -1)
+
+    def test_basis_axes_seeded(self):
+        """R7: ensure_schema складывает6 осей базиса отпочкования."""
+        from matryoshka4.organism.holo_universe import BASIS_AXES
+        u = _universe()
+        u.ensure_schema()
+        self.assertEqual(len(BASIS_AXES), 6)
+        for name in BASIS_AXES:
+            ax = u.get_axis(name)
+            self.assertIsNotNone(ax, f"ось базиса «{name}» не в атласе")
+            self.assertEqual(ax["level_z"], -1)
+        u.ensure_schema()  # идемпотентность
+        self.assertIsNotNone(u.get_axis(BASIS_AXES[0]))
 
 
 class TestLattice(unittest.TestCase):
@@ -220,17 +234,15 @@ class TestCoreGenome(unittest.TestCase):
         self.assertEqual(e["level_z"], 2)  # этаж из скелета R5
         self.assertIsNone(self.u.get_core_entry("нет_такого"))
 
-    def test_skeleton_24_by_floors(self):
-        """R5: скелет специалиста —24 архетипа по4 на этаж Z=0..5."""
+    def test_single_calibration_archetype(self):
+        """R6 (ОТВЕТ-3): снят ручной скелет24 — остаётся1 калибровочный."""
         self.u.seed_core_genome()
         rows = self.u.client.run(
             "?[entry_id, level_z] := *core_genome{entry_id, kind: "
             "'archetype', level_z}")["rows"]
-        self.assertEqual(len(rows), 24)
-        self.assertEqual(len({r[0] for r in rows}), 24, "дубли entry_id")
-        for z in range(6):
-            self.assertEqual(sum(1 for _, lz in rows if lz == z), 4,
-                             f"этаж Z={z} должен иметь4 архетипа")
+        self.assertEqual(len(rows), 1, "ручные архетипы должны быть сняты")
+        self.assertEqual(rows[0][0], "arch_apple")
+        self.assertEqual(rows[0][1], 2)
 
     def test_migration_adds_level_z(self):
         """Старая core_genome без level_z → миграция с сохранением записей."""

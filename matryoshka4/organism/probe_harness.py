@@ -356,14 +356,18 @@ def _p_apple_archetype(ctx) -> str:
     u.seed_core_genome()
     arch = u.get_core_entry("arch_apple")
     _need(arch is not None, "архетип arch_apple не в core_genome")
-    # R5: скелет специалиста —24 архетипа по4 на этаж Z=0..5
-    floors = u.client.run(
-        "?[entry_id, level_z] := *core_genome{entry_id, kind: 'archetype', "
-        "level_z}")["rows"]
-    _need(len(floors) == 24, f"архетипов {len(floors)} != 24 (скелет R5)")
-    for z in range(6):
-        n_z = sum(1 for _, lz in floors if lz == z)
-        _need(n_z == 4, f"этаж Z={z}: {n_z} архетипов != 4")
+    # R6/R7 (ОТВЕТ-3):1 калибровочный архетип +6 осей базиса
+    arch = u.client.run(
+        "?[entry_id] := *core_genome{entry_id, kind: 'archetype'}")["rows"]
+    _need(len(arch) == 1 and arch[0][0] == "arch_apple",
+          f"калибровочных архетипов {len(arch)} != 1 (R6)")
+    try:
+        from . import holo_universe as hu
+    except ImportError:
+        import holo_universe as hu
+    for ax_name in hu.BASIS_AXES:
+        _need(u.get_axis(ax_name) is not None,
+              f"ось базиса «{ax_name}» не в атласе (R7)")
     hv = hdc.hv_int8("arch_apple")
     rng = np.random.default_rng(42)
     damaged = hv.copy()
@@ -481,6 +485,106 @@ def _p_apple_garden(ctx) -> str:
             f"union {len(rows)} записи")
 
 
+# ── Г2-блок: шаги 4–5 ОТВЕТ-4 (пульсация и речь) ──────────────────────
+def _p_pulse_resonance(ctx) -> str:
+    """Стык: coord_lattice ↔ осцилляторы Курамото ↔ торможение Амосова
+    ↔ нанопроволоки проводимости (ОТВЕТ-4, шаг 4)."""
+    try:
+        from . import pulsation
+    except ImportError:
+        import pulsation
+    u = _holo(ctx)
+    u.put_lattice_batch([
+        {"parent_id": "ROOT", "node_id": "node_роща", "prop_name": "роща",
+         "dx": 0.0, "dy": 0.0, "dz": 0.0, "scale_factor": 1.0,
+         "box_extent": 4.0, "level_z": 2, "status": 1,
+         "source_book": "probe", "phase_angle": 0.0},
+    ] + [
+        {"parent_id": "node_роща", "node_id": f"prop_роща_{p}",
+         "prop_name": p, "dx": 0.0, "dy": 0.0, "dz": 0.0,
+         "scale_factor": 0.01, "box_extent": 0.05, "level_z": 1,
+         "status": (-1 if p == "свет" else 1),
+         "source_book": "probe", "phase_angle": float(i)}
+        for i, p in enumerate(("корень", "ветер", "свет"))
+    ])
+    st = pulsation.pulsate(u, question="роща", steps=120)
+    # в чистой базе уже могут лежать строки других проб — свои4 обязательны
+    _need(st["oscillators"] >= 4, f"осцилляторы не загружены: {st}")
+    _need(st["coherence"] >= 0.9,
+          f"контекст не вошёл в резонанс: r={st['coherence']}")
+    _need(st["inhibitors"] == 1, "шумовой узел (−1) не подхватился")
+    _need("node_роща" in st["excited"],
+          f"вопрос не возбудил узел: {st['excited']}")
+    ph = u.client.run(
+        "?[phase_angle] := *coord_lattice{parent_id: 'ROOT', "
+        "node_id: 'node_роща', phase_angle}")["rows"]
+    _need(ph and 0.0 <= float(ph[0][0]) <= 2 * math.pi + 0.01,
+          "phase_angle не записан обратно")
+    # шумовой узел в антифазе контекста
+    rows = dict(u.client.run(
+        "?[node_id, phase_angle] := *coord_lattice{parent_id: 'node_роща', "
+        "node_id, phase_angle}")["rows"])
+    pos = [float(v) for k, v in rows.items() if k != "prop_роща_свет"]
+    phi = float(np.angle(np.exp(1j * np.array(pos)).sum()))
+    delta = abs((float(rows["prop_роща_свет"]) - phi - math.pi
+                 + math.pi) % (2 * math.pi) - math.pi)
+    _need(delta < 0.35, f"шум не в антифазе: delta={delta:.3f}")
+    # нанопроволоки: подтверждённая стыковка усиливает, мёртвая отмирает
+    u.put_union("bridge::node_роща::node_яблоко", "Мост роща ↔ яблоко",
+                [("node_роща", u.get_axis("роща")["axis_id"], 1.0),
+                 ("node_яблоко", u.get_axis("роща")["axis_id"], 1.0)])
+    c1 = pulsation.conductivity_cycle(u, lam=0.0)
+    _need(c1["boosted"] >= 1, f"проволока не создана: {c1}")
+    c2 = pulsation.conductivity_cycle(u, lam=10.0)
+    _need(c2["removed"] >= 1, f"мёртвая проволока не отмерла: {c2}")
+    return (f"резонанс r={st['coherence']} (шум в антифазе, Δ={delta:.2f}), "
+            f"проволока +1/−1")
+
+
+def _p_speech_unroll(ctx) -> str:
+    """Стык: тензорный образ ↔ послойная развёртка ↔ русская фраза
+    (ОТВЕТ-4, шаг 5): Z5 → природный мост → LF Мельчука + морфология."""
+    try:
+        from . import speech_unroll
+    except ImportError:
+        import speech_unroll
+    u = _holo(ctx)
+    # изоляция: детей node_роща от других проб убираем — видим только свои
+    # (ключ coord_lattice — тройной parent_id, node_id, axis_id)
+    for pid, nid, aid in u.client.run(
+            "?[parent_id, node_id, axis_id] := "
+            "*coord_lattice{parent_id, node_id, axis_id}"
+    )["rows"]:
+        if str(pid) == "node_роща":
+            u.client.rm("coord_lattice",
+                        [{"parent_id": pid, "node_id": nid,
+                          "axis_id": aid}])
+    u.put_lattice_batch([
+        {"parent_id": "ROOT", "node_id": "node_роща", "prop_name": "роща",
+         "dx": 0.0, "dy": 0.0, "dz": 0.0, "scale_factor": 1.0,
+         "box_extent": 4.0, "level_z": 2, "status": 1,
+         "source_book": "probe", "phase_angle": 0.0},
+        {"parent_id": "node_роща", "node_id": "prop_долг", "prop_name": "долг",
+         "dx": 0.0, "dy": 0.0, "dz": 0.0, "scale_factor": 0.01,
+         "box_extent": 0.05, "level_z": 5, "status": 1,
+         "source_book": "probe", "phase_angle": 0.0},
+        {"parent_id": "node_роща", "node_id": "prop_корень",
+         "prop_name": "корень", "dx": 0.0, "dy": 0.0, "dz": 0.0,
+         "scale_factor": 0.01, "box_extent": 0.05, "level_z": 2,
+         "status": 1, "source_book": "probe", "phase_angle": 0.0},
+    ])
+    out = speech_unroll.unroll_speech(u, "роща")
+    _need(out["invariant"] == "долг" and out["invariant_floor"] == 5,
+          f"высший инвариант не Z5: {out}")
+    _need(out["bridge"] == "корень",
+          f"природный мост не найден: {out}")
+    _need(out["phrase"] == "Роща — долг через корень.",
+          f"фраза собрана неверно: {out['phrase']!r}")
+    _need("Z5" in out["steps"][0] and "Z1..2" in out["steps"][1],
+          f"порядок чтения слоёв нарушен: {out['steps']}")
+    return f"инвариант Z5 → мост Z1..2 → «{out['phrase']}»"
+
+
 # ── пробы живого режима (целостность на текущей базе) ──────────────────
 def _p_live_library(ctx) -> str:
     lib = get_book_worldview().library()
@@ -576,6 +680,13 @@ PROBES: List[Probe] = [
           _p_hdc_genome),
     Probe("apple-garden", "макро", "рекурсия сетки, фильтр-макро, стыковка",
           _p_apple_garden),
+    # — Г2-блок4–5: шаги ОТВЕТ-4 (пульсация и речь) —
+    Probe("pulse-resonance", "пульс",
+          "Курамото-резонанс, торможение Амосова, нанопроволоки",
+          _p_pulse_resonance),
+    Probe("speech-unroll", "речь",
+          "развёртка: Z5 → природный мост → LF Мельчука",
+          _p_speech_unroll),
     # — живой режим —
     Probe("live-library", "живой", "в живой базе есть книги",
           _p_live_library, live=True),
