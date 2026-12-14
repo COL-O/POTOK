@@ -18,10 +18,31 @@ import urllib.error
 O2_URL = "http://127.0.0.1:5080"
 ORG = "default"
 
+def _o2_auth_headers() -> dict:
+    """Basic-auth настоящего O2: env → secrets-файл → без заголовка (клон)."""
+    import base64
+    from pathlib import Path
+    email = os.environ.get("O2_EMAIL", "").strip()
+    password = os.environ.get("O2_PASSWORD", "").strip()
+    if not email:
+        try:
+            secret = Path.home() / ".config/domovoy/secrets/openobserve-root.txt"
+            lines = secret.read_text(encoding="utf-8").splitlines()
+            email, password = lines[0].strip(), lines[1].strip()
+        except Exception:
+            return {}
+    if not email:
+        return {}
+    token = base64.b64encode(f"{email}:{password}".encode()).decode()
+    return {"Authorization": f"Basic {token}"}
+
+
 def send_to_o2(stream: str, record: dict):
     url = f"{O2_URL}/api/{ORG}/{stream}/_json"
     data = json.dumps(record, ensure_ascii=False).encode("utf-8")
-    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    headers.update(_o2_auth_headers())
+    req = urllib.request.Request(url, data=data, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=3.0) as resp:
             return resp.status == 200
