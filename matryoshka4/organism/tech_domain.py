@@ -61,9 +61,10 @@ _WORLDVIEW_UNIVERSE: Dict[str, HoloUniverse] = {}
 
 
 def default_tech_db() -> str:
-    """Путь data/cozo/tech_domain.db относительно matryoshka4."""
+    """Путь data/cozo/tech_domain — папка rocksdb (ОТВЕТ-5 ч.6: tech на
+    rocksdb; при недоступности движка — файл sqlite по тому же пути)."""
     base = Path(__file__).resolve().parent.parent
-    return str(base / "data" / "cozo" / "tech_domain.db")
+    return str(base / "data" / "cozo" / "tech_domain")
 
 
 def default_worldview_db() -> str:
@@ -72,12 +73,17 @@ def default_worldview_db() -> str:
     return str(base / "data" / "cozo" / "living.db")
 
 
-def tech_universe(db_path: Optional[str] = None) -> HoloUniverse:
-    """Ленивое открытие tech-полушария (один файл — один синглтон)."""
+def tech_universe(db_path: Optional[str] = None,
+                  backend: str = "rocksdb") -> HoloUniverse:
+    """Ленивое открытие tech-полушария (один путь — один синглтон).
+
+    Бэкенд по умолчанию rocksdb (совет ОТВЕТ-5 ч.6: большие технические
+    массивы, HNSW без фрагментации); при недоступности движка HoloUniverse
+    сам откатывается на sqlite (проверено в тесте)."""
     path = db_path or default_tech_db()
     u = _TECH_UNIVERSE.get(path)
     if u is None:
-        u = HoloUniverse(path)
+        u = HoloUniverse(path, backend=backend)
         u.ensure_schema()          # схема координат; Ω₀-законы НЕ сеем:
         _TECH_UNIVERSE[path] = u   # ч.5 — другая строгость фильтров
     return u

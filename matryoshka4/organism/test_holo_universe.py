@@ -291,5 +291,61 @@ class TestCoreGenome(unittest.TestCase):
                   "level_z": 9}])  # этаж вне0..5
 
 
+class TestSettingsOtvet5Ch6(unittest.TestCase):
+    """ОТВЕТ-5 ч.6: индекс by_axis, ограничитель глубины, бэкенды."""
+
+    def _fresh(self) -> HoloUniverse:
+        tmp = tempfile.mkdtemp(prefix="set6_")
+        u = HoloUniverse(str(Path(tmp) / "l.db"))
+        u.ensure_schema()
+        return u
+
+    def test_by_axis_index_created(self):
+        u = self._fresh()
+        # повторное создание индекса падает → _try False = «уже есть»
+        self.assertFalse(u._try(
+            "::index create coord_lattice:by_axis "
+            "{ axis_id, parent_id, node_id }"))
+        # обратный поиск по axis_id (с биндингом полей — по правилу ч.6)
+        u.put_lattice_batch([{
+            "parent_id": "ROOT", "node_id": "node_резонанс",
+            "prop_name": "резонанс", "dx": 0.0, "dy": 0.0, "dz": 0.0,
+            "scale_factor": 1.0, "box_extent": 0.5, "level_z": 1,
+            "status": 1, "source_book": "t", "phase_angle": 0.0}])
+        aid = u.client.run("?[axis_id] := *axis_atlas"
+                           "{prop_name: 'резонанс', axis_id}")["rows"][0][0]
+        got = u.client.run("?[parent_id, node_id] := *coord_lattice"
+                           "{axis_id: $a, parent_id, node_id}", {"a": aid})
+        self.assertEqual(got["rows"], [["ROOT", "node_резонанс"]])
+
+    def test_world_positions_depth_guard(self):
+        """Правило5 ч.6: глубина ≤10 + склейка parent_id == node_id."""
+        u = self._fresh()
+        rows = []
+        for i in range(13):
+            parent = "ROOT" if i == 0 else f"node_{i - 1}"
+            rows.append({"parent_id": parent, "node_id": f"node_{i}",
+                         "prop_name": f"узел{i}", "dx": 1.0, "dy": 0.0,
+                         "dz": 0.0, "scale_factor": 1.0, "box_extent": 0.1,
+                         "level_z": min(i, 5), "status": 1,
+                         "source_book": "t", "phase_angle": 0.0})
+        u.put_lattice_batch(rows)
+        pos = {r[0]: r for r in u.world_positions()}
+        self.assertEqual(len(pos), 11)              # node_0..node_10
+        self.assertIn("node_10", pos)
+        self.assertNotIn("node_11", pos)            # отсечён ограничителем
+        # координаты цепочки точные (склейка есть, не произведение)
+        self.assertEqual(pos["node_5"][1], 6.0)
+
+    def test_backend_fallback(self):
+        tmp = tempfile.mkdtemp(prefix="be_")
+        u = HoloUniverse(str(Path(tmp) / "r"), backend="rocksdb")
+        self.assertIn(u.backend, ("rocksdb", "sqlite"))  # fallback допустим
+        u.client.run(":create t {a: String => b: Int}")
+        u.client.run("?[a, b] <- [['x', 1]] :put t {a, b}")
+        self.assertEqual(u.client.run("?[b] := *t{a: 'x', b}")["rows"],
+                         [[1]])
+
+
 if __name__ == "__main__":
     unittest.main()

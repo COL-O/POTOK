@@ -115,5 +115,20 @@ class TestBridge(unittest.TestCase):
         self.assertEqual(a, b)
 
 
+class TestBackend(unittest.TestCase):
+    def test_tech_default_rocksdb_or_fallback(self):
+        """ОТВЕТ-5 ч.6: tech-полушарие на rocksdb (или sqlite-fallback)."""
+        path = str(Path(tempfile.mkdtemp(prefix="tech-be_")) / "tech")
+        u = tech_universe(path, backend="rocksdb")
+        self.assertIn(u.backend, ("rocksdb", "sqlite"))
+        res = ingest_tech(["Вибрация разрушает сварной шов."], db_path=path)
+        self.assertGreater(res["rows_written"], 0)
+
+    def test_worldview_stays_sqlite(self):
+        path = str(Path(tempfile.mkdtemp(prefix="wv-be_")) / "w.db")
+        w = worldview_universe(path)
+        self.assertEqual(w.backend, "sqlite")
+
+
 if __name__ == "__main__":
     unittest.main()
