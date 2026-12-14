@@ -695,8 +695,9 @@ class SelfHealingEngine:
         elif action_id == "restart_hub_server":
             log_lines.append("[Хаб Исцеление] Перезапуск Цехового Хаба (:8200)...")
             subprocess.run(["pkill", "-f", "http.server 8200"], capture_output=True)
+            subprocess.run(["pkill", "-f", "hub_server.py"], capture_output=True)
             time.sleep(0.3)
-            cmd = f"python3 -m http.server 8200 --directory {WORKSPACE_ROOT}/matryoshka4/core/hub >> /tmp/hub_autoheal.log 2>&1"
+            cmd = f"python3 {WORKSPACE_ROOT}/matryoshka4/core/hub/hub_server.py >> /tmp/hub_autoheal.log 2>&1"
             subprocess.Popen(cmd, shell=True, cwd=str(WORKSPACE_ROOT), start_new_session=True)
             success = False
             for _ in range(10):
