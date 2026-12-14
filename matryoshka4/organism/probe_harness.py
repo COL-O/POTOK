@@ -356,14 +356,18 @@ def _p_apple_archetype(ctx) -> str:
     u.seed_core_genome()
     arch = u.get_core_entry("arch_apple")
     _need(arch is not None, "архетип arch_apple не в core_genome")
-    # R5: скелет специалиста —24 архетипа по4 на этаж Z=0..5
-    floors = u.client.run(
-        "?[entry_id, level_z] := *core_genome{entry_id, kind: 'archetype', "
-        "level_z}")["rows"]
-    _need(len(floors) == 24, f"архетипов {len(floors)} != 24 (скелет R5)")
-    for z in range(6):
-        n_z = sum(1 for _, lz in floors if lz == z)
-        _need(n_z == 4, f"этаж Z={z}: {n_z} архетипов != 4")
+    # R6/R7 (ОТВЕТ-3):1 калибровочный архетип +6 осей базиса
+    arch = u.client.run(
+        "?[entry_id] := *core_genome{entry_id, kind: 'archetype'}")["rows"]
+    _need(len(arch) == 1 and arch[0][0] == "arch_apple",
+          f"калибровочных архетипов {len(arch)} != 1 (R6)")
+    try:
+        from . import holo_universe as hu
+    except ImportError:
+        import holo_universe as hu
+    for ax_name in hu.BASIS_AXES:
+        _need(u.get_axis(ax_name) is not None,
+              f"ось базиса «{ax_name}» не в атласе (R7)")
     hv = hdc.hv_int8("arch_apple")
     rng = np.random.default_rng(42)
     damaged = hv.copy()
