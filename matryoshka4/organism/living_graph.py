@@ -47,10 +47,13 @@ from typing import Any, Dict, List, Optional
 import pycozo
 from flask import Blueprint, jsonify, request
 
-try:  # оба стиля импорта (корень репо / matryoshka4)
-    from matryoshka4.organism.daisy_chat import encode_text, fold512
+try:  # три стиля импорта: пакет установки, корень репо, плоский каталог
+    from .daisy_chat import encode_text, fold512
 except ImportError:  # pragma: no cover
-    from daisy_chat import encode_text, fold512
+    try:
+        from matryoshka4.organism.daisy_chat import encode_text, fold512
+    except ImportError:
+        from daisy_chat import encode_text, fold512
 
 living_bp = Blueprint("living", __name__)
 
