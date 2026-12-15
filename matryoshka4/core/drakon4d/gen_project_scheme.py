@@ -155,6 +155,10 @@ PLANNED = [
     {"program": "PLAN_FLAT",   "name": "Сверка modules/ ↔ flat/",          "src": "PROJECT-PLAN", "state": "gap",     "match": None},
     {"program": "PLAN_SYNTH",  "name": "synthes-potok: установка",         "src": "PROJECT-PLAN", "state": "gap",     "match": None},
     {"program": "PLAN_APK",    "name": "Факт ПОДБОРА: APK и релиз",        "src": "PROJECT-PLAN", "state": "gap",     "match": None},
+    # поиск №91: фрактальность найдена, волна найдена, РА-МАШ-КИ — нет
+    {"program": "PLAN_FRACTAL", "name": "Фрактальность МАТРЁШКА(и): 10 уровней 3^(k−1)", "src": "ФРАКТАЛЬНОСТЬ-ВЫЧИСЛЕНИЙ", "state": "ura", "match": "fractal_matryoshka"},
+    {"program": "PLAN_NANOWAVE", "name": "Нано вживлены в базу: волна подсвечивает узел", "src": "ЕДИНЫЙ-ЖИВОЙ + ЯЗЫК-НАНО", "state": "ura", "match": "mycelium"},
+    {"program": "PLAN_RAMASH64", "name": "РА-МАШ-КИ 6+4 (раскладка 4.8M группами)", "src": "поиск №91: не найдено", "state": "gap", "match": None},
 ]
 
 
