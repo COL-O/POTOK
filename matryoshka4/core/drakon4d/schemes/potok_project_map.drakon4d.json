@@ -1,10 +1,10 @@
 {
  "id": "potok_project_map",
- "title": "ПОТОК — Схема проекта и связей (84 модуля, 10 ветвей, нано-сети, сервисы)",
- "description": "Образная карта проекта языком 4D Д-РА-КОН: корень-замысел → трилемма стыки84 → ветви-семейства → юниты-модули → реальные стыки опроса (308) → нано-сети (4.8 млн моделек по слову основателя: GoKAN 200k, УПК 600k+, биоценоз 220k…) → сервисы и тела. X — контур, Y — ось семейства, Z — когнитивный план, t — готовность. Триты: +1 в строю / 0 частично / −1 не подключён.",
+ "title": "ПОТОК — Два дерева Д-РА-КОН: что есть и что планировалось (УРА!!!)",
+ "description": "Два дерева на языке 4D Д-РА-КОН. ДЕРЕВО ФАКТА: корень → трилемма стыки84 → ветви-семейства → юниты-модули → стыки опроса → Go-организм → нано-сети (4.8 млн моделек по слову основателя) → сервисы. ДЕРЕВО ПЛАНА (смещение X+160): планы из полной документации (13-roadmap, PROJECT-PLAN, models-55) и описаний Русла-сборщика; при совмещении с фактом — событие УРА!!! (n совпало). X — контур, Y — ось, Z — когнитивный план, t — готовность/статус плана.",
  "target_model": "ПОТОК / МАТРЁШКА-4.0 (software project map)",
  "version": "1.0",
- "generated_at": "2026-12-15 05:46:20",
+ "generated_at": "2026-12-15 06:18:03",
  "source": "module_catalog.json (опрос84) + Д-РА-КОН 4D",
  "dimensions": {
   "X": "Программный Контур (worldview −20 · сервисы +20 · холобионт −60 · дракон +60)",
@@ -18,10 +18,15 @@
   "-1": "НЕ ПОДКЛЮЧЁН — живёт вне организма, кандидат на стыковку"
  },
  "stats": {
-  "nodes": 120,
-  "edges": 428,
+  "nodes": 154,
+  "edges": 476,
   "modules": 84,
   "nanonets": 10,
+  "go_organs": 9,
+  "planned": 22,
+  "ura": 13,
+  "planned_partial": 3,
+  "planned_gap": 6,
   "refs": 305,
   "ready": 63,
   "partial": 21,
@@ -1897,6 +1902,443 @@
    "z": 65,
    "t": 1.0,
    "desc": "кооперация обученных пачек по задачам конвейера"
+  },
+  {
+   "id": 60,
+   "name": "FAM_GO-ОРГАНИЗМ",
+   "type": "family",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "x": -90,
+   "y": -40,
+   "z": 70,
+   "t": 1.0,
+   "desc": "Go-часть концепта: пакеты modules/ и flat/ (по docs/13-roadmap и факту репозитория)"
+  },
+  {
+   "id": 70,
+   "name": "Шина bus — 10 дорожек Zero-GC",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "bus",
+   "readiness": "ready",
+   "x": -100,
+   "y": -40,
+   "z": 70,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 71,
+   "name": "Front — 7 органов, HDC→Tsetlin",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "front",
+   "readiness": "ready",
+   "x": -90,
+   "y": -40,
+   "z": 65,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 72,
+   "name": "Polygon — арбитраж, VetoMask",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "polygon",
+   "readiness": "ready",
+   "x": -80,
+   "y": -40,
+   "z": 60,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 73,
+   "name": "Growth — Adversarial Replay",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "growth",
+   "readiness": "ready",
+   "x": -100,
+   "y": -28,
+   "z": 55,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 74,
+   "name": "Stratos — append-only WAL",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "stratos",
+   "readiness": "ready",
+   "x": -90,
+   "y": -28,
+   "z": 50,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 75,
+   "name": "Network — UDP-шлюз Tensor+Graph",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "network",
+   "readiness": "ready",
+   "x": -80,
+   "y": -28,
+   "z": 45,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 76,
+   "name": "bootstrap.sh + Makefile (живой запуск)",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "bootstrap",
+   "readiness": "ready",
+   "x": -100,
+   "y": -16,
+   "z": 40,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 77,
+   "name": "cmd/organism — дашборд :8080",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "cmd_org",
+   "readiness": "ready",
+   "x": -90,
+   "y": -16,
+   "z": 40,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 78,
+   "name": "Workflows — боты синтеза/сферы",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "workflows",
+   "readiness": "ready",
+   "x": -80,
+   "y": -16,
+   "z": 35,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 400,
+   "name": "ЧТО ПЛАНИРОВАЛОСЬ (дерево, X+160)",
+   "type": "planned_root",
+   "branch": "PLANNED",
+   "x": 160,
+   "y": 0,
+   "z": 60,
+   "t": 0.5,
+   "desc": "планы из полной документации (13-roadmap, PROJECT-PLAN, registry/models-55) и описаний Русла-сборщика; смещение X+160 от дерева факта"
+  },
+  {
+   "id": 410,
+   "name": "Шина: 10 дорожек Zero-GC",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_BUS",
+   "readiness": "ura",
+   "x": 160,
+   "y": -40,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: 13-roadmap; состояние: ura"
+  },
+  {
+   "id": 411,
+   "name": "Front: 7 органов и предохранители",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_FRONT",
+   "readiness": "ura",
+   "x": 160,
+   "y": -32,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: 13-roadmap; состояние: ura"
+  },
+  {
+   "id": 412,
+   "name": "Polygon: арбитраж через stratos",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_POLY",
+   "readiness": "ura",
+   "x": 160,
+   "y": -24,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: 13-roadmap; состояние: ura"
+  },
+  {
+   "id": 413,
+   "name": "Growth: 5 предохранителей",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_GROWTH",
+   "readiness": "ura",
+   "x": 160,
+   "y": -16,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: 13-roadmap; состояние: ura"
+  },
+  {
+   "id": 414,
+   "name": "Stratos: WAL + RCU",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_STRAT",
+   "readiness": "ura",
+   "x": 160,
+   "y": -8,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: 13-roadmap; состояние: ura"
+  },
+  {
+   "id": 415,
+   "name": "Network: UDP Tensor+Graph, 128 базисов",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_NET",
+   "readiness": "ura",
+   "x": 160,
+   "y": 0,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: 13-roadmap; состояние: ura"
+  },
+  {
+   "id": 416,
+   "name": "Первый живой запуск (RUN-LOG)",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_RUN",
+   "readiness": "ura",
+   "x": 160,
+   "y": 8,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: ruslo-lab #5; состояние: ura"
+  },
+  {
+   "id": 417,
+   "name": "Дашборд /health /metrics :8080",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_DASH",
+   "readiness": "ura",
+   "x": 160,
+   "y": 16,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: ruslo-lab; состояние: ura"
+  },
+  {
+   "id": 418,
+   "name": "Пробирник в CI (PR #151 Русла)",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_CI",
+   "readiness": "ura",
+   "x": 160,
+   "y": 24,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: #29 Русло; состояние: ura"
+  },
+  {
+   "id": 419,
+   "name": "Хаб: полные исходники (PR #152)",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_HUB",
+   "readiness": "ura",
+   "x": 160,
+   "y": 32,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: #29 Русло; состояние: ura"
+  },
+  {
+   "id": 420,
+   "name": "Боты: synthes-potok и sfera-potok",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_BOTS",
+   "readiness": "ura",
+   "x": 160,
+   "y": 40,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: PROJECT-PLAN; состояние: ura"
+  },
+  {
+   "id": 421,
+   "name": "Опрос84 модуля МАТРЁШКИ",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_MOD84",
+   "readiness": "ura",
+   "x": 190,
+   "y": -40,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: CONCEPT; состояние: ura"
+  },
+  {
+   "id": 422,
+   "name": "Редактор схем Д-РА-КОН 4D",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_DRAKON",
+   "readiness": "ura",
+   "x": 190,
+   "y": -32,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: library; состояние: ura"
+  },
+  {
+   "id": 423,
+   "name": "Нано-сети: 4 800 000 моделек",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_NANO",
+   "readiness": "partial",
+   "x": 190,
+   "y": -24,
+   "z": 55,
+   "t": 0.5,
+   "desc": "источник: слово основателя; состояние: partial"
+  },
+  {
+   "id": 424,
+   "name": "Органы: расширение 24 → 55",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_ORG55",
+   "readiness": "partial",
+   "x": 190,
+   "y": -16,
+   "z": 55,
+   "t": 0.5,
+   "desc": "источник: models-55; состояние: partial"
+  },
+  {
+   "id": 425,
+   "name": "Роботы KUKA в цеху",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_KUKA",
+   "readiness": "partial",
+   "x": 190,
+   "y": -8,
+   "z": 55,
+   "t": 0.5,
+   "desc": "источник: library; состояние: partial"
+  },
+  {
+   "id": 426,
+   "name": "Нагрузка: 100 000 пакетов/сек",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_LOAD",
+   "readiness": "gap",
+   "x": 190,
+   "y": 0,
+   "z": 55,
+   "t": 0.1,
+   "desc": "источник: 13-roadmap Э2; состояние: gap"
+  },
+  {
+   "id": 427,
+   "name": "Сценарии сбоев end-to-end",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_SCEN",
+   "readiness": "gap",
+   "x": 190,
+   "y": 8,
+   "z": 55,
+   "t": 0.1,
+   "desc": "источник: 13-roadmap Э3; состояние: gap"
+  },
+  {
+   "id": 428,
+   "name": "Доска «Круглый стол»",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_BOARD",
+   "readiness": "gap",
+   "x": 190,
+   "y": 16,
+   "z": 55,
+   "t": 0.1,
+   "desc": "источник: PROJECT-PLAN; состояние: gap"
+  },
+  {
+   "id": 429,
+   "name": "Сверка modules/ ↔ flat/",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_FLAT",
+   "readiness": "gap",
+   "x": 190,
+   "y": 24,
+   "z": 55,
+   "t": 0.1,
+   "desc": "источник: PROJECT-PLAN; состояние: gap"
+  },
+  {
+   "id": 430,
+   "name": "synthes-potok: установка",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_SYNTH",
+   "readiness": "gap",
+   "x": 190,
+   "y": 32,
+   "z": 55,
+   "t": 0.1,
+   "desc": "источник: PROJECT-PLAN; состояние: gap"
+  },
+  {
+   "id": 431,
+   "name": "Факт ПОДБОРА: APK и релиз",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_APK",
+   "readiness": "gap",
+   "x": 190,
+   "y": 40,
+   "z": 55,
+   "t": 0.1,
+   "desc": "источник: PROJECT-PLAN; состояние: gap"
+  },
+  {
+   "id": 405,
+   "name": "СОБЫТИЕ УРА!!!",
+   "type": "event",
+   "branch": "PLANNED",
+   "program": "EVENT_URA",
+   "x": 80,
+   "y": 0,
+   "z": 75,
+   "t": 1.0,
+   "desc": "совмещение дерева плана и дерева факта: 13 совпало, 3 частично, 6 ещё в плане"
   }
  ],
  "edges": [
@@ -4467,6 +4909,294 @@
    "target": 319,
    "trit": "+1",
    "desc": "хост конвейер-книга: кооперация обученных пачек по задачам конвейера"
+  },
+  {
+   "source": 60,
+   "target": 70,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 71,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 72,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 73,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 74,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 75,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 76,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 77,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 78,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 0,
+   "target": 400,
+   "trit": "0",
+   "desc": "второе дерево: параллельно факту, координата сдвинута"
+  },
+  {
+   "source": 400,
+   "target": 410,
+   "trit": "+1",
+   "desc": "план по 13-roadmap"
+  },
+  {
+   "source": 410,
+   "target": 70,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Шина: 10 дорожек Zero-GC» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 411,
+   "trit": "+1",
+   "desc": "план по 13-roadmap"
+  },
+  {
+   "source": 411,
+   "target": 71,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Front: 7 органов и предохранители» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 412,
+   "trit": "+1",
+   "desc": "план по 13-roadmap"
+  },
+  {
+   "source": 412,
+   "target": 72,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Polygon: арбитраж через stratos» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 413,
+   "trit": "+1",
+   "desc": "план по 13-roadmap"
+  },
+  {
+   "source": 413,
+   "target": 73,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Growth: 5 предохранителей» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 414,
+   "trit": "+1",
+   "desc": "план по 13-roadmap"
+  },
+  {
+   "source": 414,
+   "target": 74,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Stratos: WAL + RCU» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 415,
+   "trit": "+1",
+   "desc": "план по 13-roadmap"
+  },
+  {
+   "source": 415,
+   "target": 75,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Network: UDP Tensor+Graph, 128 базисов» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 416,
+   "trit": "+1",
+   "desc": "план по ruslo-lab #5"
+  },
+  {
+   "source": 416,
+   "target": 76,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Первый живой запуск (RUN-LOG)» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 417,
+   "trit": "+1",
+   "desc": "план по ruslo-lab"
+  },
+  {
+   "source": 417,
+   "target": 77,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Дашборд /health /metrics :8080» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 418,
+   "trit": "+1",
+   "desc": "план по #29 Русло"
+  },
+  {
+   "source": 418,
+   "target": 154,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Пробирник в CI (PR #151 Русла)» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 419,
+   "trit": "+1",
+   "desc": "план по #29 Русло"
+  },
+  {
+   "source": 419,
+   "target": 203,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Хаб: полные исходники (PR #152)» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 420,
+   "trit": "+1",
+   "desc": "план по PROJECT-PLAN"
+  },
+  {
+   "source": 420,
+   "target": 78,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Боты: synthes-potok и sfera-potok» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 421,
+   "trit": "+1",
+   "desc": "план по CONCEPT"
+  },
+  {
+   "source": 421,
+   "target": 154,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Опрос84 модуля МАТРЁШКИ» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 422,
+   "trit": "+1",
+   "desc": "план по library"
+  },
+  {
+   "source": 422,
+   "target": 173,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Редактор схем Д-РА-КОН 4D» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 423,
+   "trit": "0",
+   "desc": "план по слово основателя"
+  },
+  {
+   "source": 423,
+   "target": 310,
+   "trit": "0",
+   "desc": "частично: «Нано-сети: 4 800 000 моделек» — есть фрагмент, план не весь закрыт"
+  },
+  {
+   "source": 400,
+   "target": 424,
+   "trit": "0",
+   "desc": "план по models-55"
+  },
+  {
+   "source": 400,
+   "target": 425,
+   "trit": "0",
+   "desc": "план по library"
+  },
+  {
+   "source": 425,
+   "target": 181,
+   "trit": "0",
+   "desc": "частично: «Роботы KUKA в цеху» — есть фрагмент, план не весь закрыт"
+  },
+  {
+   "source": 400,
+   "target": 426,
+   "trit": "-1",
+   "desc": "план по 13-roadmap Э2"
+  },
+  {
+   "source": 400,
+   "target": 427,
+   "trit": "-1",
+   "desc": "план по 13-roadmap Э3"
+  },
+  {
+   "source": 400,
+   "target": 428,
+   "trit": "-1",
+   "desc": "план по PROJECT-PLAN"
+  },
+  {
+   "source": 400,
+   "target": 429,
+   "trit": "-1",
+   "desc": "план по PROJECT-PLAN"
+  },
+  {
+   "source": 400,
+   "target": 430,
+   "trit": "-1",
+   "desc": "план по PROJECT-PLAN"
+  },
+  {
+   "source": 400,
+   "target": 431,
+   "trit": "-1",
+   "desc": "план по PROJECT-PLAN"
+  },
+  {
+   "source": 400,
+   "target": 405,
+   "trit": "+1",
+   "desc": "УРА!!! совмещений: 13; частично: 3; ждут плана: 6"
   }
  ]
 }
