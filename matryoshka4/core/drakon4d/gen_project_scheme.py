@@ -95,6 +95,49 @@ NANO_NETS = [
 ]
 
 
+# ── Что ЕСТЬ дополнительно: Go-организм (концепт/документация) ──
+# пакеты лежат в modules/ и flat/ (проверено по факту репозитория)
+GO_ORGANS = [
+    {"program": "bus",       "name": "Шина bus — 10 дорожек Zero-GC",      "z": 70},
+    {"program": "front",     "name": "Front — 7 органов, HDC→Tsetlin",     "z": 65},
+    {"program": "polygon",   "name": "Polygon — арбитраж, VetoMask",       "z": 60},
+    {"program": "growth",    "name": "Growth — Adversarial Replay",        "z": 55},
+    {"program": "stratos",   "name": "Stratos — append-only WAL",          "z": 50},
+    {"program": "network",   "name": "Network — UDP-шлюз Tensor+Graph",    "z": 45},
+    {"program": "bootstrap", "name": "bootstrap.sh + Makefile (живой запуск)", "z": 40},
+    {"program": "cmd_org",   "name": "cmd/organism — дашборд :8080",       "z": 40},
+    {"program": "workflows", "name": "Workflows — боты синтеза/сферы",     "z": 35},
+]
+
+# ── Что ПЛАНИРОВАЛОСЬ: полная документация + описания Русла (сборщика) ──
+# state: "ura" — план и факт сошлись (УРА!!!); "partial" — частично; "gap" — нет факта.
+# Смещение координаты дерева плана: X + 160.
+PLANNED = [
+    {"program": "PLAN_BUS",    "name": "Шина: 10 дорожек Zero-GC",        "src": "13-roadmap",   "state": "ura",     "match": "bus"},
+    {"program": "PLAN_FRONT",  "name": "Front: 7 органов и предохранители", "src": "13-roadmap",  "state": "ura",     "match": "front"},
+    {"program": "PLAN_POLY",   "name": "Polygon: арбитраж через stratos",  "src": "13-roadmap",   "state": "ura",     "match": "polygon"},
+    {"program": "PLAN_GROWTH", "name": "Growth: 5 предохранителей",        "src": "13-roadmap",   "state": "ura",     "match": "growth"},
+    {"program": "PLAN_STRAT",  "name": "Stratos: WAL + RCU",               "src": "13-roadmap",   "state": "ura",     "match": "stratos"},
+    {"program": "PLAN_NET",    "name": "Network: UDP Tensor+Graph, 128 базисов", "src": "13-roadmap", "state": "ura",  "match": "network"},
+    {"program": "PLAN_RUN",    "name": "Первый живой запуск (RUN-LOG)",    "src": "ruslo-lab #5", "state": "ura",     "match": "bootstrap"},
+    {"program": "PLAN_DASH",   "name": "Дашборд /health /metrics :8080",   "src": "ruslo-lab",    "state": "ura",     "match": "cmd_org"},
+    {"program": "PLAN_CI",     "name": "Пробирник в CI (PR #151 Русла)",   "src": "#29 Русло",    "state": "ura",     "match": "probe_harness"},
+    {"program": "PLAN_HUB",    "name": "Хаб: полные исходники (PR #152)",  "src": "#29 Русло",    "state": "ura",     "match": "okno"},
+    {"program": "PLAN_BOTS",   "name": "Боты: synthes-potok и sfera-potok", "src": "PROJECT-PLAN", "state": "ura",    "match": "workflows"},
+    {"program": "PLAN_MOD84",  "name": "Опрос84 модуля МАТРЁШКИ",          "src": "CONCEPT",      "state": "ura",     "match": "probe_harness"},
+    {"program": "PLAN_DRAKON", "name": "Редактор схем Д-РА-КОН 4D",        "src": "library",      "state": "ura",     "match": "drakon4d_runtime"},
+    {"program": "PLAN_NANO",   "name": "Нано-сети: 4 800 000 моделек",     "src": "слово основателя", "state": "partial", "match": "NANO_GOKAN"},
+    {"program": "PLAN_ORG55",  "name": "Органы: расширение 24 → 55",       "src": "models-55",    "state": "partial", "match": None},
+    {"program": "PLAN_KUKA",   "name": "Роботы KUKA в цеху",               "src": "library",      "state": "partial", "match": "action_cortex"},
+    {"program": "PLAN_LOAD",   "name": "Нагрузка: 100 000 пакетов/сек",    "src": "13-roadmap Э2", "state": "gap",    "match": None},
+    {"program": "PLAN_SCEN",   "name": "Сценарии сбоев end-to-end",        "src": "13-roadmap Э3", "state": "gap",    "match": None},
+    {"program": "PLAN_BOARD",  "name": "Доска «Круглый стол»",            "src": "PROJECT-PLAN", "state": "gap",     "match": None},
+    {"program": "PLAN_FLAT",   "name": "Сверка modules/ ↔ flat/",          "src": "PROJECT-PLAN", "state": "gap",     "match": None},
+    {"program": "PLAN_SYNTH",  "name": "synthes-potok: установка",         "src": "PROJECT-PLAN", "state": "gap",     "match": None},
+    {"program": "PLAN_APK",    "name": "Факт ПОДБОРА: APK и релиз",        "src": "PROJECT-PLAN", "state": "gap",     "match": None},
+]
+
+
 def readiness(m: dict) -> tuple:
     """(trit, t, label) по готовности модуля — образное правило доски."""
     if m.get("missing"):
@@ -244,16 +287,98 @@ def main():
             edges.append({"source": host_id, "target": nid, "trit": "+1",
                           "desc": f"хост {n['host']}: {n['desc'][:60]}"})
 
+    # ── Дерево «ЧТО ЕСТЬ»: дополнение — Go-организм (по документации) ──
+    go_fam_id = 60
+    nodes.append({"id": go_fam_id, "name": "FAM_GO-ОРГАНИЗМ",
+                  "type": "family", "branch": "FAM_GO-ОРГАНИЗМ",
+                  "x": -90, "y": -40, "z": 70, "t": 1.0,
+                  "desc": "Go-часть концепта: пакеты modules/ и flat/ "
+                          "(по docs/13-roadmap и факту репозитория)"})
+    fam_ids["Go-организм"] = go_fam_id
+    for i, g in enumerate(GO_ORGANS):
+        nodes.append({"id": 70 + i, "name": g["name"], "type": "goorgan",
+                      "branch": "FAM_GO-ОРГАНИЗМ", "program": g["program"],
+                      "readiness": "ready",
+                      "x": -90 + (i % 3) * 10 - 10, "y": -40 + (i // 3) * 12,
+                      "z": g["z"], "t": 1.0,
+                      "desc": "существует в репозитории (факт: find/ls)"})
+        edges.append({"source": go_fam_id, "target": 70 + i, "trit": "+1",
+                      "desc": "есть: пакет собран и опробован"})
+
+    # ── Дерево «ЧТО ПЛАНИРОВАЛОСЬ» — со смещённой координатой X+160 ──
+    planned_root = 400
+    nodes.append({"id": planned_root, "name": "ЧТО ПЛАНИРОВАЛОСЬ (дерево, X+160)",
+                  "type": "planned_root", "branch": "PLANNED",
+                  "x": 160, "y": 0, "z": 60, "t": 0.5,
+                  "desc": ("планы из полной документации (13-roadmap, "
+                           "PROJECT-PLAN, registry/models-55) и описаний "
+                           "Русла-сборщика; смещение X+160 от дерева факта")})
+    edges.append({"source": 0, "target": planned_root, "trit": "0",
+                  "desc": "второе дерево: параллельно факту, координата сдвинута"})
+
+    # поиск целей совмещения: program/name → id узла факта
+    by_key = {}
+    for n in nodes:
+        for k in (n.get("program"), n.get("name")):
+            if k and k not in by_key:
+                by_key[k] = n["id"]
+
+    n_ura, n_partial, n_gap = 0, 0, 0
+    ura_event_id = 405
+    for i, pl in enumerate(PLANNED):
+        pid = 410 + i
+        y = (i % 11) * 8 - 40
+        x = 160 + (i // 11) * 30
+        trit = {"ura": "+1", "partial": "0", "gap": "-1"}[pl["state"]]
+        if pl["state"] == "ura":
+            n_ura += 1
+        elif pl["state"] == "partial":
+            n_partial += 1
+        else:
+            n_gap += 1
+        nodes.append({"id": pid, "name": pl["name"], "type": "planned",
+                      "branch": "PLANNED", "program": pl["program"],
+                      "readiness": pl["state"],
+                      "x": x, "y": y, "z": 55, "t": {"ura": 1.0,
+                      "partial": 0.5, "gap": 0.1}[pl["state"]],
+                      "desc": f"источник: {pl['src']}; состояние: {pl['state']}"})
+        edges.append({"source": planned_root, "target": pid, "trit": trit,
+                      "desc": f"план по {pl['src']}"})
+        tgt = by_key.get(pl["match"]) if pl["match"] else None
+        if tgt:
+            if pl["state"] == "ura":
+                edges.append({"source": pid, "target": tgt, "trit": "+1",
+                              "desc": f"УРА!!! совмещение: «{pl['name']}» "
+                                      f"— план и факт сошлись"})
+            elif pl["state"] == "partial":
+                edges.append({"source": pid, "target": tgt, "trit": "0",
+                              "desc": f"частично: «{pl['name']}» — есть "
+                                      f"фрагмент, план не весь закрыт"})
+
+    # событие УРА!!! — точка совмещения двух деревьев
+    nodes.append({"id": ura_event_id, "name": "СОБЫТИЕ УРА!!!",
+                  "type": "event", "branch": "PLANNED",
+                  "program": "EVENT_URA",
+                  "x": 80, "y": 0, "z": 75, "t": 1.0,
+                  "desc": (f"совмещение дерева плана и дерева факта: "
+                           f"{n_ura} совпало, {n_partial} частично, "
+                           f"{n_gap} ещё в плане")})
+    edges.append({"source": planned_root, "target": ura_event_id, "trit": "+1",
+                  "desc": f"УРА!!! совмещений: {n_ura}; частично: {n_partial}; "
+                          f"ждут плана: {n_gap}"})
+
     scheme = {
         "id": "potok_project_map",
-        "title": "ПОТОК — Схема проекта и связей (84 модуля, 10 ветвей, нано-сети, сервисы)",
-        "description": ("Образная карта проекта языком 4D Д-РА-КОН: корень-замысел → "
-                        "трилемма стыки84 → ветви-семейства → юниты-модули → реальные "
-                        "стыки опроса (308) → нано-сети (4.8 млн моделек по слову "
-                        "основателя: GoKAN 200k, УПК 600k+, биоценоз 220k…) → "
-                        "сервисы и тела. X — контур, Y — ось "
-                        "семейства, Z — когнитивный план, t — готовность. Триты: "
-                        "+1 в строю / 0 частично / −1 не подключён."),
+        "title": "ПОТОК — Два дерева Д-РА-КОН: что есть и что планировалось (УРА!!!)",
+        "description": ("Два дерева на языке 4D Д-РА-КОН. ДЕРЕВО ФАКТА: "
+                        "корень → трилемма стыки84 → ветви-семейства → юниты-"
+                        "модули → стыки опроса → Go-организм → нано-сети "
+                        "(4.8 млн моделек по слову основателя) → сервисы. "
+                        "ДЕРЕВО ПЛАНА (смещение X+160): планы из полной "
+                        "документации (13-roadmap, PROJECT-PLAN, models-55) "
+                        "и описаний Русла-сборщика; при совмещении с фактом "
+                        "— событие УРА!!! (n совпало). X — контур, Y — ось, "
+                        "Z — когнитивный план, t — готовность/статус плана."),
         "target_model": "ПОТОК / МАТРЁШКА-4.0 (software project map)",
         "version": "1.0",
         "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -271,6 +396,9 @@ def main():
         },
         "stats": {"nodes": len(nodes), "edges": len(edges),
                   "modules": len(mods), "nanonets": len(NANO_NETS),
+                  "go_organs": len(GO_ORGANS),
+                  "planned": len(PLANNED), "ura": n_ura,
+                  "planned_partial": n_partial, "planned_gap": n_gap,
                   "refs": len(seen),
                   "ready": n_ready, "partial": n_part, "offline": n_off},
         "nodes": nodes,

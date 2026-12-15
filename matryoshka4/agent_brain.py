@@ -91,20 +91,23 @@ def seed():
     trit_st = {"+1": 1, "0": 0, "-1": -1}
     edge_trit = {(e["source"], e["target"]): e.get("trit", "+1")
                  for e in scheme["edges"]}
+    def key_of(n):
+        """Читаемый ключ узла: program (probe_harness, bus, PLAN_*) или имя."""
+        return str(n.get("program") or n.get("name") or n["id"])
+
+    id2key = {}
     for n in scheme["nodes"]:
         nt = n.get("type")
+        id2key[n["id"]] = key_of(n)
         if nt == "family":
             fam_axis[n["name"]] = n["id"]
         if nt in ("module", "nanonet", "family", "service", "kon_root",
-                  "trilemma"):
+                  "trilemma", "goorgan", "planned", "planned_root", "event"):
             parent = (n.get("branch") or "ROOT")
             axis = fam_axis.get(n.get("branch"), n.get("id", 0)) \
                 if nt in ("module", "nanonet") else n.get("id", 0)
             status = 0
-            if nt == "module":
-                # статус = трит ребра семейство→модуль
-                status = 0
-            rows_n.append({"parent_id": parent, "node_id": str(n["id"]),
+            rows_n.append({"parent_id": parent, "node_id": key_of(n),
                            "axis_id": int(axis) % 10000,
                            "dx": float(n.get("x", 0)),
                            "dy": float(n.get("y", 0)),
@@ -113,9 +116,9 @@ def seed():
                            "status": status})
     # статусы модулей — из readiness
     ready_map = {"ready": 1, "partial": 0, "offline": -1}
-    st_by_id = {str(n["id"]): ready_map.get(n.get("readiness"), 0)
+    st_by_id = {key_of(n): ready_map.get(n.get("readiness"), 0)
                 for n in scheme["nodes"]
-                if n.get("type") in ("module", "nanonet")}
+                if n.get("type") in ("module", "nanonet", "goorgan")}
     for row in rows_n:
         if row["node_id"] in st_by_id:
             row["status"] = st_by_id[row["node_id"]]
@@ -128,11 +131,13 @@ def seed():
             rel = "calls"
         elif dt_t == "nanonet" and st_t in ("family", "module"):
             rel = "nanonet"          # хост-семейство → нано-сеть
+        elif st_t == "planned":
+            rel = "ura"              # совмещение плана и факта
         else:
             rel = None
         if rel:
-            rows_e.append({"src": str(e["source"]), "rel": rel,
-                           "dst": str(e["target"]), "w": 1.0, "hits": 1,
+            rows_e.append({"src": id2key[e["source"]], "rel": rel,
+                           "dst": id2key[e["target"]], "w": 1.0, "hits": 1,
                            "last_used": now})
     # батчевые :put (по чек-листу Cozo)
     for i in range(0, len(rows_n), BATCH):
@@ -147,13 +152,24 @@ def seed():
         ["proto/p71", "протокол",
          "каждое смысловое сообщение → дословно в docs/notes + PR → оценка "
          "первой → реализация по слову", "{}"],
+        ["docs/full", "документация",
+         "полная документация GitHub: 189 md / 3.3 МБ (00-13 разделы, "
+         "concept 6, library 16, matryoshka4 48, notes 42, ruslo-lab 4, "
+         "wiki-seed 18, labs)", "{}"],
+        ["ruslo/assembler", "Русло-сборщик",
+         "Контур Русла: живые прогоны (RUN-LOG), PR #151 пробирник в CI, "
+         "PR #152 полные исходники Хаба (61 Go-файл подтверждён), "
+         "чек-лист RUSLO-CONNECT, план недели #23", "{}"],
+        ["scheme/two-trees", "два дерева",
+         "Д-РА-КОН: дерево факта + дерево плана (X+160); совмещений УРА 13, "
+         "частично 3, ждут плана 6; событие УРА!!! id405", "{}"],
         ["nano/inventory", "нано-мир",
          "по слову основателя: 4 800 000 моделек разных видов; в схеме "
          "10 сетей: GoKAN 200k, УПК 600k+, биоценоз 220k, HDC, Цетлин, "
          "SNN 10k, NCA 4096, CfC 1k, исполнит. 4, гильдии 20k", "{}"],
         ["scheme/potok_project_map", "схема",
-         "109 узлов,418 рёбер: корень → трилемма стыки84 →10 ветвей →84 "
-         "юнита →305 стыков →10 сервисов", "{}"],
+         "154 узла,476 рёбер: дерево факта (84 модуля, Go-организм9, "
+         "нано10, сервисы10) + дерево плана22 (X+160) + событие УРА!!!", "{}"],
     ]
     c.put("agent_fact", [{"key": k, "kind": kd, "text": t,
                           "payload_json": p} for k, kd, t, p in facts])
@@ -189,6 +205,9 @@ QUERIES = {
               "*agent_node{node_id: src, parent_id: p1, axis_id: ax1}, "
               "*agent_node{node_id: dst, parent_id: p2, axis_id: ax2}, "
               'rel == "calls", p1 != p2'),
+    # совмещение плана и факта (событие УРА!!!)
+    "ura": ("?[src, dst] := *agent_edge{src, rel: \"ura\", dst, w, hits, "
+            "last_used}"),
     # нано-webElement: какие семейства держат какие нано-сети
     "nanoweb": ("?[p1, count(dst)] := "
                 '*agent_edge{src, rel: "nanonet", dst, w, hits, last_used}, '
@@ -228,7 +247,11 @@ def ask(name: str):
     rows = c.run(QUERIES[name])["rows"]
     ms = (time.perf_counter() - t0) * 1000
     print(f"{name}: {len(rows)} строк за {ms:.1f} мс")
-    for r in sorted(rows, key=lambda x: -x[-1])[:12]:
+    try:
+        head = sorted(rows, key=lambda x: -x[-1])[:12]
+    except TypeError:            # строковые колонки (напр. ura: имена)
+        head = rows[:12]
+    for r in head:
         print(f"  {r}")
     if len(rows) > 12:
         print(f"  … ещё {len(rows) - 12}")
