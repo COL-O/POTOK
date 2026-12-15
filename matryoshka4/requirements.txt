@@ -3,3 +3,8 @@ flask>=3.0
 pycozo[embedded]>=0.7
 pymorphy3>=2.0
 numpy>=1.26
+# модули организма импортируют их на верхнем уровне (voice_backend,
+# neural_mesh, cartograph) — без них проба присутствия падает в чистом CI
+requests>=2.31
+scikit-learn>=1.4
+networkx>=3.2

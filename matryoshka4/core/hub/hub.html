@@ -161,6 +161,7 @@
       <div class="status-pill"><div class="dot" id="dot-o2"></div> OpenObserve :5080</div>
       <div class="status-pill"><div class="dot" id="dot-tb"></div> tb-core :3300</div>
       <div class="status-pill"><div class="dot" id="dot-hub"></div> хаб :8200</div>
+      <div class="status-pill"><div class="dot" id="dot-reflex"></div> Рефлексы :8099</div>
       <div class="status-pill"><div class="dot" id="dot-harmonizer"></div> Гармонизатор :8704</div>
       <div class="status-pill"><div class="dot" id="dot-vm"></div> VictoriaMetrics :8428</div>
       <div class="status-pill"><div class="dot warn" id="dot-lets"></div> LETS: <span id="lets-status">проверка...</span></div>
@@ -175,6 +176,7 @@
         <button class="nav-item active" data-tab="overview">◉ Обзор и пульс</button>
         <button class="nav-item" data-tab="organism">🧠 Живой организм <span class="port">:8003</span></button>
         <button class="nav-item" data-tab="observe">👁 Наблюдаемость <span class="port">:5080</span></button>
+        <button class="nav-item" data-tab="modules">📦 Модули <span class="port">84</span></button>
       </nav>
       <nav class="nav-group">
         <div class="nav-label">Цех</div>
@@ -597,6 +599,7 @@
     </div>
 
     <!-- TAB: OPENOBSERVE -->
+    <div id="tab-modules" class="tab-content"><iframe src="modules.html" style="width:100%;height:100%;border:none;background:#f8fafc;"></iframe></div>
     <div id="tab-observe" class="tab-content">
       <div class="card">
         <div class="card-title">
@@ -818,6 +821,31 @@
     }
     setInterval(checkVmDot, 5000);
     checkVmDot();
+
+    // ═══ ЖИВОЙ СТАТУС СВЯЗЕЙ (no-cors: у служб нет CORS-заголовков — обычный fetch браузер блокирует) ═══
+    const LINK_SERVICES = [
+      { dot: 'dot-org',    url: 'http://127.0.0.1:8003/' },
+      { dot: 'dot-robo',   url: 'http://127.0.0.1:8002/' },
+      { dot: 'dot-inv',    url: 'http://127.0.0.1:8001/' },
+      { dot: 'dot-o2',     url: 'http://127.0.0.1:5080/' },
+      { dot: 'dot-tb',     url: 'http://127.0.0.1:3300/health' },
+      { dot: 'dot-hub',    url: 'http://127.0.0.1:8200/' },
+      { dot: 'dot-reflex', url: 'http://127.0.0.1:8099/healthz' },
+      { dot: 'dot-harmonizer', url: 'http://127.0.0.1:8704/health' },
+      { dot: 'dot-vm',     url: 'http://127.0.0.1:8428/health' },
+    ];
+    async function checkLinks() {
+      for (const s of LINK_SERVICES) {
+        const dot = document.getElementById(s.dot);
+        if (!dot) continue;
+        let ok = false;
+        try { await fetch(s.url, { mode: 'no-cors', cache: 'no-store' }); ok = true; } catch (e) { ok = false; }
+        dot.style.background = ok ? '#059669' : '#ef4444';
+        dot.style.boxShadow = ok ? '0 0 8px #059669' : '0 0 8px #ef4444';
+      }
+    }
+    setInterval(checkLinks, 5000);
+    checkLinks();
 
     async function loadHarmonizer() {
       try {
