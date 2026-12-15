@@ -31,6 +31,18 @@ class TestRegistry(unittest.TestCase):
         self.assertTrue(any(not p.live for p in ph.PROBES))
         self.assertTrue(any(p.live for p in ph.PROBES))
 
+    def test_module_presence_probes_match_organs(self):
+        """MODULE_IDS дословно = ORGANS; каждому из 84 есть проба присутствия."""
+        from matryoshka4.organism.project_memory import ORGANS
+        organs_ids = [o["module_id"] for o in ORGANS]
+        self.assertEqual(len(organs_ids), 84)
+        self.assertEqual(list(ph.MODULE_IDS), organs_ids,
+                         "MODULE_IDS разошёлся с ORGANS — обновиMODULE_IDS")
+        ids = {p.id for p in ph.PROBES}
+        for mid in organs_ids:
+            self.assertIn(f"module-{mid}", ids,
+                          f"нет пробы присутствия module-{mid}")
+
 
 class TestCleanRun(unittest.TestCase):
     """Чистый режим: куски собираются с нуля, все стыки склеиваются."""
