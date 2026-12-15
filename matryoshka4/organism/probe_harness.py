@@ -707,7 +707,8 @@ def _p_module_survey(ctx) -> str:
     try:
         from . import tech_domain as td
     except ImportError:
-        import tech_domain as td
+        _ensure_pkg_path()
+        from organism import tech_domain as td
     #1. опрос всех органов реестра
     s = td.survey_modules()
     _need(len(s) == 84, f"опрошено {len(s)} вместо84")
@@ -827,6 +828,132 @@ PROBES: List[Probe] = [
     Probe("live-dict", "живой", "словарь Colab доступен", _p_live_dict,
           slow=True, live=True),
 ]
+
+# ── ПРОБЫ ПРИСУТСТВИЯ: каждый из 84 модулей «в строю» ──────────────────
+# Слово основателя 15.12.2026: «поставим и состыкуем всё модули в стойную
+# систему организма». MODULE_IDS дословно совпадает с project_memory.ORGANS
+# (сверяется тестом test_module_ids_match_organs): каждый id лежит здесь
+# буквально — опрос (has_probe) видит его в исходнике, а сама проба
+# реально импортирует модуль и проверяет его собственное публичное API.
+MODULE_IDS = (
+    "action_cortex",
+    "autonomous_lifelong_pulse",
+    "bee_attention",
+    "bee_nav",
+    "belief_immune",
+    "benchmark_fractal",
+    "benchmark_phase_transition",
+    "benchmark_whole_organism",
+    "bnn_layer",
+    "book_parser",
+    "book_to_holo",
+    "book_worldview",
+    "business_regulations",
+    "cartograph",
+    "chamomile",
+    "cheatsheet",
+    "clickhouse_multidimensional",
+    "cortex",
+    "cozo_organism_memory",
+    "cozo_shvedova_lexicon",
+    "curious_agent",
+    "daisy_chat",
+    "drakon4d_communicator",
+    "drakon4d_runtime",
+    "drakon_schema_dialogue",
+    "evolutionary_engines",
+    "flock_sim",
+    "fractal_matryoshka",
+    "fractal_surfaces",
+    "gardener_department",
+    "gardener_gateway",
+    "gmdh_formula",
+    "hdc_binary",
+    "hdc_semantic_space",
+    "hierarchy",
+    "holistic_organism_core",
+    "holo_universe",
+    "hypothesis_dsm",
+    "ideographic_lingua",
+    "kan_ode",
+    "living_graph",
+    "local_ai_pipeline",
+    "mgua_exam",
+    "mrl_slices",
+    "mycelium",
+    "nano_allies",
+    "nano_cfc",
+    "nano_chat",
+    "nano_guilds",
+    "nano_kan",
+    "nano_lingua",
+    "nano_model_store",
+    "nano_predictor",
+    "nature_bridge",
+    "neural_mesh",
+    "obsidian_vault_exporter",
+    "polyphonic_biocenosis",
+    "popcount_c",
+    "probe_harness",
+    "pulsation",
+    "qualitative_leap_engine",
+    "reservoir_prc",
+    "rns_system",
+    "self_growth",
+    "self_healing",
+    "sense_layer",
+    "sleep_consolidator",
+    "space4d",
+    "speech_unroll",
+    "style_synth",
+    "swarm_colony",
+    "symbiosis",
+    "tech_domain",
+    "telemetry_victoriametrics",
+    "ternary_engine",
+    "tsetlin_machine",
+    "universal_organism",
+    "upk_neural_trainer",
+    "upk_visual_dictionary",
+    "vernadsky",
+    "voice_backend",
+    "wann_ff_symbiosis",
+    "wave_kan",
+    "wisard_registry",
+)
+
+
+def _ensure_pkg_path() -> None:
+    """Запуск файлом: кладём matryoshka4/ и корень в sys.path, чтобы
+    относительные импорты внутри модулей пакета работали."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in (os.path.dirname(here),               # matryoshka4/
+              os.path.dirname(os.path.dirname(here))):  # корень репо
+        if p not in sys.path:
+            sys.path.insert(0, p)
+
+
+def _make_presence_probe(mid: str):
+    def fn(ctx: Dict[str, Any]) -> str:
+        import importlib
+        if __package__:
+            mod = importlib.import_module(f".{mid}", package=__package__)
+        else:
+            _ensure_pkg_path()
+            mod = importlib.import_module(f"organism.{mid}")
+        own = [n for n, v in vars(mod).items()
+               if not n.startswith("_") and callable(v)
+               and getattr(v, "__module__", None) == mod.__name__]
+        assert own, "нет собственного публичного API"
+        return f"api={len(own)}"
+    return fn
+
+
+for _mid in MODULE_IDS:
+    PROBES.append(Probe(f"module-{_mid}", "модуль",
+                        f"{_mid}: импорт и публичное API",
+                        _make_presence_probe(_mid)))
+
 
 
 def run_probes(mode: str = "clean", quick: bool = False) -> Dict[str, Any]:

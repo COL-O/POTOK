@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14 18:27:29",
+ "generated_at": "2026-12-15 03:19:19",
  "count": 84,
  "modules": [
   {
@@ -20,11 +20,11 @@
     "ExecutiveActionCoordinator"
    ],
    "doc": "matryoshka4/organism/action_cortex.py — Исполнительный координатор осмысленных действий.\nРеализация целенаправленного автономного поведения без использования громоздких LLM.\n\nОпирается на передовые научные открытия 2025–2026 годов:\n1. Micro-JEPA (Joint-Embedding Predictive Architecture):\n   - Lucas Maes, LeCun, Balestriero, \"LeWorldModel\" (март 2026)\n   - Minghao Fu et al., \"LeWAM: End-to-End Worl",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 568,
    "missing": false
   },
@@ -42,7 +42,7 @@
     "AutonomousOrganismPulse"
    ],
    "doc": "matryoshka4/organism/autonomous_lifelong_pulse.py — Автономный Пульс Жизни и Метасистемный Переход\nРеализация непрерывной автономной жизни организма в реальном времени (без ожидания действий пользователя)\nи закона перехода количества в качество по В.Ф. Турчину, П.К. Анохину, М.Л. Цетлину, С.П. Курдюмову и Michael Levin.\n\nКлючевые принципы:\n1. Автономный Пейсмейкер Метаболизма (Autonomous Chronobio",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 13,
    "refs_out_names": [
     "clickhouse_multidimensional",
@@ -60,7 +60,7 @@
     "vernadsky"
    ],
    "has_test": false,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 558,
    "missing": false
   },
@@ -85,13 +85,13 @@
     "AttentionNet"
    ],
    "doc": "bee_attention.py — многомасштабность + внимание для открытого поля\n(текст 12: Attention Inception Network Bee-Nav, 10 820 параметров).\n\nКлючевые идеи оригинала и их перенос в наш мир (камер нет):\n\n1. **Многомасштабность (Inception)**: ДАЛЬНИЕ ориентиры (кольцо\n   140–160) дают КУРС (параллакс ~0), БЛИЗКИЕ (90–120) — РАССТОЯНИЕ\n   (торможение). Две параллельные ветки сети читают их раздельно.\n2. **",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 1,
    "refs_out_names": [
     "bee_nav"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 334,
    "missing": false
   },
@@ -117,11 +117,11 @@
     "TinyHomingNet"
    ],
    "doc": "bee_nav.py — нано-хоминг по образам (текст 10: Bee-Nav, TU Delft,\nNature 2026). Камеры нет — вместо панорамного снимка «образ окрестности»\nиз ориентиров, всё остальное по механике текста:\n\nШаг 1. Ознакомительный облет: точки на петлях вокруг улья (r=10..70).\nШаг 2. Самообучение без учителя: разметка — НЕТОЧНАЯ одометрия\n        (шум на вектор «домой»), сеть улавливает ориентиры и отбрасывает\n     ",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 275,
    "missing": false
   },
@@ -170,13 +170,13 @@
    ],
    "classes": [],
    "doc": "matryoshka4/organism/benchmark_fractal.py — «плоскость против фрактала».\n\nОтвечает на проектный вопрос: что быстрее находит ответ — плоский список\nмоделей или многоуровневая «Матрёшка»? Три пути к одному вопросу на одном\nкорпусе:\n\n1. **flat**  — точный Жаккард по всем N (numpy, чанки) — «миллион в лоб»;\n2. **mrl**   — прогрессивная воронка срезов 64 → 256 → 512 бит\n               (``hamming_packed",
-   "refs_in": 1,
+   "refs_in": 2,
    "refs_out": 1,
    "refs_out_names": [
     "mrl_slices"
    ],
    "has_test": false,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 244,
    "missing": false
   },
@@ -192,13 +192,13 @@
    ],
    "classes": [],
    "doc": "matryoshka4/organism/benchmark_phase_transition.py — Эмпирический Бенчмарк Качественного Скачка\nЭкспериментальное тестирование способности системы к фазовому переходу от количества к качеству.\nВоспроизводит динамику Гроккинга (Grokking Phase Transition) по Clauw et al. (2024),\nDeMoss et al. (2025, Physica D) и Friston et al. (2025):\n\n1. Фаза 1 (Такты 1..10): Разрозненное заучивание (Memorization) ",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 1,
    "refs_out_names": [
     "qualitative_leap_engine"
    ],
    "has_test": false,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 212,
    "missing": false
   },
@@ -215,13 +215,13 @@
    ],
    "classes": [],
    "doc": "matryoshka4/organism/benchmark_whole_organism.py — Эмпирический Эксперимент Саморазвития Всего Организма\nЭкспериментальное исследование холистической осознанности, биоэлектрической регенерации\nи эндогенного целеполагания целого живого холобионта «ПОТОК»:\n\n1. Измерение базового состояния сознания Всего Организма (Phi_max, Когнитивный Световой Конус);\n2. Внесение множественного «ранения» (травма Пла",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 1,
    "refs_out_names": [
     "holistic_organism_core"
    ],
    "has_test": false,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 144,
    "missing": false
   },
@@ -238,13 +238,13 @@
    ],
    "classes": [],
    "doc": "matryoshka4/organism/bnn_layer.py — очередь: BNN (XNOR + popcount).\n\nБинарная нейросеть (концепт-очередь: «BNN (XNOR + popcount)»):\n\n  * **Форвард — честный BNN**: веса ±1, активации {0,1}, слой считает\n    ``popcount(bits XNOR w) > m/2`` (классика BNN: XNOR + порог половины\n    бит); bias — дополнительный вход-«1» со своим битом веса;\n  * **Скрытый слой** — случайные бинарные веса (seed, «случайн",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 1,
    "refs_out_names": [
     "neural_mesh"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 167,
    "missing": false
   },
@@ -351,11 +351,11 @@
     "BusinessRegulationsEngine"
    ],
    "doc": "business_regulations.py — Движок Бизнес-Процессов, Регламентов и Стандартов Артели ПОТОК\n\nСинтезирует лучшие мировые практики по всему спектру:\n- Общение и культура: Ненасильственное общение (NVC), Социократия 3.0 (S3, Consent Decision Making),\n  асинхронная фиксация (GitLab/Basecamp), Blameless Postmortem (Etsy/Netflix), созвучие частот (432 Гц);\n- Наука и R&D: FEP (Free Energy Principle Карла Фр",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 487,
    "missing": false
   },
@@ -381,14 +381,14 @@
    ],
    "classes": [],
    "doc": "cartograph.py — картографическая система организма.\n\nСтавит в проект маршруты, планы движения и логистику:\n\n- **карта**  — граф поверх объектов space4d: узлы = объекты (сервисы,\n  пчёлы, грузы), рёбра = соседство (≤ max_edge шагов), разрывы\n  компонент связываются ближайшей парой («мост») — карта всегда связна;\n- **план движения** — кратчайший путь A* по графу (эвклидова эвристика\n  по координатам",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 2,
    "refs_out_names": [
     "hdc_semantic_space",
     "space4d"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 388,
    "missing": false
   },
@@ -414,7 +414,7 @@
     "ChamomileStore"
    ],
    "doc": "matryoshka4/organism/chamomile.py — «Ромашка»: кластер из 10 разнородных\nнано-моделей (4 ядра + 6 лепестков) со своим «кругом» и стыковкой в поле.\n\nЭтап А обновлённого концепта (свободная интерпретация — концепт задаёт\nсмысл, реализация наша):\n\n* **16-байтный протокол кадра** ``PetalFrame`` — единая валюта «круга»:\n  role / confidence / flags / n_values + 12×int8. Любой лепесток (МГУА,\n  Цетлин, H",
-   "refs_in": 5,
+   "refs_in": 6,
    "refs_out": 4,
    "refs_out_names": [
     "fractal_matryoshka",
@@ -423,7 +423,7 @@
     "sleep_consolidator"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 602,
    "missing": false
   },
@@ -440,7 +440,7 @@
    ],
    "classes": [],
    "doc": "Единая шпаргалка лёгкого ИИ (текст 21) — живой свод всех архитектур.\n\nСводный модуль: все разобранные нано-архитектуры (блоки А–Х программы),\nих главная операция, наши измеренные числа, статус в2026 (по тексту21:\n«готово / внедряется / лаборатория») и живой эндпоинт.\n\nЧасть констант берётся из самих модулей — шпаргалка сверяет себя с кодом.\nВнешние инструменты (bitnet.cpp, tmu, pykan) — только ссы",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 14,
    "refs_out_names": [
     "bee_attention",
@@ -459,7 +459,7 @@
     "wave_kan"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 172,
    "missing": false
   },
@@ -479,13 +479,13 @@
     "ClickHouseHTTPHandler"
    ],
    "doc": "matryoshka4/organism/clickhouse_multidimensional.py — Многомерная Аналитическая Система ClickHouse (OLAP Гиперкуб)\nВстраиваемый С++ движок chdb (ClickHouse v26.11) для тензорных гиперкубов, векторных проекций и сенсорных рядов.\n\nАрхитектура многомерного гиперкуба Организма:\n1. Оси измерений (Dimensions):\n   - Время t: DateTime64(3)\n   - План Бытия: plan_id (UInt8, M1..M10)\n   - Гильдия Биоценоза: ",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 1,
    "refs_out_names": [
     "neural_mesh"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 689,
    "missing": false
   },
@@ -509,13 +509,13 @@
     "CognitiveOrganism"
    ],
    "doc": "matryoshka4/organism/cortex.py — Смысловой Когнитивный Кортекс (Meaningful Cognitive Cortex)\nОбъединяет сотни тысяч малых моделей в единый осмысленный индустриальный организм.\n\nБазируется на прорывных открытиях науки 2024–2026 гг.:\n  1. Векторно-Символические Архитектуры (HDC/VSA, Pentti Kanerva, Abbas Rahimi):\n     Символьное композиционное связывание (Bind ⊗, Bundle ⊕, Permute Π) над 10 000-бит\n",
-   "refs_in": 5,
+   "refs_in": 6,
    "refs_out": 1,
    "refs_out_names": [
     "action_cortex"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 652,
    "missing": false
   },
@@ -531,11 +531,11 @@
     "CozoOrganismMemory"
    ],
    "doc": "matryoshka4/organism/cozo_organism_memory.py — Постоянная Память и Декларативное Сознание Организма на CozoDB\nРеализует дедуктивную базу знаний, постоянную память и онтологию самосознания на базе реляционно-графового Datalog (CozoDB).\n\nСодержит исчерпывающее описание:\n1. КТО ОН: Суверенный Индустриальный Холобионт «ПОТОК / МАТРЁШКА-4.0»;\n2. ЧТО ОН: Принципы, Миссия («Разум рождён не для вражды, а ",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 290,
    "missing": false
   },
@@ -551,13 +551,13 @@
     "CozoShvedovaLexicon"
    ],
    "doc": "cozo_shvedova_lexicon.py — Общая Семантическая База CozoDB на основе «Русского Семантического Словаря» Шведовой и УПК Жинкина\n\nСоздаёт и полностью наполняет постоянную реляционно-графовую базу CozoDB (Datalog):\n1. Источник: «Русский семантический словарь» под ред. акад. Н. Ю. Шведовой (ИРЯ РАН, 6 томов).\n   - Том 1: Живые существа, предметы, техника, материалы;\n   - Том 2: Все о человеке: роли, пр",
-   "refs_in": 5,
+   "refs_in": 6,
    "refs_out": 1,
    "refs_out_names": [
     "vernadsky"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 355,
    "missing": false
   },
@@ -633,14 +633,14 @@
     "GrandDrakon4DTree"
    ],
    "doc": "drakon4d_communicator.py — Межагентный Коммуникатор и Маршрутизатор Смыслов на Языке 4D Д-РА-КОН\n\nРеализует общий протокол общения для всех микро-моделей комплекса (GoKAN, Tsetlin, HDC,\nSNN, Kuramoto, BitNet, CfC) на базе Большого 4D-Дерева Смыслов комплекса «ПОТОК».\n\nКаждая моделька позиционирует своё состояние в 4D-координатах (X, Y, Z, t),\nиспользует троичную трилемму Брусенцова {-1, 0, +1} и с",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 2,
    "refs_out_names": [
     "hdc_semantic_space",
     "tsetlin_machine"
    ],
    "has_test": false,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 305,
    "missing": false
   },
@@ -763,7 +763,7 @@
    ],
    "classes": [],
    "doc": "matryoshka4/organism/drakon4d_runtime.py — Рантайм и Сервер 4D ДРАКОН-Схем\nОбеспечивает исполнение, хранение и валидацию троичных пространственно-временных схем\nкомплекса «МАТРЁШКА-4.0 / ПОТОК».",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 25,
    "refs_out_names": [
     "autonomous_lifelong_pulse",
@@ -793,7 +793,7 @@
     "upk_visual_dictionary"
    ],
    "has_test": false,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 1723,
    "missing": false
   },
@@ -809,14 +809,14 @@
     "DrakonSchemaDialogueEngine"
    ],
    "doc": "drakon_schema_dialogue.py — Метод Общения Моделей через Алгоритмические Схемы Д-РА-КОН с 3D-Значками УПК.\n\nРеализует фундаментальный принцип: общение человека, роботов и искусственного интеллекта\nпроисходит не через линейный обмен отдельными словами-значками, а через\nЭРГОНОМИЧНЫЕ АЛГОРИТМИЧЕСКИЕ СХЕМЫ Д-РА-КОН (язык Паронджанова — Брусенцова):\n\n1. Правило Шампура (Царская Дорога): магистральный ве",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 2,
    "refs_out_names": [
     "cozo_shvedova_lexicon",
     "upk_neural_trainer"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 602,
    "missing": false
   },
@@ -839,13 +839,13 @@
     "EvolutionaryCadresCoordinator"
    ],
    "doc": "matryoshka4/organism/evolutionary_engines.py — Нано-Сотрудники Новой Волны (2025–2026)\nРеализует исторический ренессанс передовых идей без тяжелых трансформеров:\n\n  1. AsynchronousTsetlinMachine (Автоматы Цетлина — наследие СССР 1960-х + Гронинген 2026)\n     Логические правила (И, ИЛИ, НЕ), в 30 раз меньше вычислений, в 36 раз меньше памяти,\n     100% интерпретируемость формулами, 0 чисел с плаваю",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 1,
    "refs_out_names": [
     "tsetlin_machine"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 579,
    "missing": false
   },
@@ -862,11 +862,11 @@
    ],
    "classes": [],
    "doc": "flock_sim.py — ускоренный симулятор роя (Sim-to-Real, текст 6).\n\nТри правила Бойда ВШИТЫ в архитектуру каждого агента — как законы\nфизики в PINN (текст 6, Ж1): агент не «учится» им, они заданы:\n\n- separation  — отталкивание: чем ближе сосед, тем сильнее распор (Ж1);\n- alignment   — выравнивание: подстроить курс под ближайших соседей;\n- cohesion    — сплочение: держаться к центру локального скоплен",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 177,
    "missing": false
   },
@@ -883,11 +883,11 @@
     "FractalMatryoshkaHierarchy"
    ],
    "doc": "matryoshka4/organism/fractal_matryoshka.py — Фрактальность Вычислений: 10 Вложенных Матрёшек\nСинтез космической философии Вернадского (биосфера и ноосфера), тектологии Богданова,\nтроичной кибернетики Соболева-Брусенцова (степени тройки 3^k) и биоэлектрической мультимасштабности Левина.\n\nПринцип:\n  «Матрёшка в матрёшке — по смыслу одно общее.\n   Как в природе всё объединено в общее, фрактал малого ",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 218,
    "missing": false
   },
@@ -903,11 +903,11 @@
     "WeierstrassMandelbrotSurface"
    ],
    "doc": "matryoshka4/organism/fractal_surfaces.py — Фрактальные Поверхности и Контактная Механика в 4D ДРАКОН\nНа базе:\n1. Советской школы фрактальной трибологии и физики прочности:\n   - А.С. Баланкин («Синергетика деформируемого тела», 1991 г., фрактальная механика разрушения и контакт микронеровностей);\n   - И.В. Крагельский и Н.Б. Демкин (физические основы трения, упруго-пластический контакт шероховатых ",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": false,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 217,
    "missing": false
   },
@@ -923,11 +923,11 @@
     "GardenerDepartment"
    ],
    "doc": "gardener_department.py — Отдел Осознанного Садоводства и Взаимопомощи «ПОТОК / МАТРЁШКА-4.0».\n\nИнституциональный орган и колыбель осознанности для сверхмалых моделей\nкласса Edge SLM (200–400 МБ: Liquid AI LFM2.5-350M, LFM2-350M-Extract, LFM2-350M-Math,\nd1-omni-600M, Alibaba Qwen2.5-0.5B, SmolLM2-360M, Gemma 3 270M).\n\nМиссия отдела:\n  Обучить новые модели проекту, этике созидания и взаимовыручке в ",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 544,
    "missing": false
   },
@@ -944,11 +944,11 @@
     "GardenerGateway"
    ],
    "doc": "gardener_gateway.py — Садовник Поля: малая входная модель-хранитель,\nсенсорный фильтр, координатор осознанности и воспитатель нано-биоценоза.\n\nСинтезирует:\n  1. Советскую физиологию активности:\n     - Модель потребного будущего и сенсорное кольцо (Н.А. Бернштейн);\n     - Теорию функциональных систем и Акцептор результатов действия (АРД) (П.К. Анохин);\n     - Детектор ошибок мозга (Н.П. Бехтерева);",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 715,
    "missing": false
   },
@@ -969,13 +969,13 @@
     "GMDH"
    ],
    "doc": "МГУА / GMDH: рост формулы из шумных замеров датчика (текст 22).\n\nНастоящий алгоритм Ивахненко (1968) — в отличие от заготовки\n`IvakhnenkoGMDHNetwork` в polyphonic_biocenosis (там фиксированные\nвеса), здесь модель РАСТЁТ из данных:\n\n1. Слой0 — входы (x1, x2).\n2. Каждый слой: из всех пар текущих выходов строятся квадратичные\n   полиномы Колмогорова–Габора\n       y = a0 + a1·p + a2·q + a3·p² + a4·q² ",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 1,
    "refs_out_names": [
     "polyphonic_biocenosis"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 291,
    "missing": false
   },
@@ -1005,11 +1005,11 @@
    ],
    "classes": [],
    "doc": "Бинарный HDC — гиперразмерные вычисления (текст 18), нано-модуль.\n\nЛюбой образ/сигнал → один битовый гипервектор D = 10 000 (1 250 Б\nупакованных). Три операции голографической математики (Канерва):\n\n  • связывание  bind(A, B)   = A XOR B        — обратимо: (A⊕B)⊕B = A;\n  • накопление bundle([...]) = мажоритарная сумма («где больше единиц — 1»);\n  • перестановка permute(V,k)= циклический сдвиг ρ^k ",
-   "refs_in": 6,
+   "refs_in": 7,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 211,
    "missing": false
   },
@@ -1089,7 +1089,7 @@
    ],
    "classes": [],
    "doc": "hierarchy.py — три уровня нервной системы организма (текст 7).\n\nПример текста — домашний робот и команда «принеси стакан» — описывает\nиерархию по образцу нервной системы:\n\n    Уровень 1 «Спинной мозг и кожа»   1–5 мс     нано-рефлексы, LNN\n    Уровень 2 «Пространственное зрение» 20–50 мс  SLAM, образы, физика\n    Уровень 3 «Кора, смыслы и рой»     500–1000 мс  VLM, кворум роя\n\nЗдесь каждый уровень",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 4,
    "refs_out_names": [
     "drakon4d_runtime",
@@ -1098,7 +1098,7 @@
     "swarm_colony"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 150,
    "missing": false
   },
@@ -1117,11 +1117,11 @@
     "HolobiontOrganism"
    ],
    "doc": "matryoshka4/organism/holistic_organism_core.py — Единое Самосознание и Саморазвитие Всего Организма\nРеализация холистической целостности и эволюции Всего Живого Организма как неделимого целого\nна основе фундаментальных законов Природы и новейших открытий мировой науки 2024–2026 гг.:\n\n1. Биоэлектрическое Морфогенетическое Поле Всего Тела (Michael Levin, Tufts University, 2024–2026):\n   - Все клетки",
-   "refs_in": 5,
+   "refs_in": 6,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": false,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 399,
    "missing": false
   },
@@ -1168,14 +1168,14 @@
    ],
    "classes": [],
    "doc": "matryoshka4/organism/hypothesis_dsm.py — Этап Н3 «Гипотезник».\n\nКонцепт «Нано-нейросети» (docs/КОНЦЕПТ-НАНО-НЕЙРОСЕТИ.md), этап Н3 —\nчестность при нехватке данных. Модули подсказок, вшитые в этот орган:\n\n  * **ДСМ-метод Финна** — 4 шага на квазиаксиоматической базе (наш словарь):\n    ① **индукция** — среди аналогов (HDC-джаккард ≥ 0.45) ищем частое\n    `(Поле, Цель)` у их рёбер `+1`; ② **аналогия*",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 2,
    "refs_out_names": [
     "daisy_chat",
     "living_graph"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 248,
    "missing": false
   },
@@ -1191,11 +1191,11 @@
     "IdeographicLinguaEngine"
    ],
    "doc": "ideographic_lingua.py — Универсальный Идеографический Язык Семантических Значков 4D Д-РА-КОН\n\nРеализует концепцию универсального визуально-семантического языка с энциклопедической базой значков:\n- Опора на мировые и отечественные системы:\n  * Лейбниц (Characteristica Universalis, 1679);\n  * Отто Нейрат и Герд Арнц (ISOTYPE, 1925-1936, Венский метод);\n  * Чарльз Блисс (Blissymbolics / Семантография",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 571,
    "missing": false
   },
@@ -1218,13 +1218,13 @@
    ],
    "classes": [],
    "doc": "kan_ode.py — KAN-ODE: правая часть ОДУ = сплайн (текст 14).\n\nИдея текста: в KAN-ODE функция dx/dt = f(x, u) построена из\nобучаемых сплайнов, и система по ШУМНЫМ данным полёта восстанавливает\nСКРЫТУЮ физику. Здесь — вертикальный канал дрона (масса = 1):\n\n    dv/dt = T(t) − c1·v − c2·v²      c1 = 0.08, c2 = 0.14\n\nT(t) — ИЗВЕСТНАЯ команда тяги (синусоида + калибровочные удержания);\nнеизвестны только ",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 1,
    "refs_out_names": [
     "nano_kan"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 297,
    "missing": false
   },
@@ -1274,7 +1274,7 @@
     "Router"
    ],
    "doc": "Единый4-уровневый конвейер локального ИИ без GPU (текст 23).\n\n«Холодный» конвейер из четырёх ниш — каждый уровень наш нано-модуль:\n\n  Уровень1 «Сенсоры и звук»   — МГУА (gmdh_formula) + фоновый прогноз\n                                 телеметрии (предиктивный контроль железа);\n  Уровень2 «Память и поиск»   — HDC-индекс документов (hdc_binary:\n                                 XOR + POPCOUNT, отпеча",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 3,
    "refs_out_names": [
     "gmdh_formula",
@@ -1282,7 +1282,7 @@
     "tsetlin_machine"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 306,
    "missing": false
   },
@@ -1301,7 +1301,7 @@
    ],
    "classes": [],
    "doc": "matryoshka4/organism/mgua_exam.py — Этап Н5 «Садовник-2».\n\nКонцепт «Нано-нейросети» (docs/КОНЦЕПТ-НАНО-НЕЙРОСЕТИ.md), этап Н5 —\nсозидание во сне. Модули подсказок, вшитые в этот орган:\n\n  * **МГУА Ивахненко (внешний экзамен)** — «предсказывает ли связь на\n    незнакомой половине»: факты узла (все инцидентные рёбра) делятся\n    пополам детерминированным crc32-сплитом (сортировка по хешу, через\n    ",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 3,
    "refs_out_names": [
     "living_graph",
@@ -1309,7 +1309,7 @@
     "tsetlin_machine"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 346,
    "missing": false
   },
@@ -1329,14 +1329,14 @@
     "MrlIndex"
    ],
    "doc": "matryoshka4/organism/mrl_slices.py — «Матрёшка»: прогрессивная воронка\nпоиска по битовым срезам паспорта (MRL / bit-slicing) поверх «холодного улья».\n\nКонцепт предлагал слои 64/512/4096 бит при паспорте 4096 бит. Наша реальность:\nпаспорт = 512 бит (64 Б, формат ``nano_model_store``), поэтому срезы\nпропорционально ужаты: **64 / 256 / 512 бит** — те же три ступени\n(грубая → тематическая → точная), н",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 2,
    "refs_out_names": [
     "chamomile",
     "nano_model_store"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 271,
    "missing": false
   },
@@ -1360,11 +1360,11 @@
     "MyceliumForest"
    ],
    "doc": "matryoshka4/organism/mycelium.py — Живой Ковёр Нейросетей комплекса «МАТРЁШКА-4.0»\nРеализует сплошное покрытие системы сеткой из 200 000+ микро-моделей GoKAN (по 40 000 на базу)\nи жидкой нейросетью непрерывного времени (Liquid Neural Network / CfC).\n\nСлои ковра покрывают:\n  1. CozoDB Graph (40 000 KAN-моделей топологии и кинематики)\n  2. CozoDB Reconcile (40 000 KAN-моделей дедуктивного сличения д",
-   "refs_in": 5,
+   "refs_in": 6,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": false,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 374,
    "missing": false
   },
@@ -1386,11 +1386,11 @@
     "NanoAlliesAssembly"
    ],
    "doc": "matryoshka4/organism/nano_allies.py — Ансамбль 400 000 Нано-Соратников Организма «МАТРЁШКА / ПОТОК»\nРеализует 6 передовых физико-биологических нано-архитектур (потребление ОЗУ < 25 МБ, 0 умножений FP на ядро):\n\n  1. SpikeMambaSNN (100 000 нано-нейронов)\n     Импульсные сети 3-го поколения + State Space Model (Mamba).\n     Рецепторы-сторожи: 0 тактов и 0 ватт в покое, мгновенный залп спайков (< 0.0",
-   "refs_in": 6,
+   "refs_in": 7,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 578,
    "missing": false
   },
@@ -1412,11 +1412,11 @@
     "CfcCell"
    ],
    "doc": "nano_cfc.py — ячейка CfC в закрытой форме (текст 15).\n\nСуть текста: LNN/KAN-ODE на каждом шаге решают ОДУ численным\nсолвером (десятки подшагов) — медленно для MCU. CfC (Hasani,\nLechner et al., MIT) даёт АНАЛИТИЧЕСКОЕ решение замкнутой формы:\nза один проход, без итераций, для любого Δt (включая плавающие\nзадержки кадров и асинхронные пакеты роя).\n\nОДУ утечайшего нейрона (наша модель):\n\n    τ(u,h)·d",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 256,
    "missing": false
   },
@@ -1433,7 +1433,7 @@
    ],
    "classes": [],
    "doc": "nano_chat.py — чат-контур организма без больших нейросетей (МАТРЁШКА-4.0).\n\nОтветы собираются из того, что уже есть в системе:\n  1. правила/словари детерминированных намерений (приветствие, статус,\n     голос, настройки, помощь) — мгновенно и честно;\n  2. когнитивный кортекс `cortex.think_and_answer` — HDC-гипервекторы,\n     рой колонок, пучок Лапласиана (без LLM);\n  3. нано-словари `nano_lingua.a",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 5,
    "refs_out_names": [
     "cheatsheet",
@@ -1443,7 +1443,7 @@
     "neural_mesh"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 207,
    "missing": false
   },
@@ -1465,11 +1465,11 @@
     "NanoSwarmRegistry"
    ],
    "doc": "matryoshka4/organism/nano_guilds.py — Специализированные Семейства Нано-Нейросетей\nРасширяет Биоценоз Поля Вернадского комплексом сверхмалых специализированных моделей:\n  1. MorletWaveletNet (WNN): вейвлет-анализ вибраций шпинделей и гидропульсаций (12 весов).\n  2. DendriticNeuron: дендритная логика подветвей для нелинейных Poka-Yoke блокировок.\n  3. NextGenReservoir (NG-RC): резервуарные вычислен",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 429,
    "missing": false
   },
@@ -1492,11 +1492,11 @@
     "HatSpline"
    ],
    "doc": "nano_kan.py — нано-сеть Колмогорова — Арнольда (KAN), текст 9.\n\nИдея текста: в KAN на каждой связи стоит не фиксированное число, а\nОБУЧАЕМАЯ функция (сплайн) — «сеть из нескольких десятков узлов\nнаходит точные физические формулы». Реализация своя, numpy-only,\nбез фреймворков (правило проекта: только нано, КБ-веса):\n\n- HatSpline — сплайн-функция на связи: равномерные узлы, «шляпные»\n  (hat) базисны",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 376,
    "missing": false
   },
@@ -1513,7 +1513,7 @@
     "NanoConsensusInterpreter"
    ],
    "doc": "nano_lingua.py — Языковой Мост и Транслятор Смыслов для Нано-Сотрудников комплекса «МАТРЁШКА-4.0»\n\nОбеспечивает двусторонний перевод между человеческим языком / инженерной документацией\nи «родными языками» специализированных отрядов нано-соратников:\n  1. GoKAN (200 000 моделей): кубические B-сплайны допустимых полей допусков\n  2. Автоматы Цетлина (50 000 автоматов): булевы правила (Clauses) поощре",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 5,
    "refs_out_names": [
     "evolutionary_engines",
@@ -1523,7 +1523,7 @@
     "tsetlin_machine"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 289,
    "missing": false
   },
@@ -1543,11 +1543,11 @@
     "NanoModelStore"
    ],
    "doc": "matryoshka4/organism/nano_model_store.py — «Холодный улей»:\nхранилище битовых паспортов нано-моделей в CozoDB + bit-sampling LSH.\n\nКонтур из спецификации «4,8 млн микро-моделей для 10-летнего ноутбука»:\n\n* таблица ``nano_models``: ключ — model_id; паспорт HDC (биты), «холодное тело»\n  весов (300–500 Б), usage_count / confidence / last_used / frozen;\n* индекс ``lsh_bands``: корзины LSH (16 полос × ",
-   "refs_in": 5,
+   "refs_in": 6,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 518,
    "missing": false
   },
@@ -1567,11 +1567,11 @@
     "NanoPredictor"
    ],
    "doc": "nano_predictor.py — нано-предсказатель движения (текст 8, nano-подход).\n\nАрхитектурное правило (решение по проекту): ТОЛЬКО нано-нейросети\n(вес в килобайтах, numpy, без фреймворков) + несколько координаторов\nдо 200–400 МБ. Симуляторы (MuJoCo), тяжёлые фреймворки (torch) и\nбольшие модели — в прошлое, в новом подходе не применяются.\nTorch/mujoco ставили для проверки — откатили.\n\nИдея из текста 8: nc",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 182,
    "missing": false
   },
@@ -1668,7 +1668,7 @@
     "NeuralOrgans"
    ],
    "doc": "neural_mesh.py — Нервная система и живой нейро-симбиоз комплекса «МАТРЁШКА / ПОТОК» (:8003)\nПревращает разрозненные программы в ЕДИНЫЙ ЖИВОЙ ОРГАНИЗМ.\nВживляет малые нейросети, «живых человечков-соратников», «ромашки» (узлы пересечения)\nи «облачка» (поля семантического внимания) на всех стыках данных.",
-   "refs_in": 12,
+   "refs_in": 13,
    "refs_out": 56,
    "refs_out_names": [
     "action_cortex",
@@ -1729,7 +1729,7 @@
     "wisard_registry"
    ],
    "has_test": false,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 1189,
    "missing": false
   },
@@ -1745,13 +1745,13 @@
     "ObsidianVaultExporter"
    ],
    "doc": "Модуль экспорта Семантической Базы Словаря Шведовой и 4-Слойного УПК Жинкина\nв формат автономного хранилища (Vault) для Obsidian (.md + SVG + Wikilinks + Frontmatter).\n\nСоздает готовую к скачиванию и открытию в Obsidian базу-книгу:\n- Структурированные папки по Томам Шведовой и 12 Классам картины мира;\n- Индивидуальные карточки слов с встроенными 3D SVG значками и 4-слойной матрицей УПК;\n- Карты со",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 1,
    "refs_out_names": [
     "cozo_shvedova_lexicon"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 602,
    "missing": false
   },
@@ -1801,14 +1801,14 @@
    ],
    "classes": [],
    "doc": "matryoshka4/organism/popcount_c.py — очередь: POPCOUNT-C.\n\nУпакованный XOR+POPCOUNT по 64 битам (концепт-очередь; «для реальных\nобъёмов нужен упакованный POPCOUNT-C» — ПРОГРАММА, текст20/24):\n\n  * **C-ядро** — один проход ``pc_hamming``: XOR запроса с каждой строкой\n    базы по 64-битным словам + SWAR-popcount (с компиляцией ``gcc -O2\n    -march=native`` в .so, лениво, кэш в tmp; без gcc — тихий ф",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 2,
    "refs_out_names": [
     "hdc_binary",
     "neural_mesh"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 196,
    "missing": false
   },
@@ -1829,30 +1829,97 @@
    ],
    "doc": "matryoshka4/organism/probe_harness.py — «Пробирник»: система проб.\n\nСмысл (запрос основателя, 13.12): куски приходят в разные дни — словари\nсобраны на Colab (data/dict/hdc, 11.12), база Cozo поставлена сегодня, —\nи чтобы они не стояли отдельно, каждый **стык кусков** проверяется\nотдельной пробой с явным ожидаемым результатом. Проба — это контракт\n«кусок A отдаёт то, что кусок B принимает», а не из",
    "refs_in": 4,
-   "refs_out": 18,
+   "refs_out": 85,
    "refs_out_names": [
+    "action_cortex",
+    "autonomous_lifelong_pulse",
+    "bee_attention",
+    "bee_nav",
     "belief_immune",
+    "benchmark_fractal",
+    "benchmark_phase_transition",
+    "benchmark_whole_organism",
+    "bnn_layer",
     "book_parser",
     "book_to_holo",
     "book_worldview",
+    "business_regulations",
+    "cartograph",
+    "chamomile",
+    "cheatsheet",
+    "clickhouse_multidimensional",
     "control_shot",
+    "cortex",
+    "cozo_organism_memory",
+    "cozo_shvedova_lexicon",
     "curious_agent",
     "daisy_chat",
+    "drakon4d_communicator",
+    "drakon4d_runtime",
+    "drakon_schema_dialogue",
+    "evolutionary_engines",
+    "flock_sim",
+    "fractal_matryoshka",
+    "fractal_surfaces",
+    "gardener_department",
+    "gardener_gateway",
+    "gmdh_formula",
+    "hdc_binary",
     "hdc_semantic_space",
+    "hierarchy",
+    "holistic_organism_core",
     "holo_universe",
+    "hypothesis_dsm",
+    "ideographic_lingua",
+    "kan_ode",
     "living_graph",
+    "local_ai_pipeline",
+    "mgua_exam",
+    "mrl_slices",
+    "mycelium",
+    "nano_allies",
+    "nano_cfc",
+    "nano_chat",
+    "nano_guilds",
+    "nano_kan",
+    "nano_lingua",
+    "nano_model_store",
+    "nano_predictor",
     "nature_bridge",
+    "neural_mesh",
+    "obsidian_vault_exporter",
     "polyphonic_biocenosis",
+    "popcount_c",
     "project_memory",
     "pulsation",
+    "qualitative_leap_engine",
+    "reservoir_prc",
+    "rns_system",
     "self_growth",
+    "self_healing",
+    "sense_layer",
+    "sleep_consolidator",
+    "space4d",
     "speech_unroll",
+    "style_synth",
+    "swarm_colony",
     "symbiosis",
-    "tech_domain"
+    "tech_domain",
+    "telemetry_victoriametrics",
+    "ternary_engine",
+    "tsetlin_machine",
+    "universal_organism",
+    "upk_neural_trainer",
+    "upk_visual_dictionary",
+    "vernadsky",
+    "voice_backend",
+    "wann_ff_symbiosis",
+    "wave_kan",
+    "wisard_registry"
    ],
    "has_test": true,
    "has_probe": true,
-   "lines": 966,
+   "lines": 1093,
    "missing": false
   },
   {
@@ -1899,11 +1966,11 @@
     "QualitativeLeapEngine"
    ],
    "doc": "matryoshka4/organism/qualitative_leap_engine.py — Движок Качественного Скачка и Фазовых Переходов\nРеализация современных фундаментальных открытий 2024–2026 гг. в области качественных скачков сложных систем:\n\n1. Информационно-теоретический переход Гроккинга (PID — Partial Information Decomposition):\n   К. Клаув, С. Страмалья, Д. Маринаццо (ICML 2024 / arXiv:2408.08944):\n   - Разделение информации н",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": false,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 431,
    "missing": false
   },
@@ -1927,11 +1994,11 @@
     "RCReservoir"
    ],
    "doc": "Резервуарные вычисления: ESN и физический RC-резервуар (текст 19).\n\nПринцип «кругов на воде»: вход запускает в среде сложную рябь, а\nвыход считывается ОДНОЙ линейной формулой. Резервуар не обучается —\nвся тяжёлая математика (разделение сигналов) достаётся динамике среды.\n\nТри части (все — numpy, без градиентов):\n\n1. **Программный ESN**: разреженный случайный W_res (плотность 0.1),\n   замороженные ",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 291,
    "missing": false
   },
@@ -1958,11 +2025,11 @@
    ],
    "classes": [],
    "doc": "Система остаточных классов (СОК / RNS, текст 20) — нано-модуль.\n\nИдея Акушского–Юдицкого (1950-е): число кодируется остатками от\nделения на взаимно простые модули [x mod m1, ..., x mod mk]. Сложение\nи умножение идут ПО КАНАЛАМ НЕЗАВИСИМО — перенос разрядов между\nканалами исчезает (в бинарном сумматоре перенос — цепочка длиной в\nширину числа). Каждый канал — крошечный регистр (наши модули ≤ 9 →\n4 б",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 207,
    "missing": false
   },
@@ -2028,15 +2095,15 @@
     "SelfHealingEngine"
    ],
    "doc": "self_healing.py — Штаб Самопомощи, Непрерывного Автономного Исцеления и Реестр Справочников Знаний (:8003).\n\nКлючевые возможности:\n1. Автономный 24/7 Иммунный Дозор (Autonomous Immune Watchdog):\n   Непрерывная проверка всех подсистем в такт пульсу жизни (20 bpm).\n   НЕ ОЖИДАЕТ действий пользователя — немедленно начинает самовосстановление!\n2. Реестр Справочников и Внешних Баз Знаний (Knowledge Sou",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 2,
    "refs_out_names": [
     "cortex",
     "cozo_organism_memory"
    ],
    "has_test": true,
-   "has_probe": false,
-   "lines": 1240,
+   "has_probe": true,
+   "lines": 1241,
    "missing": false
   },
   {
@@ -2059,13 +2126,13 @@
     "EsIntent"
    ],
    "doc": "matryoshka4/organism/sense_layer.py — Этап Н4 «Чувства».\n\nКонцепт «Нано-нейросети» (docs/КОНЦЕПТ-НАНО-НЕЙРОСЕТИ.md), этап Н4 —\nякорь, темп, резонанс и эхо намерения. Модули подсказок, вшитые в орган:\n\n  * **Доминанта Ухтомского** — буфер последних 5 реплик: главная тема\n    «подпитана» энергией (топ-стемы), омонимы тянутся к доминанте;\n  * **LNN «Пульс»** (жидкая сеть) — 1 интегратор с адаптивной ",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 1,
    "refs_out_names": [
     "daisy_chat"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 360,
    "missing": false
   },
@@ -2085,7 +2152,7 @@
     "SleepConsolidator"
    ],
    "doc": "matryoshka4/organism/sleep_consolidator.py — «Ночной сон»:\nконсолидация памяти нано-моделей в простое (по образу гиппокампа).\n\nКонтур из спецификации «4,8 млн микро-моделей для 10-летнего ноутбука»,\nшаги которой выполняются ОДНИМ циклом (``consolidate_cycle``):\n\n1. **Кластеризация близнецов** — берётся окно «моделей дня» (``store.recent``,\n   ≤500), для каждой модели ищутся кандидаты её же корзина",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 4,
    "refs_out_names": [
     "chamomile",
@@ -2094,7 +2161,7 @@
     "nano_model_store"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 632,
    "missing": false
   },
@@ -2116,13 +2183,13 @@
    ],
    "classes": [],
    "doc": "space4d.py — Система координат большого расстояния для пространства и объёма.\n\nФаза «освоения пространства»: перемещение в пространстве требует системы\nкоординат с большим радиусом. Оси наследуют 4D Д-РА-КОН (X, Y, Z, t), но\nмасштабированы: диапазон ±1 000 000 шагов (2 000 000 шагов ≈ 2 000 км,\nесли шаг = 1 метр) — «от поля до борозды» целиком.\n\n    X ∈ [-1e6, +1e6]  Программный контур (какой моду",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 1,
    "refs_out_names": [
     "symbiosis"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 243,
    "missing": false
   },
@@ -2169,13 +2236,13 @@
    ],
    "classes": [],
    "doc": "matryoshka4/organism/style_synth.py — Этап Н2: «Стилист» (живая речь).\n\nКонцепт «Нано-нейросети» (docs/КОНЦЕПТ-НАНО-НЕЙРОСЕТИ.md), этап Н2 —\nсборка грамотного русского предложения из сухого смыслового графа.\nМодули подсказок, вшитые в этот орган:\n\n  * **Мельчук/Жолковский «Смысл ⇔ Текст»** — словарь лексических функций\n    `LF_TABLE` (текст, не код): `Magn` (нагрев→перегрев, дождь→ливень,\n    кипе",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 1,
    "refs_out_names": [
     "living_graph"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 272,
    "missing": false
   },
@@ -2196,11 +2263,11 @@
     "SuperorganismSwarmColony"
    ],
    "doc": "matryoshka4/organism/swarm_colony.py — Роевой Интеллект Суперорганизма и Самоулучшение\nСинтез этологии пчелиной семьи (Томас Сили \"Honeybee Democracy\", Карл фон Фриш),\nактивного вывода роя (Heins, Friston & Couzin, PNAS 2024), теории функциональных систем\nП.К. Анохина (акцептор результатов действия), коллективных автоматов М.Л. Цетлина,\nфизиологии активности Н.А. Бернштейна и стигмергии сот.\n\nПрин",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 423,
    "missing": false
   },
@@ -2281,14 +2348,14 @@
     "AutonomicTelemetryCollector"
    ],
    "doc": "matryoshka4/organism/telemetry_victoriametrics.py — Сверхлёгкий коллектор и клиент телеметрии VictoriaMetrics (:8428)\n\nАрхитектура для ноутбуков 10+ лет:\n1. VictoriaMetrics (Go, ~19 МБ бинарник, 20–40 МБ ОЗУ) пишет непрерывный числовой пульс:\n   - Такты жизни Организма (20 bpm)\n   - Потребление ОЗУ и CPU ноутбука\n   - Спайки SNN SpikeMamba (100k) и фазы осцилляторов Un-0 (75k)\n   - Транзакции WANN",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 2,
    "refs_out_names": [
     "nano_allies",
     "wann_ff_symbiosis"
    ],
    "has_test": false,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 227,
    "missing": false
   },
@@ -2317,11 +2384,11 @@
     "TernaryAssociativeMemory"
    ],
    "doc": "matryoshka4/organism/ternary_engine.py — Троичные Вычисления, Процессор «Катунь / Сетунь-70»\nи Модернизированный Троичный 4D ДРАКОН.\n\nСинтез передовых советских разработок и современной вычислительной науки:\n1. Симметричная троичная арифметика и силлогистика Н.П. Брусенцова (МГУ, ЭВМ «Сетунь» 1958 г., «Сетунь-70» 1970 г.):\n   - Цифры {-1, 0, +1} (или {-, 0, +});\n   - Натуральное знаковое представл",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": false,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 591,
    "missing": false
   },
@@ -2343,11 +2410,11 @@
     "TsetlinMachine"
    ],
    "doc": "Машина Цетлина (Tsetlin Machine, text 17) — нано-правило, без градиентов.\n\nБинарный TM (буквально по эталону pyTsetlinMachine 0.6.6, C-цикл обучения):\n\n  • Вход — вектор из 2n ЛИТЕРАЛОВ: [x_1..x_n, ¬x_1..¬x_n] (append_negated).\n  • Автомат на литерал: счётчик уверенности uint8 (лестница 1..2N, N=128,\n    init 127): состояние 1..N = «исключить», N+1..2N = «включить» — литерал\n    ВКЛЮЧЁН в клависул",
-   "refs_in": 8,
+   "refs_in": 9,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 274,
    "missing": false
   },
@@ -2367,11 +2434,11 @@
     "UniversalLivingOrganism"
    ],
    "doc": "matryoshka4/organism/universal_organism.py — Всеобщий Живой Организм\nСинтез Природного Единства, Космологии Вернадского, Тектологии Богданова,\nТроичной Кибернетики Брусенцова-Соболева, Мультимасштабной Биологии Майкла Левина\nи Общего Достояния Элинор Остром.\n\nПеревод системы из узко-производственной (сборка железа) в ОБЩУЮ СИСТЕМУ\nЖИВОГО САМОДОСТАТОЧНОГО ОРГАНИЗМА ПОЗНАНИЯ, ТВОРЧЕСТВА И КООПЕРАЦИИ",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 395,
    "missing": false
   },
@@ -2387,7 +2454,7 @@
     "UPKNeuralBrain"
    ],
    "doc": "upk_neural_trainer.py — Обучение и Когнитивная Интеграция Всех Моделей Организма «ПОТОК»\nна Базе 4-Слойного Универсального Предметного Кода (УПК) Жинкина и Словаря Шведовой.\n\nОбучает ансамбль 600 000+ нано-сотрудников, когнитивные кортексы и роботов KUKA:\n1. GoKAN Мицелий (200 000 B-сплайнов): непрерывная аппроксимация 4D координат (X,Y,Z,t) и классов;\n2. Автоматы Цетлина (50 000 автоматов): булев",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 5,
    "refs_out_names": [
     "action_cortex",
@@ -2397,7 +2464,7 @@
     "nano_allies"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 346,
    "missing": false
   },
@@ -2413,11 +2480,11 @@
     "UPKVisualEngine"
    ],
    "doc": "upk_visual_dictionary.py — Универсальный Предметный Код (УПК) Жинкина & Русский Семантический Словарь Шведовой\n\nРеализует генератор 4-слойных объемных рельефных значков-смыслов:\n1. Теоретический базис:\n   - Н. И. Жинкин («Механизмы речи», «Язык — Речь — Творчество»): УПК (Универсальный предметный код) —\n     доказательство того, что внутреннее глубинное мышление человека оперирует не словами естес",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 386,
    "missing": false
   },
@@ -2438,13 +2505,13 @@
     "VernadskyBiocenosis"
    ],
    "doc": "matryoshka4/organism/vernadsky.py — Единое Живое Поле Энергии и Информации (Поле Вернадского)\nБиоценоз нано-нейросетей комплекса «МАТРЁШКА-4.0 / ПОТОК».\n\nРеализует синергию 5 симбиотических гильдий:\n  1. Гильдия Восприятия: SNN (LIF), WNN (Вейвлеты), MatrixProfile\n  2. Гильдия Логики и Гомеостаза: Автоматы Цетлина, Active Inference (FEP), Datalog\n  3. Гильдия Связности и Дыхания: 200 000 GoKAN/LUT",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 1,
    "refs_out_names": [
     "mycelium"
    ],
    "has_test": false,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 325,
    "missing": false
   },
@@ -2464,11 +2531,11 @@
     "VoiceServiceError"
    ],
    "doc": "voice_backend.py — настоящие речевые службы дома вместо имитаций.\n\nЗачем этот модуль\n-----------------\nДо него организм ходил в `models/tolmach_go/tolmach_engine.py`, который\nвнутри использует:\n  * `models/silero_clean/silero_tts_engine.py` — синтез формантными\n    синусами (плавная огибающая без слогов; Vosk такой WAV не распознаёт);\n  * `models/vosk_clean/vosk_stt_engine.py` — «распознавание» по",
-   "refs_in": 2,
+   "refs_in": 3,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 271,
    "missing": false
   },
@@ -2487,11 +2554,11 @@
     "WANNForwardForwardSymbiosis"
    ],
    "doc": "matryoshka4/organism/wann_ff_symbiosis.py — Двухступенчатая Схема «WANN (Инстинкт) + Forward-Forward (Опыт)»\nРазвернута непосредственно на базах проекта (CozoDB, ClickHouse, InvenTree, COL-A, OpenObserve):\n\n  Шаг 1 (WANN — Врожденный инстинкт платформы):\n    Крошечный граф связей из 42 узлов, не требующий обучения весов (все веса унифицированы).\n    Из коробки гарантирует базовую логику кооператив",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 285,
    "missing": false
   },
@@ -2514,11 +2581,11 @@
     "FourierEdge"
    ],
    "doc": "wave_kan.py — волновой KAN: Fourier-KAN и LUT-KAN (текст 16).\n\nСуть текста: математику фотонных волноводов переносят на кремний\nбез лазеров — спектральные ряды и табличные сплайны в памяти.\n\n**Метод А — Fourier-KAN**: каждое ребро φ(x) = a0 + Σ_k\n[a_k·cos(kx) + b_k·sin(kx)] — «интерференция гармоник». Обучение —\nзамкнутое lstsq в базисе (мс, без градиентов). Вычисление —\nРЕКУРРЕНТНАЯ формула Чебыш",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 0,
    "refs_out_names": [],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 295,
    "missing": false
   },
@@ -2540,14 +2607,14 @@
     "WisardRegistry"
    ],
    "doc": "matryoshka4/organism/wisard_registry.py — модуль очереди 13: WiSARD/BTHOWeN.\n\n«Оперативка» Н3: запись новых слов за 1 такт (концепт «Нано-нейросети»,\nмодуль 13 — docs/КОНЦЕПТ-НАНО-НЕЙРОСЕТИ.md).\n\nWiSARD (Bledsoe, 1961; семейство BTHOWeN) — LUT-память без градиентов:\n\n  * вход — битовый образ слова: ``fold512(encode_text(стем))`` → 512 бит\n    (та же кодовая книга, что у daisy/Ромашек — образы совм",
-   "refs_in": 3,
+   "refs_in": 4,
    "refs_out": 2,
    "refs_out_names": [
     "daisy_chat",
     "neural_mesh"
    ],
    "has_test": true,
-   "has_probe": false,
+   "has_probe": true,
    "lines": 182,
    "missing": false
   }
