@@ -61,3 +61,6 @@ matryoshka4/runtime/openobserve.env
 matryoshka4/data/openobserve/
 matryoshka4/bin/openobserve
 /books/
+
+# runtime-перекрытия настроек модулей Go-хаба (дефолты — module_settings_defaults.json, в git)
+matryoshka4/core/hub/module_settings.json

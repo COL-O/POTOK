@@ -20,6 +20,9 @@ import (
 
 // registerHubPages статику окна + прокси связей. Вызывается из main() до корневого роута.
 func registerHubPages(mux *http.ServeMux) {
+	// Настройки модулей (дефолты romашек + перекрытия) — контракт python-хаба.
+	registerSettings(mux)
+
 	for _, name := range []string{"modules.html", "drakon_4d.html", "assembly_guide.html"} {
 		n := name
 		mux.HandleFunc("GET /"+n, func(w http.ResponseWriter, r *http.Request) {

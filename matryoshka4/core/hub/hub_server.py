@@ -45,7 +45,20 @@ def db():
     return _db
 
 
+DEFAULTS = HUB / "module_settings_defaults.json"
+
+
+def _defaults() -> dict:
+    """Дефолты из module_settings_defaults.json (настройки по умолчанию,
+    например пороги ромашек) — файл версионируется в git."""
+    try:
+        return json.loads(DEFAULTS.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
 def settings_get(mid: str) -> dict:
+    base = _defaults().get(mid, {"enabled": True, "params": {}})
     # все проецируемые поля обязаны быть в паттерне (правило Cozo)
     rows = db().run(
         "?[enabled, params_json] := *module_settings"
@@ -57,14 +70,18 @@ def settings_get(mid: str) -> dict:
         except Exception:
             params = {}
         return {"enabled": bool(rows[0][0]), "params": params}
-    return {"enabled": True, "params": {}}
+    return {"enabled": bool(base.get("enabled", True)),
+            "params": dict(base.get("params", {}))}
 
 
 def settings_all() -> dict:
+    # база — дефолты (romашки и прочие пороги), сверху — перекрытия из Cozo
+    out = {mid: {"enabled": bool(v.get("enabled", True)),
+                 "params": dict(v.get("params", {}))}
+           for mid, v in _defaults().items() if not mid.startswith("_")}
     rows = db().run(
         "?[module_id, enabled, params_json] := *module_settings{module_id, "
         "enabled, params_json}")["rows"]
-    out = {}
     for mid, en, pj in rows:
         try:
             params = json.loads(pj or "{}")
