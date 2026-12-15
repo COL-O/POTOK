@@ -59,6 +59,42 @@ SERVICE_EDGES = [
 ]
 
 
+# ── Нано-сети проекта (слово основателя: 4 800 000 моделек разных видов) ──
+# Хосты и числа — по docs/library (mycelium, upk_neural_trainer, биоценоз).
+NANO_NETS = [
+    {"id": "NANO_GOKAN",   "name": "GoKAN-сплайны — 200 000 (5 баз × 40k)",
+     "host": "холобионт", "z": 55,
+     "desc": "ковёр mycelium.py: 40k моделек на базу, такт опроса 6 мс"},
+    {"id": "NANO_UPK",     "name": "УПК-ансамбль — 600 000+",
+     "host": "ядро", "z": 85,
+     "desc": "upk_neural_trainer: GoKAN, Цетлин, HDC, Хопфилд, Action Cortex"},
+    {"id": "NANO_SENSORY", "name": "Сенсорный биоценоз — 220 000",
+     "host": "холобионт", "z": 50,
+     "desc": "WNN-вейвлеты, NG-RC резервуары, BAM, глия; признаки за 0.42 мс"},
+    {"id": "NANO_HDC",     "name": "HDC-ячейки — 10 240-бит гипервекторы",
+     "host": "ядро", "z": 80,
+     "desc": "отпечатки чертежей DXF, триграммы Д-РА-КОН"},
+    {"id": "NANO_TSETLIN", "name": "Автоматы Цетлина — логика подписей",
+     "host": "ядро", "z": 75,
+     "desc": "проверка каждой подписи Ed25519, нотариальный строй"},
+    {"id": "NANO_SNN",     "name": "Импульсные SNN — 10 000 нейронов",
+     "host": "холобионт", "z": 45,
+     "desc": "спайкинг-сенсоры без GPU и облачных API"},
+    {"id": "NANO_NCA",     "name": "NCA Мордвинцева — 4 096 клеток",
+     "host": "холобионт", "z": 45,
+     "desc": "клеточные автоматы роста структур"},
+    {"id": "NANO_CFC",     "name": "Жидкие сети CfC — 1 000 нейронов",
+     "host": "холобионт", "z": 50,
+     "desc": "нелинейные дендриты, непрерывное время"},
+    {"id": "NANO_EXEC",    "name": "Исполнительный ансамбль — 4 модели",
+     "host": "холобионт", "z": 60,
+     "desc": "Micro-JEPA + базальные ганглии + Liquid NCP + моторные примитивы"},
+    {"id": "NANO_GUILD",   "name": "Гильдии — 20 000 специализированных",
+     "host": "конвейер-книга", "z": 65,
+     "desc": "кооперация обученных пачек по задачам конвейера"},
+]
+
+
 def readiness(m: dict) -> tuple:
     """(trit, t, label) по готовности модуля — образное правило доски."""
     if m.get("missing"):
@@ -182,12 +218,40 @@ def main():
         if s_id and dst in svc_ids:
             edges.append({"source": s_id, "target": svc_ids[dst], "trit": "+1", "desc": desc})
 
+    # ── Нано-сети: ветвь FAM_НАНО-СЕТИ + юниты-сети + стыки хост→сеть ──
+    nano_fam_id = 300
+    nodes.append({"id": nano_fam_id, "name": "FAM_НАНО-СЕТИ",
+                  "type": "family", "branch": "FAM_НАНО-СЕТИ",
+                  "x": 40, "y": 60, "z": 55, "t": 1.0,
+                  "desc": ("нано-мир проекта: по слову основателя "
+                           "4 800 000 моделек разных видов; хосты — "
+                           "ядро/холобионт/конвейер")})
+    fam_ids["НАНО-СЕТИ"] = nano_fam_id
+    fam_nodes["НАНО-СЕТИ"] = (40, 60, 55, 1.0)
+    nano_ids = {}
+    for i, n in enumerate(NANO_NETS):
+        nid = 310 + i
+        nano_ids[n["id"]] = nid
+        kx, ky = (i % 5) - 2, (i // 5) * 8 - 4
+        nodes.append({"id": nid, "name": n["name"], "type": "nanonet",
+                      "branch": "FAM_НАНО-СЕТИ", "program": n["id"],
+                      "readiness": "ready",
+                      "x": 40 + kx * 9, "y": 60 + ky, "z": n["z"],
+                      "t": 1.0, "desc": n["desc"]})
+        host_fam = n["host"].upper().replace(" ", "_")
+        host_id = fam_ids.get(n["host"])
+        if host_id:
+            edges.append({"source": host_id, "target": nid, "trit": "+1",
+                          "desc": f"хост {n['host']}: {n['desc'][:60]}"})
+
     scheme = {
         "id": "potok_project_map",
-        "title": "ПОТОК — Схема проекта и связей (84 модуля, 10 ветвей, сервисы)",
+        "title": "ПОТОК — Схема проекта и связей (84 модуля, 10 ветвей, нано-сети, сервисы)",
         "description": ("Образная карта проекта языком 4D Д-РА-КОН: корень-замысел → "
                         "трилемма стыки84 → ветви-семейства → юниты-модули → реальные "
-                        "стыки опроса (308) → сервисы и тела. X — контур, Y — ось "
+                        "стыки опроса (308) → нано-сети (4.8 млн моделек по слову "
+                        "основателя: GoKAN 200k, УПК 600k+, биоценоз 220k…) → "
+                        "сервисы и тела. X — контур, Y — ось "
                         "семейства, Z — когнитивный план, t — готовность. Триты: "
                         "+1 в строю / 0 частично / −1 не подключён."),
         "target_model": "ПОТОК / МАТРЁШКА-4.0 (software project map)",
@@ -206,7 +270,8 @@ def main():
             "-1": "НЕ ПОДКЛЮЧЁН — живёт вне организма, кандидат на стыковку",
         },
         "stats": {"nodes": len(nodes), "edges": len(edges),
-                  "modules": len(mods), "refs": len(seen),
+                  "modules": len(mods), "nanonets": len(NANO_NETS),
+                  "refs": len(seen),
                   "ready": n_ready, "partial": n_part, "offline": n_off},
         "nodes": nodes,
         "edges": edges,

@@ -95,10 +95,11 @@ def seed():
         nt = n.get("type")
         if nt == "family":
             fam_axis[n["name"]] = n["id"]
-        if nt in ("module", "family", "service", "kon_root", "trilemma"):
+        if nt in ("module", "nanonet", "family", "service", "kon_root",
+                  "trilemma"):
             parent = (n.get("branch") or "ROOT")
             axis = fam_axis.get(n.get("branch"), n.get("id", 0)) \
-                if nt == "module" else n.get("id", 0)
+                if nt in ("module", "nanonet") else n.get("id", 0)
             status = 0
             if nt == "module":
                 # статус = трит ребра семейство→модуль
@@ -113,7 +114,8 @@ def seed():
     # статусы модулей — из readiness
     ready_map = {"ready": 1, "partial": 0, "offline": -1}
     st_by_id = {str(n["id"]): ready_map.get(n.get("readiness"), 0)
-                for n in scheme["nodes"] if n.get("type") == "module"}
+                for n in scheme["nodes"]
+                if n.get("type") in ("module", "nanonet")}
     for row in rows_n:
         if row["node_id"] in st_by_id:
             row["status"] = st_by_id[row["node_id"]]
@@ -121,9 +123,15 @@ def seed():
     id_type = {n["id"]: n.get("type") for n in scheme["nodes"]}
     now = time.time()
     for e in scheme["edges"]:
-        if id_type.get(e["source"]) == "module" \
-                and id_type.get(e["target"]) == "module":
-            rows_e.append({"src": str(e["source"]), "rel": "calls",
+        st_t, dt_t = id_type.get(e["source"]), id_type.get(e["target"])
+        if st_t == "module" and dt_t == "module":
+            rel = "calls"
+        elif dt_t == "nanonet" and st_t in ("family", "module"):
+            rel = "nanonet"          # хост-семейство → нано-сеть
+        else:
+            rel = None
+        if rel:
+            rows_e.append({"src": str(e["source"]), "rel": rel,
                            "dst": str(e["target"]), "w": 1.0, "hits": 1,
                            "last_used": now})
     # батчевые :put (по чек-листу Cozo)
@@ -139,6 +147,10 @@ def seed():
         ["proto/p71", "протокол",
          "каждое смысловое сообщение → дословно в docs/notes + PR → оценка "
          "первой → реализация по слову", "{}"],
+        ["nano/inventory", "нано-мир",
+         "по слову основателя: 4 800 000 моделек разных видов; в схеме "
+         "10 сетей: GoKAN 200k, УПК 600k+, биоценоз 220k, HDC, Цетлин, "
+         "SNN 10k, NCA 4096, CfC 1k, исполнит. 4, гильдии 20k", "{}"],
         ["scheme/potok_project_map", "схема",
          "109 узлов,418 рёбер: корень → трилемма стыки84 →10 ветвей →84 "
          "юнита →305 стыков →10 сервисов", "{}"],
@@ -176,7 +188,11 @@ QUERIES = {
               "*agent_edge{src, rel, dst, w, hits, last_used}, "
               "*agent_node{node_id: src, parent_id: p1, axis_id: ax1}, "
               "*agent_node{node_id: dst, parent_id: p2, axis_id: ax2}, "
-              "p1 != p2"),
+              'rel == "calls", p1 != p2'),
+    # нано-webElement: какие семейства держат какие нано-сети
+    "nanoweb": ("?[p1, count(dst)] := "
+                '*agent_edge{src, rel: "nanonet", dst, w, hits, last_used}, '
+                "*agent_node{node_id: src, parent_id: p1, axis_id: ax1}"),
     # рекурсия с ограничителем глубины: достижимость ≤3 прыжков
     "reach2": ("?[a, b, d] := agent_edge{src: a, dst: b, w, hits, "
                "last_used}, d = 1"),
