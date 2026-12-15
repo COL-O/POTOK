@@ -102,6 +102,9 @@ func main() {
 	registerTeamCollective(mux)
 	startWarmupController(mux)
 
+	// Статика окна (modules/drakon/assembly) + /proxy связей — окно не падает в чужие порты напрямую.
+	registerHubPages(mux)
+
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, hubPath("hub.html"))
 	})

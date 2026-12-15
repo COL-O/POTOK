@@ -96,12 +96,12 @@
       <!-- ЕДИНЫЙ ЖИВОЙ ОРГАНИЗМ: СИНТЕЗ ВСЕХ ПРОЕКТОВ -->
       <div class="card" style="border-color: #38bdf8; background: linear-gradient(180deg, #131d35 0%, #0f172a 100%);">
         <div class="card-title" style="color: #38bdf8; font-size: 1.1rem;">
-          <span>🌐 ЕДИНЫЙ ЖИВОЙ ОРГАНИЗМ // БИОЦЕНОЗ 620 000 НАНО-МОДЕЛЕЙ</span>
-          <span style="font-size: 0.85rem; color: #10b981; background: rgba(16,185,129,0.15); border: 1px solid #10b981; padding: 2px 8px; border-radius: 9999px;">ГАРМОНИЯ: 99.8% • 400 000 НАНО-СОРАТНИКОВ • 200 000 GOKAN</span>
+          <span>🌐 ЕДИНЫЙ ЖИВОЙ ОРГАНИЗМ // БИОЦЕНОЗ 4 800 000 НАНО-МОДЕЛЕЙ</span>
+          <span style="font-size: 0.85rem; color: #10b981; background: rgba(16,185,129,0.15); border: 1px solid #10b981; padding: 2px 8px; border-radius: 9999px;">ГАРМОНИЯ: 99.8% • 12 СЕМЕЙСТВ × 400 000 • 0 GPU</span>
         </div>
         <p style="font-size: 0.85rem; color: #94a3b8;">
           Полное слияние всех программ и баз в единое живое поле энергии и информации (Ноосфера):
-          <b>400 000 новых нано-соратников</b> (100k SpikeMamba SNN, 75k Un-0 Осцилляторы, 75k NCA Морфогенез, 50k Echo Резервуары, 50k BitNet b1.58 тернарных ядер, 50k HDC гипервекторов) + <b>200 000 сплайновых микро-моделей GoKAN</b>, <b>жидкая нейросеть CfC ODE</b> и <b>Silero v5.6 / Vosk STT</b>. Потребление памяти всего ансамбля: <b>&lt; 25 МБ ОЗУ</b> на обычном ноутбуке без GPU!
+          <b>12 семейств × 400 000 = 4 800 000 нано-моделей</b> (GoKAN B-сплайны, Liquid CfC, SpikeMamba SNN, МГУА, Кора Бонгарда, Fuzzy ART, синергии Бернштейна, NCA Мордвинцева, осцилляторы Курамото, BitNet b1.58, HDC-гипервекторы, детектор Бехтеревой), <b>жидкая нейросеть CfC ODE</b> и <b>Silero v5.6 / Vosk STT</b>. Потребление памяти всего ансамбля: <b>&lt; 25 МБ ОЗУ</b> на обычном ноутбуке без GPU!
         </p>
 
         <!-- ПАНЕЛЬ 6 АРХИТЕКТУР НАНО-СОРАТНИКОВ -->
@@ -429,7 +429,7 @@
 
       resBox.innerHTML = '<span style="color:#38bdf8;">🧠 Мышление... HDC связывание ролей, сенсомоторный консенсус колонок Monty и сверка пучка баз...</span>';
       try {
-        const res = await fetch('http://127.0.0.1:8003/api/organism/cortex/ask', {
+        const res = await fetch('/proxy/8003/api/organism/cortex/ask', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({query: query})
@@ -469,7 +469,7 @@
 
     async function loadDeficit() {
       try {
-        const res = await fetch('http://127.0.0.1:3300/api/v1/ofact/deficit');
+        const res = await fetch('/proxy/3300/api/v1/ofact/deficit');
         const data = await res.json();
         let html = '<table><thead><tr><th>Слот сборки</th><th>Категория</th><th>На складе</th><th>Требуется</th><th>Статус</th></tr></thead><tbody>';
         data.deficit_report.forEach(r => {
@@ -490,7 +490,7 @@
 
     async function loadPassports() {
       try {
-        const res = await fetch('http://127.0.0.1:3300/api/v1/passports');
+        const res = await fetch('/proxy/3300/api/v1/passports');
         const data = await res.json();
         document.getElementById('stat-passports').innerText = data.count;
         let html = '<table><thead><tr><th>Catena-ID</th><th>Наименование</th><th>Категория</th><th>Состояние</th><th>Плечо</th><th>Reman</th><th>Бирка</th></tr></thead><tbody>';
@@ -514,7 +514,7 @@
 
     async function runOFacT() {
       try {
-        const res = await fetch('http://127.0.0.1:3300/api/v1/ofact/plan?model=GVCS-LIFETRAC-V1', { method: 'POST' });
+        const res = await fetch('/proxy/3300/api/v1/ofact/plan?model=GVCS-LIFETRAC-V1', { method: 'POST' });
         const plan = await res.json();
         let html = `<div style="background:#131a24; padding:12px; border-radius:6px; border:1px solid #283548;">
           <p><b>ПЛАН:</b> ${plan.plan_id} | <b>ОЦЕНКА OFacT:</b> ${plan.total_score} | <b>ТРУДОЕМКОСТЬ REMAN:</b> ${plan.total_reman_hours} ч</p>
@@ -529,7 +529,7 @@
 
     async function loadCoop() {
       try {
-        const res = await fetch('http://127.0.0.1:3300/api/v1/coop/balances');
+        const res = await fetch('/proxy/3300/api/v1/coop/balances');
         const data = await res.json();
         document.getElementById('stat-repair').innerText = data.repair_fund_h + ' ч';
         document.getElementById('lets-status').innerText = data.is_zero_sum ? 'СУММА = 0 (ОК)' : 'ОШИБКА';
@@ -558,7 +558,7 @@
       document.getElementById('cfg-result-box').innerHTML = 'Синтез эталонного образа и сканирование склада...';
 
       try {
-        const res = await fetch(`http://127.0.0.1:3300/api/v1/configurator/build?text=${text}&role=${role}&power=${power}`);
+        const res = await fetch(`/proxy/3300/api/v1/configurator/build?text=${text}&role=${role}&power=${power}`);
         const plan = await res.json();
 
         let html = `
@@ -624,15 +624,15 @@
 
     // ═══ ЖИВОЙ СТАТУС СВЯЗЕЙ (no-cors: у служб нет CORS-заголовков — обычный fetch браузер блокирует) ═══
     const LINK_SERVICES = [
-      { dot: 'dot-org',    url: 'http://127.0.0.1:8003/' },
-      { dot: 'dot-robo',   url: 'http://127.0.0.1:8002/' },
-      { dot: 'dot-inv',    url: 'http://127.0.0.1:8001/' },
-      { dot: 'dot-o2',     url: 'http://127.0.0.1:5080/' },
-      { dot: 'dot-tb',     url: 'http://127.0.0.1:3300/health' },
-      { dot: 'dot-hub',    url: 'http://127.0.0.1:8200/' },
-      { dot: 'dot-reflex', url: 'http://127.0.0.1:8099/healthz' },
-      { dot: 'dot-harmonizer', url: 'http://127.0.0.1:8704/health' },
-      { dot: 'dot-vm',     url: 'http://127.0.0.1:8428/health' },
+      { dot: 'dot-org',    url: '/proxy/8003/' },
+      { dot: 'dot-robo',   url: '/proxy/8002/' },
+      { dot: 'dot-inv',    url: '/proxy/8001/' },
+      { dot: 'dot-o2',     url: '/proxy/5080/' },
+      { dot: 'dot-tb',     url: '/proxy/3300/health' },
+      { dot: 'dot-hub',    url: '/proxy/8200/' },
+      { dot: 'dot-reflex', url: '/proxy/8099/healthz' },
+      { dot: 'dot-harmonizer', url: '/proxy/8704/health' },
+      { dot: 'dot-vm',     url: '/proxy/8428/health' },
     ];
     async function checkLinks() {
       for (const s of LINK_SERVICES) {

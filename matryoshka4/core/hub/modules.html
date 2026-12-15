@@ -267,10 +267,10 @@ const FAM_SHAPE = {"службы":"square","нано-вычисления":"circ
   "бенчмарк":"octa","кортика":"ring","прочее":"bar"};
 /* «тела» вне реестра84 — стык по слову (COL-A и похожие) */
 const BODIES = [
-  {name:"COL-A (СОЛА)", port:9067, desc:"Доверенный реестр вклада, репутации и авторства · Go-блокчейн", url:"http://127.0.0.1:9067/"},
-  {name:"IOTA-SDK", port:8081, desc:"Симбиоз IOTA: витрина и отпочковывание", url:"http://127.0.0.1:8081/"},
-  {name:"InvenTree", port:8001, desc:"Цех: склад деталей и Dual-BOM", url:"http://127.0.0.1:8001/"},
-  {name:"tb-core", port:3300, desc:"Паспорта, планирование, кооператив и LETS", url:"http://127.0.0.1:3300/"},
+  {name:"COL-A (СОЛА)", port:9067, desc:"Доверенный реестр вклада, репутации и авторства · Go-блокчейн", url:"/proxy/9067/"},
+  {name:"IOTA-SDK", port:8081, desc:"Симбиоз IOTA: витрина и отпочковывание", url:"/proxy/8081/"},
+  {name:"InvenTree", port:8001, desc:"Цех: склад деталей и Dual-BOM", url:"/proxy/8001/"},
+  {name:"tb-core", port:3300, desc:"Паспорта, планирование, кооператив и LETS", url:"/proxy/3300/"},
 ];
 const F = {q:"", fam:"*", st:"*"};
 
@@ -442,7 +442,7 @@ async function checkBodies(){
   for (let i = 0; i < BODIES.length; i++){
     const dot = document.getElementById("bh-"+i), txt = document.getElementById("bs-"+i);
     if (!dot) continue;
-    try { await fetch(`http://127.0.0.1:${BODIES[i].port}/`, {mode:"no-cors", cache:"no-store"});
+    try { await fetch(`/proxy/${BODIES[i].port}/`, {mode:"no-cors", cache:"no-store"});
           dot.className = "health up"; if (txt) txt.textContent = "на связи"; }
     catch(e){ dot.className = "health down"; if (txt) txt.textContent = "НЕТ СВЯЗИ"; }
   }

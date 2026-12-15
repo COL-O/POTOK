@@ -466,7 +466,7 @@
       }
 
       try {
-        const res = await fetch('http://localhost:8003/api/organism/drakon/ternary-eval', {
+        const res = await fetch('/proxy/8003/api/organism/drakon/ternary-eval', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify(payload)
