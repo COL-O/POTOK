@@ -68,6 +68,7 @@
       <div class="status-pill"><div class="dot" id="dot-o2"></div> OpenObserve :5080</div>
       <div class="status-pill"><div class="dot" id="dot-tb"></div> tb-core :3300</div>
       <div class="status-pill"><div class="dot" id="dot-hub"></div> хаб :8200</div>
+      <div class="status-pill"><div class="dot" id="dot-reflex"></div> Рефлексы :8099</div>
       <div class="status-pill"><div class="dot warn" id="dot-lets"></div> LETS: <span id="lets-status">проверка...</span></div>
       <a href="http://127.0.0.1:8003/self-help/" target="_blank" class="status-pill" style="text-decoration:none; color:#f43f5e; font-weight:700;"><div class="dot" style="background:#f43f5e; box-shadow:0 0 8px #f43f5e;"></div> 🚑 САМОПОМОЩЬ</a>
     </div>
@@ -77,6 +78,7 @@
     <button class="tab-btn active" onclick="switchTab('overview')">ОБЗОР И ПУЛЬС</button>
     <button class="tab-btn" onclick="switchTab('organism')">ЖИВОЙ ОРГАНИЗМ (:8003)</button>
     <button class="tab-btn" onclick="switchTab('observe')">OPENOBSERVE O2 (:5080)</button>
+    <button class="tab-btn" onclick="switchTab('modules')">📦 МОДУЛИ (84)</button>
     <button class="tab-btn" onclick="switchTab('robofactory')">РОБО-ЗАВОД (COZODB :8002)</button>
     <button class="tab-btn" onclick="switchTab('configurator')">КОНФИГУРАТОР (DUAL-BOM)</button>
     <button class="tab-btn" onclick="switchTab('passports')">ПАСПОРТА CATENA-X</button>
@@ -333,6 +335,7 @@
     </div>
 
     <!-- TAB: OPENOBSERVE -->
+    <div id="tab-modules" class="tab-content"><iframe src="modules.html" style="width:100%;height:100%;border:none;background:#f8fafc;"></iframe></div>
     <div id="tab-observe" class="tab-content">
       <div class="card">
         <div class="card-title">
@@ -618,6 +621,31 @@
         document.getElementById('cfg-result-box').innerText = 'Ошибка сборки Dual-BOM: ' + e;
       }
     }
+
+    // ═══ ЖИВОЙ СТАТУС СВЯЗЕЙ (no-cors: у служб нет CORS-заголовков — обычный fetch браузер блокирует) ═══
+    const LINK_SERVICES = [
+      { dot: 'dot-org',    url: 'http://127.0.0.1:8003/' },
+      { dot: 'dot-robo',   url: 'http://127.0.0.1:8002/' },
+      { dot: 'dot-inv',    url: 'http://127.0.0.1:8001/' },
+      { dot: 'dot-o2',     url: 'http://127.0.0.1:5080/' },
+      { dot: 'dot-tb',     url: 'http://127.0.0.1:3300/health' },
+      { dot: 'dot-hub',    url: 'http://127.0.0.1:8200/' },
+      { dot: 'dot-reflex', url: 'http://127.0.0.1:8099/healthz' },
+      { dot: 'dot-harmonizer', url: 'http://127.0.0.1:8704/health' },
+      { dot: 'dot-vm',     url: 'http://127.0.0.1:8428/health' },
+    ];
+    async function checkLinks() {
+      for (const s of LINK_SERVICES) {
+        const dot = document.getElementById(s.dot);
+        if (!dot) continue;
+        let ok = false;
+        try { await fetch(s.url, { mode: 'no-cors', cache: 'no-store' }); ok = true; } catch (e) { ok = false; }
+        dot.style.background = ok ? '#059669' : '#ef4444';
+        dot.style.boxShadow = ok ? '0 0 8px #059669' : '0 0 8px #ef4444';
+      }
+    }
+    setInterval(checkLinks, 5000);
+    checkLinks();
 
     // Первичный запуск
     loadDeficit();

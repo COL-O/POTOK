@@ -1,0 +1,5421 @@
+{
+ "id": "potok_project_map",
+ "title": "ПОТОК — Два дерева Д-РА-КОН: что есть и что планировалось (УРА!!!)",
+ "description": "Два дерева на языке 4D Д-РА-КОН. ДЕРЕВО ФАКТА: корень → трилемма стыки84 → ветви-семейства → юниты-модули → стыки опроса → Go-организм → нано-сети (4.8 млн моделек по слову основателя) → сервисы. ДЕРЕВО ПЛАНА (смещение X+160): планы из полной документации (13-roadmap, PROJECT-PLAN, models-55) и описаний Русла-сборщика; при совмещении с фактом — событие УРА!!! (n совпало). X — контур, Y — ось, Z — когнитивный план, t — готовность/статус плана.",
+ "target_model": "ПОТОК / МАТРЁШКА-4.0 (software project map)",
+ "version": "1.0",
+ "generated_at": "2026-12-15 07:16:57",
+ "source": "module_catalog.json (опрос84) + Д-РА-КОН 4D",
+ "dimensions": {
+  "X": "Программный Контур (worldview −20 · сервисы +20 · холобионт −60 · дракон +60)",
+  "Y": "Ось семейства (10 ветвей от −90 до +90 — «сферы» стыка соратников)",
+  "Z": "Когнитивный план (10 физика … 90 сознание/КОНы)",
+  "t": "Готовность модуля/ветви (1.0 тест+проба … 0.0 не подключён)"
+ },
+ "ternary_logic": {
+  "+1": "В СТРОЮ — тест и проба, дышит в организме",
+  "0": "ЧАСТИЧНО — есть тест или проба или на него ссылаются",
+  "-1": "НЕ ПОДКЛЮЧЁН — живёт вне организма, кандидат на стыковку"
+ },
+ "stats": {
+  "nodes": 164,
+  "edges": 492,
+  "modules": 84,
+  "nanonets": 10,
+  "go_organs": 9,
+  "planned": 25,
+  "ura": 16,
+  "planned_partial": 2,
+  "planned_gap": 7,
+  "refs": 305,
+  "ready": 63,
+  "partial": 21,
+  "offline": 0
+ },
+ "nodes": [
+  {
+   "id": 0,
+   "name": "КОРНЬ ПРОЕКТА: ПОТОК / МАТРЁШКА-4.0 — воля и замысел основателя",
+   "type": "kon_root",
+   "branch": "ROOT_AXIS",
+   "program": "Manifesto",
+   "x": 0,
+   "y": 0,
+   "z": 100,
+   "t": 0.0,
+   "desc": "Исток:84 модуля,9 семейств (+прочее), сервисы и тела. Отсюда растёт всё."
+  },
+  {
+   "id": 1,
+   "name": "ТРИЛЕММА СТЫКИ84: модуль в строю?",
+   "type": "trilemma",
+   "branch": "ROOT_AXIS",
+   "program": "module board :8200",
+   "x": 0,
+   "y": 0,
+   "z": 95,
+   "t": 0.9,
+   "condition_param": "readiness",
+   "desc": "+1 тест И проба · 0 хотя бы одно/ссылки · −1 ничего"
+  },
+  {
+   "id": 2,
+   "name": "+1 В СТРОЮ: 63",
+   "type": "verdict_pos",
+   "branch": "ROOT_AXIS",
+   "program": "ГОТОВ",
+   "x": 30,
+   "y": 0,
+   "z": 92,
+   "t": 1.0,
+   "desc": "Дышит и покрыт тестами — эталон участия"
+  },
+  {
+   "id": 3,
+   "name": "0 ЧАСТИЧНО: 21",
+   "type": "verdict_mid",
+   "branch": "ROOT_AXIS",
+   "program": "ЧАСТИЧНО",
+   "x": 0,
+   "y": 0,
+   "z": 92,
+   "t": 0.6,
+   "desc": "Есть тест ИЛИ проба ИЛИ на него ссылаются"
+  },
+  {
+   "id": 4,
+   "name": "−1 НЕ ПОДКЛЮЧЁН: 0",
+   "type": "verdict_neg",
+   "branch": "ROOT_AXIS",
+   "program": "НЕ ПОДКЛЮЧЁН",
+   "x": -30,
+   "y": 0,
+   "z": 92,
+   "t": 0.2,
+   "desc": "Живёт вне организма — кандидат на подключение"
+  },
+  {
+   "id": 10,
+   "name": "ВЕТВЬ «службы»: 18 модулей",
+   "type": "family",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "17/18 в строю",
+   "x": 20,
+   "y": -90,
+   "z": 30,
+   "t": 0.978,
+   "desc": "службы/выгрузки/региолимы; tech_domain — tech-полушарие"
+  },
+  {
+   "id": 11,
+   "name": "ВЕТВЬ «нано-вычисления»: 17 модулей",
+   "type": "family",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "16/17 в строю",
+   "x": 20,
+   "y": -70,
+   "z": 40,
+   "t": 0.976,
+   "desc": "вычислительные примитивы без GPU — кандидаты tech-полушария при переносе данных"
+  },
+  {
+   "id": 12,
+   "name": "ВЕТВЬ «холобионт»: 11 модулей",
+   "type": "family",
+   "branch": "FAM_ХОЛОБИОНТ",
+   "program": "6/11 в строю",
+   "x": -60,
+   "y": -50,
+   "z": 95,
+   "t": 0.818,
+   "desc": "фоновая жизнь24/7 (4.8M соратников) — стык с новой сеткой через память-реестр, не через coord_lattice"
+  },
+  {
+   "id": 13,
+   "name": "ВЕТВЬ «ядро»: 10 модулей",
+   "type": "family",
+   "branch": "FAM_ЯДРО",
+   "program": "8/10 в строю",
+   "x": -20,
+   "y": -30,
+   "z": 90,
+   "t": 0.92,
+   "desc": "worldview: гипервекторное ядро и координаты (HDC, coord_lattice)"
+  },
+  {
+   "id": 14,
+   "name": "ВЕТВЬ «конвейер-книга»: 9 модулей",
+   "type": "family",
+   "branch": "FAM_КОНВЕЙЕР-КНИГА",
+   "program": "3/9 в строю",
+   "x": -20,
+   "y": -10,
+   "z": 60,
+   "t": 0.733,
+   "desc": "worldview: конвейер книги → тензоры → речь"
+  },
+  {
+   "id": 15,
+   "name": "ВЕТВЬ «нано-цикл»: 7 модулей",
+   "type": "family",
+   "branch": "FAM_НАНО-ЦИКЛ",
+   "program": "7/7 в строю",
+   "x": -20,
+   "y": 10,
+   "z": 50,
+   "t": 1.0,
+   "desc": "worldview: нано-цикл Н1–Н5 (гипотезы, форма, пульс)"
+  },
+  {
+   "id": 16,
+   "name": "ВЕТВЬ «дракон-4D»: 6 модулей",
+   "type": "family",
+   "branch": "FAM_ДРАКОН-4D",
+   "program": "3/6 в строю",
+   "x": 60,
+   "y": 30,
+   "z": 80,
+   "t": 0.8,
+   "desc": "схемы/значки агентов (D-РА-КОН, space4d)"
+  },
+  {
+   "id": 17,
+   "name": "ВЕТВЬ «бенчмарк»: 3 модулей",
+   "type": "family",
+   "branch": "FAM_БЕНЧМАРК",
+   "program": "0/3 в строю",
+   "x": 40,
+   "y": 50,
+   "z": 20,
+   "t": 0.6,
+   "desc": "замеры производительности"
+  },
+  {
+   "id": 18,
+   "name": "ВЕТВЬ «кортика»: 2 модулей",
+   "type": "family",
+   "branch": "FAM_КОРТИКА",
+   "program": "2/2 в строю",
+   "x": -20,
+   "y": 70,
+   "z": 70,
+   "t": 1.0,
+   "desc": "worldview: смысловая кортика (шаг координатора)"
+  },
+  {
+   "id": 19,
+   "name": "ВЕТВЬ «прочее»: 1 модулей",
+   "type": "family",
+   "branch": "FAM_ПРОЧЕЕ",
+   "program": "1/1 в строю",
+   "x": 0,
+   "y": 90,
+   "z": 10,
+   "t": 1.0,
+   "desc": "вспомогательные инструменты"
+  },
+  {
+   "id": 100,
+   "name": "business_regulations",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "business_regulations",
+   "readiness": "ready",
+   "x": 8,
+   "y": -90,
+   "z": 30,
+   "t": 1.0,
+   "desc": "Движок Бизнес-Процессов, Регламентов и Стандартов Артели ПОТОК",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 3
+  },
+  {
+   "id": 101,
+   "name": "cartograph",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "cartograph",
+   "readiness": "ready",
+   "x": 12,
+   "y": -90,
+   "z": 30,
+   "t": 1.0,
+   "desc": "картографическая система организма",
+   "has_test": true,
+   "has_probe": true,
+   "api": 11,
+   "refs_in": 3
+  },
+  {
+   "id": 102,
+   "name": "clickhouse_multidimensional",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "clickhouse_multidimensional",
+   "readiness": "ready",
+   "x": 16,
+   "y": -92,
+   "z": 30,
+   "t": 1.0,
+   "desc": "Многомерная Аналитическая Система ClickHouse (OLAP Гиперкуб)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 2,
+   "refs_in": 5
+  },
+  {
+   "id": 103,
+   "name": "cozo_shvedova_lexicon",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "cozo_shvedova_lexicon",
+   "readiness": "ready",
+   "x": 20,
+   "y": -91,
+   "z": 30,
+   "t": 1.0,
+   "desc": "Общая Семантическая База CozoDB на основе «Русского Семантического Словаря» Шведовой и УПК Жинк",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 6
+  },
+  {
+   "id": 104,
+   "name": "gardener_department",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "gardener_department",
+   "readiness": "ready",
+   "x": 24,
+   "y": -94,
+   "z": 30,
+   "t": 1.0,
+   "desc": "Отдел Осознанного Садоводства и Взаимопомощи «ПОТОК / МАТРЁШКА-4.0»",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 3
+  },
+  {
+   "id": 105,
+   "name": "gardener_gateway",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "gardener_gateway",
+   "readiness": "ready",
+   "x": 28,
+   "y": -91,
+   "z": 30,
+   "t": 1.0,
+   "desc": "Садовник Поля: малая входная модель-хранитель,",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 3
+  },
+  {
+   "id": 106,
+   "name": "local_ai_pipeline",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "local_ai_pipeline",
+   "readiness": "ready",
+   "x": 32,
+   "y": -92,
+   "z": 30,
+   "t": 1.0,
+   "desc": "Единый4-уровневый конвейер локального ИИ без GPU (текст 23)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 7,
+   "refs_in": 3
+  },
+  {
+   "id": 107,
+   "name": "nano_chat",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "nano_chat",
+   "readiness": "ready",
+   "x": 8,
+   "y": -88,
+   "z": 30,
+   "t": 1.0,
+   "desc": "чат-контур организма без больших нейросетей (МАТРЁШКА-4.0)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 2,
+   "refs_in": 4
+  },
+  {
+   "id": 108,
+   "name": "nano_guilds",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "nano_guilds",
+   "readiness": "ready",
+   "x": 12,
+   "y": -85,
+   "z": 30,
+   "t": 1.0,
+   "desc": "Специализированные Семейства Нано-Нейросетей",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 3
+  },
+  {
+   "id": 109,
+   "name": "nano_lingua",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "nano_lingua",
+   "readiness": "ready",
+   "x": 16,
+   "y": -85,
+   "z": 30,
+   "t": 1.0,
+   "desc": "Языковой Мост и Транслятор Смыслов для Нано-Сотрудников комплекса «МАТРЁШКА-4.0»",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 5
+  },
+  {
+   "id": 110,
+   "name": "nano_model_store",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "nano_model_store",
+   "readiness": "ready",
+   "x": 20,
+   "y": -85,
+   "z": 30,
+   "t": 1.0,
+   "desc": "«Холодный улей»:",
+   "has_test": true,
+   "has_probe": true,
+   "api": 3,
+   "refs_in": 6
+  },
+  {
+   "id": 111,
+   "name": "obsidian_vault_exporter",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "obsidian_vault_exporter",
+   "readiness": "ready",
+   "x": 24,
+   "y": -87,
+   "z": 30,
+   "t": 1.0,
+   "desc": "Модуль экспорта Семантической Базы Словаря Шведовой и 4-Слойного УПК Жинкина",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 3
+  },
+  {
+   "id": 112,
+   "name": "self_healing",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "self_healing",
+   "readiness": "ready",
+   "x": 28,
+   "y": -86,
+   "z": 30,
+   "t": 1.0,
+   "desc": "Штаб Самопомощи, Непрерывного Автономного Исцеления и Реестр Справочников Знаний (:8003)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 20,
+   "refs_in": 4
+  },
+  {
+   "id": 113,
+   "name": "sleep_consolidator",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "sleep_consolidator",
+   "readiness": "ready",
+   "x": 32,
+   "y": -87,
+   "z": 30,
+   "t": 1.0,
+   "desc": "«Ночной сон»:",
+   "has_test": true,
+   "has_probe": true,
+   "api": 3,
+   "refs_in": 5
+  },
+  {
+   "id": 114,
+   "name": "tech_domain",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "tech_domain",
+   "readiness": "ready",
+   "x": 8,
+   "y": -79,
+   "z": 30,
+   "t": 1.0,
+   "desc": "Второе полушарие: tech_domain.db — технический пласт (физика/механика), мост в worldview",
+   "has_test": true,
+   "has_probe": true,
+   "api": 12,
+   "refs_in": 2
+  },
+  {
+   "id": 115,
+   "name": "telemetry_victoriametrics",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "telemetry_victoriametrics",
+   "readiness": "partial",
+   "x": 12,
+   "y": -78,
+   "z": 30,
+   "t": 0.6,
+   "desc": "Сверхлёгкий коллектор и клиент телеметрии VictoriaMetrics (:8428)",
+   "has_test": false,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 3
+  },
+  {
+   "id": 116,
+   "name": "upk_visual_dictionary",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "upk_visual_dictionary",
+   "readiness": "ready",
+   "x": 16,
+   "y": -79,
+   "z": 30,
+   "t": 1.0,
+   "desc": "Универсальный Предметный Код (УПК) Жинкина & Русский Семантический Словарь Шведовой",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 3
+  },
+  {
+   "id": 117,
+   "name": "voice_backend",
+   "type": "module",
+   "branch": "FAM_СЛУЖБЫ",
+   "program": "voice_backend",
+   "readiness": "ready",
+   "x": 20,
+   "y": -81,
+   "z": 30,
+   "t": 1.0,
+   "desc": "настоящие речевые службы дома вместо имитаций",
+   "has_test": true,
+   "has_probe": true,
+   "api": 3,
+   "refs_in": 3
+  },
+  {
+   "id": 118,
+   "name": "bee_attention",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "bee_attention",
+   "readiness": "ready",
+   "x": 8,
+   "y": -73,
+   "z": 40,
+   "t": 1.0,
+   "desc": "многомасштабность + внимание для открытого поля",
+   "has_test": true,
+   "has_probe": true,
+   "api": 8,
+   "refs_in": 4
+  },
+  {
+   "id": 119,
+   "name": "bee_nav",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "bee_nav",
+   "readiness": "ready",
+   "x": 12,
+   "y": -72,
+   "z": 40,
+   "t": 1.0,
+   "desc": "нано-хоминг по образам (текст 10: Bee-Nav, TU Delft,",
+   "has_test": true,
+   "has_probe": true,
+   "api": 9,
+   "refs_in": 5
+  },
+  {
+   "id": 120,
+   "name": "bnn_layer",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "bnn_layer",
+   "readiness": "ready",
+   "x": 16,
+   "y": -74,
+   "z": 40,
+   "t": 1.0,
+   "desc": "очередь: BNN (XNOR + popcount)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 2,
+   "refs_in": 3
+  },
+  {
+   "id": 121,
+   "name": "flock_sim",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "flock_sim",
+   "readiness": "ready",
+   "x": 20,
+   "y": -74,
+   "z": 40,
+   "t": 1.0,
+   "desc": "ускоренный симулятор роя (Sim-to-Real, текст 6)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 2,
+   "refs_in": 3
+  },
+  {
+   "id": 122,
+   "name": "gmdh_formula",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "gmdh_formula",
+   "readiness": "ready",
+   "x": 24,
+   "y": -72,
+   "z": 40,
+   "t": 1.0,
+   "desc": "МГУА / GMDH: рост формулы из шумных замеров датчика (текст 22)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 4,
+   "refs_in": 4
+  },
+  {
+   "id": 123,
+   "name": "kan_ode",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "kan_ode",
+   "readiness": "ready",
+   "x": 28,
+   "y": -72,
+   "z": 40,
+   "t": 1.0,
+   "desc": "KAN-ODE: правая часть ОДУ = сплайн (текст 14)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 8,
+   "refs_in": 4
+  },
+  {
+   "id": 124,
+   "name": "mrl_slices",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "mrl_slices",
+   "readiness": "ready",
+   "x": 32,
+   "y": -70,
+   "z": 40,
+   "t": 1.0,
+   "desc": "«Матрёшка»: прогрессивная воронка",
+   "has_test": true,
+   "has_probe": true,
+   "api": 3,
+   "refs_in": 4
+  },
+  {
+   "id": 125,
+   "name": "nano_cfc",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "nano_cfc",
+   "readiness": "ready",
+   "x": 8,
+   "y": -67,
+   "z": 40,
+   "t": 1.0,
+   "desc": "ячейка CfC в закрытой форме (текст 15)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 5,
+   "refs_in": 5
+  },
+  {
+   "id": 126,
+   "name": "nano_kan",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "nano_kan",
+   "readiness": "ready",
+   "x": 12,
+   "y": -67,
+   "z": 40,
+   "t": 1.0,
+   "desc": "нано-сеть Колмогорова — Арнольда (KAN), текст 9",
+   "has_test": true,
+   "has_probe": true,
+   "api": 6,
+   "refs_in": 5
+  },
+  {
+   "id": 127,
+   "name": "nano_predictor",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "nano_predictor",
+   "readiness": "ready",
+   "x": 16,
+   "y": -68,
+   "z": 40,
+   "t": 1.0,
+   "desc": "нано-предсказатель движения (текст 8, nano-подход)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 3,
+   "refs_in": 4
+  },
+  {
+   "id": 128,
+   "name": "popcount_c",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "popcount_c",
+   "readiness": "ready",
+   "x": 20,
+   "y": -64,
+   "z": 40,
+   "t": 1.0,
+   "desc": "очередь: POPCOUNT-C",
+   "has_test": true,
+   "has_probe": true,
+   "api": 5,
+   "refs_in": 3
+  },
+  {
+   "id": 129,
+   "name": "qualitative_leap_engine",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "qualitative_leap_engine",
+   "readiness": "partial",
+   "x": 24,
+   "y": -67,
+   "z": 40,
+   "t": 0.6,
+   "desc": "Движок Качественного Скачка и Фазовых Переходов",
+   "has_test": false,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 5
+  },
+  {
+   "id": 130,
+   "name": "reservoir_prc",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "reservoir_prc",
+   "readiness": "ready",
+   "x": 28,
+   "y": -67,
+   "z": 40,
+   "t": 1.0,
+   "desc": "Резервуарные вычисления: ESN и физический RC-резервуар (текст 19)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 6,
+   "refs_in": 4
+  },
+  {
+   "id": 131,
+   "name": "rns_system",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "rns_system",
+   "readiness": "ready",
+   "x": 32,
+   "y": -64,
+   "z": 40,
+   "t": 1.0,
+   "desc": "Система остаточных классов (СОК / RNS, текст 20) — нано-модуль",
+   "has_test": true,
+   "has_probe": true,
+   "api": 12,
+   "refs_in": 4
+  },
+  {
+   "id": 132,
+   "name": "tsetlin_machine",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "tsetlin_machine",
+   "readiness": "ready",
+   "x": 8,
+   "y": -58,
+   "z": 40,
+   "t": 1.0,
+   "desc": "Машина Цетлина (Tsetlin Machine, text 17) — нано-правило, без градиентов",
+   "has_test": true,
+   "has_probe": true,
+   "api": 5,
+   "refs_in": 9
+  },
+  {
+   "id": 133,
+   "name": "wann_ff_symbiosis",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "wann_ff_symbiosis",
+   "readiness": "ready",
+   "x": 12,
+   "y": -60,
+   "z": 40,
+   "t": 1.0,
+   "desc": "Двухступенчатая Схема «WANN (Инстинкт) + Forward-Forward (Опыт)»",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 4
+  },
+  {
+   "id": 134,
+   "name": "wave_kan",
+   "type": "module",
+   "branch": "FAM_НАНО-ВЫЧИСЛЕНИЯ",
+   "program": "wave_kan",
+   "readiness": "ready",
+   "x": 16,
+   "y": -61,
+   "z": 40,
+   "t": 1.0,
+   "desc": "волновой KAN: Fourier-KAN и LUT-KAN (текст 16)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 6,
+   "refs_in": 4
+  },
+  {
+   "id": 135,
+   "name": "autonomous_lifelong_pulse",
+   "type": "module",
+   "branch": "FAM_ХОЛОБИОНТ",
+   "program": "autonomous_lifelong_pulse",
+   "readiness": "partial",
+   "x": -72,
+   "y": -50,
+   "z": 95,
+   "t": 0.6,
+   "desc": "Автономный Пульс Жизни и Метасистемный Переход",
+   "has_test": false,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 4
+  },
+  {
+   "id": 136,
+   "name": "chamomile",
+   "type": "module",
+   "branch": "FAM_ХОЛОБИОНТ",
+   "program": "chamomile",
+   "readiness": "ready",
+   "x": -68,
+   "y": -54,
+   "z": 95,
+   "t": 1.0,
+   "desc": "«Ромашка»: кластер из 10 разнородных",
+   "has_test": true,
+   "has_probe": true,
+   "api": 6,
+   "refs_in": 6
+  },
+  {
+   "id": 137,
+   "name": "evolutionary_engines",
+   "type": "module",
+   "branch": "FAM_ХОЛОБИОНТ",
+   "program": "evolutionary_engines",
+   "readiness": "ready",
+   "x": -64,
+   "y": -50,
+   "z": 95,
+   "t": 1.0,
+   "desc": "Нано-Сотрудники Новой Волны (2025–2026)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 5
+  },
+  {
+   "id": 138,
+   "name": "mycelium",
+   "type": "module",
+   "branch": "FAM_ХОЛОБИОНТ",
+   "program": "mycelium",
+   "readiness": "partial",
+   "x": -60,
+   "y": -53,
+   "z": 95,
+   "t": 0.6,
+   "desc": "Живой Ковёр Нейросетей комплекса «МАТРЁШКА-4.0»",
+   "has_test": false,
+   "has_probe": true,
+   "api": 1,
+   "refs_in": 6
+  },
+  {
+   "id": 139,
+   "name": "nano_allies",
+   "type": "module",
+   "branch": "FAM_ХОЛОБИОНТ",
+   "program": "nano_allies",
+   "readiness": "ready",
+   "x": -56,
+   "y": -51,
+   "z": 95,
+   "t": 1.0,
+   "desc": "Ансамбль 400 000 Нано-Соратников Организма «МАТРЁШКА / ПОТОК»",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 7
+  },
+  {
+   "id": 140,
+   "name": "neural_mesh",
+   "type": "module",
+   "branch": "FAM_ХОЛОБИОНТ",
+   "program": "neural_mesh",
+   "readiness": "partial",
+   "x": -52,
+   "y": -51,
+   "z": 95,
+   "t": 0.6,
+   "desc": "Нервная система и живой нейро-симбиоз комплекса «МАТРЁШКА / ПОТОК» (:8003)",
+   "has_test": false,
+   "has_probe": true,
+   "api": 53,
+   "refs_in": 13
+  },
+  {
+   "id": 141,
+   "name": "polyphonic_biocenosis",
+   "type": "module",
+   "branch": "FAM_ХОЛОБИОНТ",
+   "program": "polyphonic_biocenosis",
+   "readiness": "ready",
+   "x": -48,
+   "y": -51,
+   "z": 95,
+   "t": 1.0,
+   "desc": "Единый Гармоничный Холобионт: 4 800 000 Осознанных Соратников (12 Семейств ровно по 400 000)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 1,
+   "refs_in": 6
+  },
+  {
+   "id": 142,
+   "name": "swarm_colony",
+   "type": "module",
+   "branch": "FAM_ХОЛОБИОНТ",
+   "program": "swarm_colony",
+   "readiness": "ready",
+   "x": -72,
+   "y": -46,
+   "z": 95,
+   "t": 1.0,
+   "desc": "Роевой Интеллект Суперорганизма и Самоулучшение",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 5
+  },
+  {
+   "id": 143,
+   "name": "symbiosis",
+   "type": "module",
+   "branch": "FAM_ХОЛОБИОНТ",
+   "program": "symbiosis",
+   "readiness": "partial",
+   "x": -68,
+   "y": -48,
+   "z": 95,
+   "t": 0.6,
+   "desc": "Мост Сквозного Симбиоза «МАТРЁШКА-4.0»",
+   "has_test": false,
+   "has_probe": true,
+   "api": 5,
+   "refs_in": 6
+  },
+  {
+   "id": 144,
+   "name": "upk_neural_trainer",
+   "type": "module",
+   "branch": "FAM_ХОЛОБИОНТ",
+   "program": "upk_neural_trainer",
+   "readiness": "ready",
+   "x": -64,
+   "y": -47,
+   "z": 95,
+   "t": 1.0,
+   "desc": "Обучение и Когнитивная Интеграция Всех Моделей Организма «ПОТОК»",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 4
+  },
+  {
+   "id": 145,
+   "name": "vernadsky",
+   "type": "module",
+   "branch": "FAM_ХОЛОБИОНТ",
+   "program": "vernadsky",
+   "readiness": "partial",
+   "x": -60,
+   "y": -48,
+   "z": 95,
+   "t": 0.6,
+   "desc": "Единое Живое Поле Энергии и Информации (Поле Вернадского)",
+   "has_test": false,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 5
+  },
+  {
+   "id": 146,
+   "name": "cheatsheet",
+   "type": "module",
+   "branch": "FAM_ЯДРО",
+   "program": "cheatsheet",
+   "readiness": "ready",
+   "x": -32,
+   "y": -30,
+   "z": 90,
+   "t": 1.0,
+   "desc": "Единая шпаргалка лёгкого ИИ (текст 21) — живой свод всех архитектур",
+   "has_test": true,
+   "has_probe": true,
+   "api": 2,
+   "refs_in": 4
+  },
+  {
+   "id": 147,
+   "name": "cozo_organism_memory",
+   "type": "module",
+   "branch": "FAM_ЯДРО",
+   "program": "cozo_organism_memory",
+   "readiness": "ready",
+   "x": -28,
+   "y": -30,
+   "z": 90,
+   "t": 1.0,
+   "desc": "Постоянная Память и Декларативное Сознание Организма на CozoDB",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 5
+  },
+  {
+   "id": 148,
+   "name": "fractal_matryoshka",
+   "type": "module",
+   "branch": "FAM_ЯДРО",
+   "program": "fractal_matryoshka",
+   "readiness": "ready",
+   "x": -24,
+   "y": -33,
+   "z": 90,
+   "t": 1.0,
+   "desc": "Фрактальность Вычислений: 10 Вложенных Матрёшек",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 4
+  },
+  {
+   "id": 149,
+   "name": "hdc_binary",
+   "type": "module",
+   "branch": "FAM_ЯДРО",
+   "program": "hdc_binary",
+   "readiness": "ready",
+   "x": -20,
+   "y": -30,
+   "z": 90,
+   "t": 1.0,
+   "desc": "Бинарный HDC — гиперразмерные вычисления (текст 18), нано-модуль",
+   "has_test": true,
+   "has_probe": true,
+   "api": 15,
+   "refs_in": 7
+  },
+  {
+   "id": 150,
+   "name": "hdc_semantic_space",
+   "type": "module",
+   "branch": "FAM_ЯДРО",
+   "program": "hdc_semantic_space",
+   "readiness": "ready",
+   "x": -16,
+   "y": -33,
+   "z": 90,
+   "t": 1.0,
+   "desc": "Семантическое пространство HDC (D = 10 000): единый язык образов",
+   "has_test": true,
+   "has_probe": true,
+   "api": 38,
+   "refs_in": 15
+  },
+  {
+   "id": 151,
+   "name": "hierarchy",
+   "type": "module",
+   "branch": "FAM_ЯДРО",
+   "program": "hierarchy",
+   "readiness": "ready",
+   "x": -12,
+   "y": -34,
+   "z": 90,
+   "t": 1.0,
+   "desc": "три уровня нервной системы организма (текст 7)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 4,
+   "refs_in": 4
+  },
+  {
+   "id": 152,
+   "name": "holistic_organism_core",
+   "type": "module",
+   "branch": "FAM_ЯДРО",
+   "program": "holistic_organism_core",
+   "readiness": "partial",
+   "x": -8,
+   "y": -32,
+   "z": 90,
+   "t": 0.6,
+   "desc": "Единое Самосознание и Саморазвитие Всего Организма",
+   "has_test": false,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 6
+  },
+  {
+   "id": 153,
+   "name": "holo_universe",
+   "type": "module",
+   "branch": "FAM_ЯДРО",
+   "program": "holo_universe",
+   "readiness": "ready",
+   "x": -32,
+   "y": -27,
+   "z": 90,
+   "t": 1.0,
+   "desc": "Единая координатная база образов (Г1, план C1 — блок 1: схема)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 2,
+   "refs_in": 7
+  },
+  {
+   "id": 154,
+   "name": "probe_harness",
+   "type": "module",
+   "branch": "FAM_ЯДРО",
+   "program": "probe_harness",
+   "readiness": "ready",
+   "x": -28,
+   "y": -27,
+   "z": 90,
+   "t": 1.0,
+   "desc": "«Пробирник»: система проб",
+   "has_test": true,
+   "has_probe": true,
+   "api": 3,
+   "refs_in": 4
+  },
+  {
+   "id": 155,
+   "name": "ternary_engine",
+   "type": "module",
+   "branch": "FAM_ЯДРО",
+   "program": "ternary_engine",
+   "readiness": "partial",
+   "x": -24,
+   "y": -28,
+   "z": 90,
+   "t": 0.6,
+   "desc": "Троичные Вычисления, Процессор «Катунь / Сетунь-70»",
+   "has_test": false,
+   "has_probe": true,
+   "api": 5,
+   "refs_in": 5
+  },
+  {
+   "id": 156,
+   "name": "belief_immune",
+   "type": "module",
+   "branch": "FAM_КОНВЕЙЕР-КНИГА",
+   "program": "belief_immune",
+   "readiness": "partial",
+   "x": -32,
+   "y": -13,
+   "z": 60,
+   "t": 0.6,
+   "desc": "«Книжная память»: иммунитет",
+   "has_test": false,
+   "has_probe": true,
+   "api": 1,
+   "refs_in": 4
+  },
+  {
+   "id": 157,
+   "name": "book_parser",
+   "type": "module",
+   "branch": "FAM_КОНВЕЙЕР-КНИГА",
+   "program": "book_parser",
+   "readiness": "partial",
+   "x": -28,
+   "y": -11,
+   "z": 60,
+   "t": 0.6,
+   "desc": "«Книжная память»: Шаг 1 конвейера",
+   "has_test": false,
+   "has_probe": true,
+   "api": 6,
+   "refs_in": 8
+  },
+  {
+   "id": 158,
+   "name": "book_to_holo",
+   "type": "module",
+   "branch": "FAM_КОНВЕЙЕР-КНИГА",
+   "program": "book_to_holo",
+   "readiness": "ready",
+   "x": -24,
+   "y": -12,
+   "z": 60,
+   "t": 1.0,
+   "desc": "book_to_holo (Г2): книга → тензорные кристаллы tensor_hv в CozoDB",
+   "has_test": true,
+   "has_probe": true,
+   "api": 14,
+   "refs_in": 7
+  },
+  {
+   "id": 159,
+   "name": "book_worldview",
+   "type": "module",
+   "branch": "FAM_КОНВЕЙЕР-КНИГА",
+   "program": "book_worldview",
+   "readiness": "partial",
+   "x": -20,
+   "y": -14,
+   "z": 60,
+   "t": 0.6,
+   "desc": "«Книжная память»: инжест книги",
+   "has_test": false,
+   "has_probe": true,
+   "api": 1,
+   "refs_in": 8
+  },
+  {
+   "id": 160,
+   "name": "curious_agent",
+   "type": "module",
+   "branch": "FAM_КОНВЕЙЕР-КНИГА",
+   "program": "curious_agent",
+   "readiness": "partial",
+   "x": -16,
+   "y": -13,
+   "z": 60,
+   "t": 0.6,
+   "desc": "«Книжная память»: автономный",
+   "has_test": false,
+   "has_probe": true,
+   "api": 1,
+   "refs_in": 3
+  },
+  {
+   "id": 161,
+   "name": "nature_bridge",
+   "type": "module",
+   "branch": "FAM_КОНВЕЙЕР-КНИГА",
+   "program": "nature_bridge",
+   "readiness": "partial",
+   "x": -12,
+   "y": -13,
+   "z": 60,
+   "t": 0.6,
+   "desc": "«Книжная память»: мосты между",
+   "has_test": false,
+   "has_probe": true,
+   "api": 3,
+   "refs_in": 5
+  },
+  {
+   "id": 162,
+   "name": "pulsation",
+   "type": "module",
+   "branch": "FAM_КОНВЕЙЕР-КНИГА",
+   "program": "pulsation",
+   "readiness": "ready",
+   "x": -8,
+   "y": -14,
+   "z": 60,
+   "t": 1.0,
+   "desc": "pulsation (ОТВЕТ-4, шаг 4): событийная пульсация и резонанс",
+   "has_test": true,
+   "has_probe": true,
+   "api": 5,
+   "refs_in": 2
+  },
+  {
+   "id": 163,
+   "name": "self_growth",
+   "type": "module",
+   "branch": "FAM_КОНВЕЙЕР-КНИГА",
+   "program": "self_growth",
+   "readiness": "partial",
+   "x": -32,
+   "y": -5,
+   "z": 60,
+   "t": 0.6,
+   "desc": "«Саморост» (концепт: система",
+   "has_test": false,
+   "has_probe": true,
+   "api": 1,
+   "refs_in": 3
+  },
+  {
+   "id": 164,
+   "name": "speech_unroll",
+   "type": "module",
+   "branch": "FAM_КОНВЕЙЕР-КНИГА",
+   "program": "speech_unroll",
+   "readiness": "ready",
+   "x": -28,
+   "y": -7,
+   "z": 60,
+   "t": 1.0,
+   "desc": "speech_unroll (ОТВЕТ-4, шаг 5): генерация речи как развёртка кристалла",
+   "has_test": true,
+   "has_probe": true,
+   "api": 5,
+   "refs_in": 3
+  },
+  {
+   "id": 165,
+   "name": "daisy_chat",
+   "type": "module",
+   "branch": "FAM_НАНО-ЦИКЛ",
+   "program": "daisy_chat",
+   "readiness": "ready",
+   "x": -32,
+   "y": 10,
+   "z": 50,
+   "t": 1.0,
+   "desc": "Этап Г: чат через Ромашки",
+   "has_test": true,
+   "has_probe": true,
+   "api": 7,
+   "refs_in": 7
+  },
+  {
+   "id": 166,
+   "name": "hypothesis_dsm",
+   "type": "module",
+   "branch": "FAM_НАНО-ЦИКЛ",
+   "program": "hypothesis_dsm",
+   "readiness": "ready",
+   "x": -28,
+   "y": 6,
+   "z": 50,
+   "t": 1.0,
+   "desc": "Этап Н3 «Гипотезник»",
+   "has_test": true,
+   "has_probe": true,
+   "api": 6,
+   "refs_in": 4
+  },
+  {
+   "id": 167,
+   "name": "living_graph",
+   "type": "module",
+   "branch": "FAM_НАНО-ЦИКЛ",
+   "program": "living_graph",
+   "readiness": "ready",
+   "x": -24,
+   "y": 8,
+   "z": 50,
+   "t": 1.0,
+   "desc": "Этап Н1: «Живой узел» (живой граф)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 1,
+   "refs_in": 9
+  },
+  {
+   "id": 168,
+   "name": "mgua_exam",
+   "type": "module",
+   "branch": "FAM_НАНО-ЦИКЛ",
+   "program": "mgua_exam",
+   "readiness": "ready",
+   "x": -20,
+   "y": 6,
+   "z": 50,
+   "t": 1.0,
+   "desc": "Этап Н5 «Садовник-2»",
+   "has_test": true,
+   "has_probe": true,
+   "api": 4,
+   "refs_in": 5
+  },
+  {
+   "id": 169,
+   "name": "sense_layer",
+   "type": "module",
+   "branch": "FAM_НАНО-ЦИКЛ",
+   "program": "sense_layer",
+   "readiness": "ready",
+   "x": -16,
+   "y": 9,
+   "z": 50,
+   "t": 1.0,
+   "desc": "Этап Н4 «Чувства»",
+   "has_test": true,
+   "has_probe": true,
+   "api": 5,
+   "refs_in": 4
+  },
+  {
+   "id": 170,
+   "name": "style_synth",
+   "type": "module",
+   "branch": "FAM_НАНО-ЦИКЛ",
+   "program": "style_synth",
+   "readiness": "ready",
+   "x": -12,
+   "y": 9,
+   "z": 50,
+   "t": 1.0,
+   "desc": "Этап Н2: «Стилист» (живая речь)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 4,
+   "refs_in": 4
+  },
+  {
+   "id": 171,
+   "name": "wisard_registry",
+   "type": "module",
+   "branch": "FAM_НАНО-ЦИКЛ",
+   "program": "wisard_registry",
+   "readiness": "ready",
+   "x": -8,
+   "y": 10,
+   "z": 50,
+   "t": 1.0,
+   "desc": "модуль очереди 13: WiSARD/BTHOWeN",
+   "has_test": true,
+   "has_probe": true,
+   "api": 5,
+   "refs_in": 4
+  },
+  {
+   "id": 172,
+   "name": "drakon4d_communicator",
+   "type": "module",
+   "branch": "FAM_ДРАКОН-4D",
+   "program": "drakon4d_communicator",
+   "readiness": "partial",
+   "x": 48,
+   "y": 29,
+   "z": 80,
+   "t": 0.6,
+   "desc": "Межагентный Коммуникатор и Маршрутизатор Смыслов на Языке 4D Д-РА-КОН",
+   "has_test": false,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 4
+  },
+  {
+   "id": 173,
+   "name": "drakon4d_runtime",
+   "type": "module",
+   "branch": "FAM_ДРАКОН-4D",
+   "program": "drakon4d_runtime",
+   "readiness": "partial",
+   "x": 52,
+   "y": 29,
+   "z": 80,
+   "t": 0.6,
+   "desc": "Рантайм и Сервер 4D ДРАКОН-Схем",
+   "has_test": false,
+   "has_probe": true,
+   "api": 108,
+   "refs_in": 4
+  },
+  {
+   "id": 174,
+   "name": "drakon_schema_dialogue",
+   "type": "module",
+   "branch": "FAM_ДРАКОН-4D",
+   "program": "drakon_schema_dialogue",
+   "readiness": "ready",
+   "x": 56,
+   "y": 28,
+   "z": 80,
+   "t": 1.0,
+   "desc": "Метод Общения Моделей через Алгоритмические Схемы Д-РА-КОН с 3D-Значками УПК",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 3
+  },
+  {
+   "id": 175,
+   "name": "fractal_surfaces",
+   "type": "module",
+   "branch": "FAM_ДРАКОН-4D",
+   "program": "fractal_surfaces",
+   "readiness": "partial",
+   "x": 60,
+   "y": 29,
+   "z": 80,
+   "t": 0.6,
+   "desc": "Фрактальные Поверхности и Контактная Механика в 4D ДРАКОН",
+   "has_test": false,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 3
+  },
+  {
+   "id": 176,
+   "name": "ideographic_lingua",
+   "type": "module",
+   "branch": "FAM_ДРАКОН-4D",
+   "program": "ideographic_lingua",
+   "readiness": "ready",
+   "x": 64,
+   "y": 27,
+   "z": 80,
+   "t": 1.0,
+   "desc": "Универсальный Идеографический Язык Семантических Значков 4D Д-РА-КОН",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 3
+  },
+  {
+   "id": 177,
+   "name": "space4d",
+   "type": "module",
+   "branch": "FAM_ДРАКОН-4D",
+   "program": "space4d",
+   "readiness": "ready",
+   "x": 68,
+   "y": 28,
+   "z": 80,
+   "t": 1.0,
+   "desc": "Система координат большого расстояния для пространства и объёма",
+   "has_test": true,
+   "has_probe": true,
+   "api": 7,
+   "refs_in": 5
+  },
+  {
+   "id": 178,
+   "name": "benchmark_fractal",
+   "type": "module",
+   "branch": "FAM_БЕНЧМАРК",
+   "program": "benchmark_fractal",
+   "readiness": "partial",
+   "x": 28,
+   "y": 48,
+   "z": 20,
+   "t": 0.6,
+   "desc": "«плоскость против фрактала»",
+   "has_test": false,
+   "has_probe": true,
+   "api": 8,
+   "refs_in": 2
+  },
+  {
+   "id": 179,
+   "name": "benchmark_phase_transition",
+   "type": "module",
+   "branch": "FAM_БЕНЧМАРК",
+   "program": "benchmark_phase_transition",
+   "readiness": "partial",
+   "x": 32,
+   "y": 49,
+   "z": 20,
+   "t": 0.6,
+   "desc": "Эмпирический Бенчмарк Качественного Скачка",
+   "has_test": false,
+   "has_probe": true,
+   "api": 1,
+   "refs_in": 3
+  },
+  {
+   "id": 180,
+   "name": "benchmark_whole_organism",
+   "type": "module",
+   "branch": "FAM_БЕНЧМАРК",
+   "program": "benchmark_whole_organism",
+   "readiness": "partial",
+   "x": 36,
+   "y": 46,
+   "z": 20,
+   "t": 0.6,
+   "desc": "Эмпирический Эксперимент Саморазвития Всего Организма",
+   "has_test": false,
+   "has_probe": true,
+   "api": 2,
+   "refs_in": 3
+  },
+  {
+   "id": 181,
+   "name": "action_cortex",
+   "type": "module",
+   "branch": "FAM_КОРТИКА",
+   "program": "action_cortex",
+   "readiness": "ready",
+   "x": -32,
+   "y": 67,
+   "z": 70,
+   "t": 1.0,
+   "desc": "Исполнительный координатор осмысленных действий",
+   "has_test": true,
+   "has_probe": true,
+   "api": 1,
+   "refs_in": 5
+  },
+  {
+   "id": 182,
+   "name": "cortex",
+   "type": "module",
+   "branch": "FAM_КОРТИКА",
+   "program": "cortex",
+   "readiness": "ready",
+   "x": -28,
+   "y": 69,
+   "z": 70,
+   "t": 1.0,
+   "desc": "Смысловой Когнитивный Кортекс (Meaningful Cognitive Cortex)",
+   "has_test": true,
+   "has_probe": true,
+   "api": 1,
+   "refs_in": 6
+  },
+  {
+   "id": 183,
+   "name": "universal_organism",
+   "type": "module",
+   "branch": "FAM_ПРОЧЕЕ",
+   "program": "universal_organism",
+   "readiness": "ready",
+   "x": -12,
+   "y": 87,
+   "z": 10,
+   "t": 1.0,
+   "desc": "Всеобщий Живой Организм",
+   "has_test": true,
+   "has_probe": true,
+   "api": 0,
+   "refs_in": 4
+  },
+  {
+   "id": 200,
+   "name": "Организм :8003 (нейросеть, Flask)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "organism",
+   "x": -30,
+   "y": -95,
+   "z": 70,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 201,
+   "name": "OpenObserve :5080 (зрение, потоки)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "openobserve",
+   "x": -10,
+   "y": -95,
+   "z": 40,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 202,
+   "name": "Рефлексы :8099 (алерт → функция)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "reflex",
+   "x": -10,
+   "y": -95,
+   "z": 30,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 203,
+   "name": "Единое окно :8200 (пульт оператора)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "okno",
+   "x": 0,
+   "y": -95,
+   "z": 60,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 204,
+   "name": "CozoDB :8002 + living.db (память)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "cozo",
+   "x": 20,
+   "y": -95,
+   "z": 90,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 205,
+   "name": "tb-core :3300 (паспорта, кооп)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "tbcore",
+   "x": -40,
+   "y": -95,
+   "z": 50,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 206,
+   "name": "COL-A (СОЛА) :9067 (реестр правды)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "cola",
+   "x": -10,
+   "y": -95,
+   "z": 80,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 207,
+   "name": "IOTA-SDK :8081 (витрина, отпочкование)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "iota",
+   "x": -40,
+   "y": -95,
+   "z": 20,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 208,
+   "name": "InvenTree :8001 (цех, склад)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "inventree",
+   "x": -20,
+   "y": -95,
+   "z": 20,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 209,
+   "name": "VictoriaMetrics :8428 (телеметрия)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "vm",
+   "x": 0,
+   "y": -95,
+   "z": 30,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 210,
+   "name": "Silero Clean TTS v5.6 :8700 (6 дикторов)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "silero_tts",
+   "x": -30,
+   "y": -95,
+   "z": 15,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 211,
+   "name": "Vosk Clean STT ru-2026 :8702 (сленг цеха)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "vosk_stt",
+   "x": -30,
+   "y": -95,
+   "z": 10,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 212,
+   "name": "Silero Field Harmonizer :8704 (слушатель 5 баз, 432 Гц)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "field_harmonizer",
+   "x": -50,
+   "y": -95,
+   "z": 85,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 213,
+   "name": "Go Core Организм :8085 (шина L1/L2, HDC/KAN)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "go_core",
+   "x": -70,
+   "y": -95,
+   "z": 70,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 214,
+   "name": "Sensory Gateway :9000 UDP (рецептор телеметрии)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "sens_gateway",
+   "x": -70,
+   "y": -95,
+   "z": 60,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 215,
+   "name": "ClickHouse/chdb :8123 (OLAP-гиперкуб)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "clickhouse",
+   "x": 20,
+   "y": -95,
+   "z": 45,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 216,
+   "name": "Толмачи Tolmach-Go (rubert312, models/tolmach_go)",
+   "type": "service",
+   "branch": "EXTERNAL_BODIES",
+   "program": "tolmach_go",
+   "x": -40,
+   "y": -95,
+   "z": 25,
+   "t": 1.0,
+   "desc": "Вне реестра84 — стык по слову; health-чек на доске :8200"
+  },
+  {
+   "id": 300,
+   "name": "FAM_НАНО-СЕТИ",
+   "type": "family",
+   "branch": "FAM_НАНО-СЕТИ",
+   "x": 40,
+   "y": 60,
+   "z": 55,
+   "t": 1.0,
+   "desc": "нано-мир проекта: по слову основателя 4 800 000 моделек разных видов; хосты — ядро/холобионт/конвейер"
+  },
+  {
+   "id": 310,
+   "name": "GoKAN-сплайны — 200 000 (5 баз × 40k)",
+   "type": "nanonet",
+   "branch": "FAM_НАНО-СЕТИ",
+   "program": "NANO_GOKAN",
+   "readiness": "ready",
+   "x": 22,
+   "y": 56,
+   "z": 55,
+   "t": 1.0,
+   "desc": "ковёр mycelium.py: 40k моделек на базу, такт опроса 6 мс"
+  },
+  {
+   "id": 311,
+   "name": "УПК-ансамбль — 600 000+",
+   "type": "nanonet",
+   "branch": "FAM_НАНО-СЕТИ",
+   "program": "NANO_UPK",
+   "readiness": "ready",
+   "x": 31,
+   "y": 56,
+   "z": 85,
+   "t": 1.0,
+   "desc": "upk_neural_trainer: GoKAN, Цетлин, HDC, Хопфилд, Action Cortex"
+  },
+  {
+   "id": 312,
+   "name": "Сенсорный биоценоз — 220 000",
+   "type": "nanonet",
+   "branch": "FAM_НАНО-СЕТИ",
+   "program": "NANO_SENSORY",
+   "readiness": "ready",
+   "x": 40,
+   "y": 56,
+   "z": 50,
+   "t": 1.0,
+   "desc": "WNN-вейвлеты, NG-RC резервуары, BAM, глия; признаки за 0.42 мс"
+  },
+  {
+   "id": 313,
+   "name": "HDC-ячейки — 10 240-бит гипервекторы",
+   "type": "nanonet",
+   "branch": "FAM_НАНО-СЕТИ",
+   "program": "NANO_HDC",
+   "readiness": "ready",
+   "x": 49,
+   "y": 56,
+   "z": 80,
+   "t": 1.0,
+   "desc": "отпечатки чертежей DXF, триграммы Д-РА-КОН"
+  },
+  {
+   "id": 314,
+   "name": "Автоматы Цетлина — логика подписей",
+   "type": "nanonet",
+   "branch": "FAM_НАНО-СЕТИ",
+   "program": "NANO_TSETLIN",
+   "readiness": "ready",
+   "x": 58,
+   "y": 56,
+   "z": 75,
+   "t": 1.0,
+   "desc": "проверка каждой подписи Ed25519, нотариальный строй"
+  },
+  {
+   "id": 315,
+   "name": "Импульсные SNN — 10 000 нейронов",
+   "type": "nanonet",
+   "branch": "FAM_НАНО-СЕТИ",
+   "program": "NANO_SNN",
+   "readiness": "ready",
+   "x": 22,
+   "y": 64,
+   "z": 45,
+   "t": 1.0,
+   "desc": "спайкинг-сенсоры без GPU и облачных API"
+  },
+  {
+   "id": 316,
+   "name": "NCA Мордвинцева — 4 096 клеток",
+   "type": "nanonet",
+   "branch": "FAM_НАНО-СЕТИ",
+   "program": "NANO_NCA",
+   "readiness": "ready",
+   "x": 31,
+   "y": 64,
+   "z": 45,
+   "t": 1.0,
+   "desc": "клеточные автоматы роста структур"
+  },
+  {
+   "id": 317,
+   "name": "Жидкие сети CfC — 1 000 нейронов",
+   "type": "nanonet",
+   "branch": "FAM_НАНО-СЕТИ",
+   "program": "NANO_CFC",
+   "readiness": "ready",
+   "x": 40,
+   "y": 64,
+   "z": 50,
+   "t": 1.0,
+   "desc": "нелинейные дендриты, непрерывное время"
+  },
+  {
+   "id": 318,
+   "name": "Исполнительный ансамбль — 4 модели",
+   "type": "nanonet",
+   "branch": "FAM_НАНО-СЕТИ",
+   "program": "NANO_EXEC",
+   "readiness": "ready",
+   "x": 49,
+   "y": 64,
+   "z": 60,
+   "t": 1.0,
+   "desc": "Micro-JEPA + базальные ганглии + Liquid NCP + моторные примитивы"
+  },
+  {
+   "id": 319,
+   "name": "Гильдии — 20 000 специализированных",
+   "type": "nanonet",
+   "branch": "FAM_НАНО-СЕТИ",
+   "program": "NANO_GUILD",
+   "readiness": "ready",
+   "x": 58,
+   "y": 64,
+   "z": 65,
+   "t": 1.0,
+   "desc": "кооперация обученных пачек по задачам конвейера"
+  },
+  {
+   "id": 60,
+   "name": "FAM_GO-ОРГАНИЗМ",
+   "type": "family",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "x": -90,
+   "y": -40,
+   "z": 70,
+   "t": 1.0,
+   "desc": "Go-часть концепта: пакеты modules/ и flat/ (по docs/13-roadmap и факту репозитория)"
+  },
+  {
+   "id": 70,
+   "name": "Шина bus — 10 дорожек Zero-GC",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "bus",
+   "readiness": "ready",
+   "x": -100,
+   "y": -40,
+   "z": 70,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 71,
+   "name": "Front — 7 органов, HDC→Tsetlin",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "front",
+   "readiness": "ready",
+   "x": -90,
+   "y": -40,
+   "z": 65,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 72,
+   "name": "Polygon — арбитраж, VetoMask",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "polygon",
+   "readiness": "ready",
+   "x": -80,
+   "y": -40,
+   "z": 60,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 73,
+   "name": "Growth — Adversarial Replay",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "growth",
+   "readiness": "ready",
+   "x": -100,
+   "y": -28,
+   "z": 55,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 74,
+   "name": "Stratos — append-only WAL",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "stratos",
+   "readiness": "ready",
+   "x": -90,
+   "y": -28,
+   "z": 50,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 75,
+   "name": "Network — UDP-шлюз Tensor+Graph",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "network",
+   "readiness": "ready",
+   "x": -80,
+   "y": -28,
+   "z": 45,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 76,
+   "name": "bootstrap.sh + Makefile (живой запуск)",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "bootstrap",
+   "readiness": "ready",
+   "x": -100,
+   "y": -16,
+   "z": 40,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 77,
+   "name": "cmd/organism — дашборд :8080",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "cmd_org",
+   "readiness": "ready",
+   "x": -90,
+   "y": -16,
+   "z": 40,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 78,
+   "name": "Workflows — боты синтеза/сферы",
+   "type": "goorgan",
+   "branch": "FAM_GO-ОРГАНИЗМ",
+   "program": "workflows",
+   "readiness": "ready",
+   "x": -80,
+   "y": -16,
+   "z": 35,
+   "t": 1.0,
+   "desc": "существует в репозитории (факт: find/ls)"
+  },
+  {
+   "id": 400,
+   "name": "ЧТО ПЛАНИРОВАЛОСЬ (дерево, X+160)",
+   "type": "planned_root",
+   "branch": "PLANNED",
+   "x": 160,
+   "y": 0,
+   "z": 60,
+   "t": 0.5,
+   "desc": "планы из полной документации (13-roadmap, PROJECT-PLAN, registry/models-55) и описаний Русла-сборщика; смещение X+160 от дерева факта"
+  },
+  {
+   "id": 410,
+   "name": "Шина: 10 дорожек Zero-GC",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_BUS",
+   "readiness": "ura",
+   "x": 160,
+   "y": -40,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: 13-roadmap; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 411,
+   "name": "Front: 7 органов и предохранители",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_FRONT",
+   "readiness": "ura",
+   "x": 160,
+   "y": -32,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: 13-roadmap; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 412,
+   "name": "Polygon: арбитраж через stratos",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_POLY",
+   "readiness": "ura",
+   "x": 160,
+   "y": -24,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: 13-roadmap; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 413,
+   "name": "Growth: 5 предохранителей",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_GROWTH",
+   "readiness": "ura",
+   "x": 160,
+   "y": -16,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: 13-roadmap; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 414,
+   "name": "Stratos: WAL + RCU",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_STRAT",
+   "readiness": "ura",
+   "x": 160,
+   "y": -8,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: 13-roadmap; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 415,
+   "name": "Network: UDP Tensor+Graph, 128 базисов",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_NET",
+   "readiness": "ura",
+   "x": 160,
+   "y": 0,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: 13-roadmap; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 416,
+   "name": "Первый живой запуск (RUN-LOG)",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_RUN",
+   "readiness": "ura",
+   "x": 160,
+   "y": 8,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: ruslo-lab #5; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 417,
+   "name": "Дашборд /health /metrics :8080",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_DASH",
+   "readiness": "ura",
+   "x": 160,
+   "y": 16,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: ruslo-lab; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 418,
+   "name": "Пробирник в CI (PR #151 Русла)",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_CI",
+   "readiness": "ura",
+   "x": 160,
+   "y": 24,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: #29 Русло; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 419,
+   "name": "Хаб: полные исходники (PR #152)",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_HUB",
+   "readiness": "ura",
+   "x": 160,
+   "y": 32,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: #29 Русло; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 420,
+   "name": "Боты: synthes-potok и sfera-potok",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_BOTS",
+   "readiness": "ura",
+   "x": 160,
+   "y": 40,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: PROJECT-PLAN; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 421,
+   "name": "Опрос84 модуля МАТРЁШКИ",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_MOD84",
+   "readiness": "ura",
+   "x": 190,
+   "y": -40,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: CONCEPT; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 422,
+   "name": "Редактор схем Д-РА-КОН 4D",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_DRAKON",
+   "readiness": "ura",
+   "x": 190,
+   "y": -32,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: library; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 423,
+   "name": "Нано-сети: 4 800 000 моделек",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_NANO",
+   "readiness": "ura",
+   "x": 190,
+   "y": -24,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: полифон. биоценоз; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 424,
+   "name": "Органы: расширение 24 → 55",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_ORG55",
+   "readiness": "partial",
+   "x": 190,
+   "y": -16,
+   "z": 55,
+   "t": 0.5,
+   "desc": "источник: models-55; состояние: partial; к новой сборке: состыкуем пригодное"
+  },
+  {
+   "id": 425,
+   "name": "Роботы KUKA в цеху",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_KUKA",
+   "readiness": "partial",
+   "x": 190,
+   "y": -8,
+   "z": 55,
+   "t": 0.5,
+   "desc": "источник: library; состояние: partial; к новой сборке: состыкуем пригодное"
+  },
+  {
+   "id": 426,
+   "name": "Нагрузка: 100 000 пакетов/сек",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_LOAD",
+   "readiness": "gap",
+   "x": 190,
+   "y": 0,
+   "z": 55,
+   "t": 0.1,
+   "desc": "источник: 13-roadmap Э2; состояние: gap; к новой сборке: по слову: новое лучше или состыкуем"
+  },
+  {
+   "id": 427,
+   "name": "Сценарии сбоев end-to-end",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_SCEN",
+   "readiness": "gap",
+   "x": 190,
+   "y": 8,
+   "z": 55,
+   "t": 0.1,
+   "desc": "источник: 13-roadmap Э3; состояние: gap; к новой сборке: по слову: новое лучше или состыкуем"
+  },
+  {
+   "id": 428,
+   "name": "Доска «Круглый стол»",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_BOARD",
+   "readiness": "gap",
+   "x": 190,
+   "y": 16,
+   "z": 55,
+   "t": 0.1,
+   "desc": "источник: PROJECT-PLAN; состояние: gap; к новой сборке: по слову: новое лучше или состыкуем"
+  },
+  {
+   "id": 429,
+   "name": "Сверка modules/ ↔ flat/",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_FLAT",
+   "readiness": "gap",
+   "x": 190,
+   "y": 24,
+   "z": 55,
+   "t": 0.1,
+   "desc": "источник: PROJECT-PLAN; состояние: gap; к новой сборке: по слову: новое лучше или состыкуем"
+  },
+  {
+   "id": 430,
+   "name": "synthes-potok: установка",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_SYNTH",
+   "readiness": "gap",
+   "x": 190,
+   "y": 32,
+   "z": 55,
+   "t": 0.1,
+   "desc": "источник: PROJECT-PLAN; состояние: gap; к новой сборке: по слову: новое лучше или состыкуем"
+  },
+  {
+   "id": 431,
+   "name": "Факт ПОДБОРА: APK и релиз",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_APK",
+   "readiness": "gap",
+   "x": 190,
+   "y": 40,
+   "z": 55,
+   "t": 0.1,
+   "desc": "источник: PROJECT-PLAN; состояние: gap; к новой сборке: по слову: новое лучше или состыкуем"
+  },
+  {
+   "id": 432,
+   "name": "Фрактальность МАТРЁШКА(и): 10 уровней 3^(k−1)",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_FRACTAL",
+   "readiness": "ura",
+   "x": 220,
+   "y": -40,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: ФРАКТАЛЬНОСТЬ-ВЫЧИСЛЕНИЙ; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 433,
+   "name": "Нано вживлены в базу: волна подсвечивает узел",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_NANOWAVE",
+   "readiness": "ura",
+   "x": 220,
+   "y": -32,
+   "z": 55,
+   "t": 1.0,
+   "desc": "источник: ЕДИНЫЙ-ЖИВОЙ + ЯЗЫК-НАНО; состояние: ura; к новой сборке: уже в новой сборке"
+  },
+  {
+   "id": 434,
+   "name": "РА-МАШ-КИ 6+4 (раскладка 4.8M группами)",
+   "type": "planned",
+   "branch": "PLANNED",
+   "program": "PLAN_RAMASH64",
+   "readiness": "gap",
+   "x": 220,
+   "y": -24,
+   "z": 55,
+   "t": 0.1,
+   "desc": "источник: поиск №91: не найдено; состояние: gap; к новой сборке: по слову: новое лучше или состыкуем"
+  },
+  {
+   "id": 405,
+   "name": "СОБЫТИЕ УРА!!!",
+   "type": "event",
+   "branch": "PLANNED",
+   "program": "EVENT_URA",
+   "x": 80,
+   "y": 0,
+   "z": 75,
+   "t": 1.0,
+   "desc": "совмещение дерева плана и дерева факта: 16 совпало, 2 частично, 7 ещё в плане"
+  }
+ ],
+ "edges": [
+  {
+   "source": 0,
+   "target": 1,
+   "trit": "+1",
+   "desc": "замысел → диагностика стыков"
+  },
+  {
+   "source": 1,
+   "target": 2,
+   "trit": "+1",
+   "desc": "вердикт: в строю"
+  },
+  {
+   "source": 1,
+   "target": 3,
+   "trit": "0",
+   "desc": "вердикт: частично"
+  },
+  {
+   "source": 1,
+   "target": 4,
+   "trit": "-1",
+   "desc": "вердикт: не подключён"
+  },
+  {
+   "source": 0,
+   "target": 10,
+   "trit": "0",
+   "desc": "семейство службы: 17 готово"
+  },
+  {
+   "source": 0,
+   "target": 11,
+   "trit": "0",
+   "desc": "семейство нано-вычисления: 16 готово"
+  },
+  {
+   "source": 0,
+   "target": 12,
+   "trit": "0",
+   "desc": "семейство холобионт: 6 готово"
+  },
+  {
+   "source": 0,
+   "target": 13,
+   "trit": "0",
+   "desc": "семейство ядро: 8 готово"
+  },
+  {
+   "source": 0,
+   "target": 14,
+   "trit": "0",
+   "desc": "семейство конвейер-книга: 3 готово"
+  },
+  {
+   "source": 0,
+   "target": 15,
+   "trit": "+1",
+   "desc": "семейство нано-цикл: 7 готово"
+  },
+  {
+   "source": 0,
+   "target": 16,
+   "trit": "0",
+   "desc": "семейство дракон-4D: 3 готово"
+  },
+  {
+   "source": 0,
+   "target": 17,
+   "trit": "0",
+   "desc": "семейство бенчмарк: 0 готово"
+  },
+  {
+   "source": 0,
+   "target": 18,
+   "trit": "+1",
+   "desc": "семейство кортика: 2 готово"
+  },
+  {
+   "source": 0,
+   "target": 19,
+   "trit": "+1",
+   "desc": "семейство прочее: 1 готово"
+  },
+  {
+   "source": 10,
+   "target": 100,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 101,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 102,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 103,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 104,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 105,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 106,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 107,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 108,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 109,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 110,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 111,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 112,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 113,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 114,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 115,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 116,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 10,
+   "target": 117,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 118,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 119,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 120,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 121,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 122,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 123,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 124,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 125,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 126,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 127,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 128,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 129,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 130,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 131,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 132,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 133,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 11,
+   "target": 134,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 12,
+   "target": 135,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 12,
+   "target": 136,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 12,
+   "target": 137,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 12,
+   "target": 138,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 12,
+   "target": 139,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 12,
+   "target": 140,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 12,
+   "target": 141,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 12,
+   "target": 142,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 12,
+   "target": 143,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 12,
+   "target": 144,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 12,
+   "target": 145,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 13,
+   "target": 146,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 13,
+   "target": 147,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 13,
+   "target": 148,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 13,
+   "target": 149,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 13,
+   "target": 150,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 13,
+   "target": 151,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 13,
+   "target": 152,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 13,
+   "target": 153,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 13,
+   "target": 154,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 13,
+   "target": 155,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 14,
+   "target": 156,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 14,
+   "target": 157,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 14,
+   "target": 158,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 14,
+   "target": 159,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 14,
+   "target": 160,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 14,
+   "target": 161,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 14,
+   "target": 162,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 14,
+   "target": 163,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 14,
+   "target": 164,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 15,
+   "target": 165,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 15,
+   "target": 166,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 15,
+   "target": 167,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 15,
+   "target": 168,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 15,
+   "target": 169,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 15,
+   "target": 170,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 15,
+   "target": 171,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 16,
+   "target": 172,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 16,
+   "target": 173,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 16,
+   "target": 174,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 16,
+   "target": 175,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 16,
+   "target": 176,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 16,
+   "target": 177,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 17,
+   "target": 178,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 17,
+   "target": 179,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 17,
+   "target": 180,
+   "trit": "0",
+   "desc": "partial: тест=— проба=✓"
+  },
+  {
+   "source": 18,
+   "target": 181,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 18,
+   "target": 182,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 19,
+   "target": 183,
+   "trit": "+1",
+   "desc": "ready: тест=✓ проба=✓"
+  },
+  {
+   "source": 135,
+   "target": 102,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 135,
+   "target": 147,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 135,
+   "target": 150,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 135,
+   "target": 152,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 135,
+   "target": 138,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 135,
+   "target": 139,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 135,
+   "target": 141,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 135,
+   "target": 129,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 135,
+   "target": 112,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 135,
+   "target": 142,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 135,
+   "target": 143,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 135,
+   "target": 183,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 135,
+   "target": 145,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 118,
+   "target": 119,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 156,
+   "target": 157,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 156,
+   "target": 159,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 156,
+   "target": 167,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 178,
+   "target": 124,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 179,
+   "target": 129,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 180,
+   "target": 152,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 120,
+   "target": 140,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 157,
+   "target": 159,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 157,
+   "target": 140,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 158,
+   "target": 150,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 158,
+   "target": 153,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 158,
+   "target": 154,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 159,
+   "target": 157,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 159,
+   "target": 167,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 159,
+   "target": 140,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 101,
+   "target": 150,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 101,
+   "target": 177,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 136,
+   "target": 148,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 136,
+   "target": 125,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 136,
+   "target": 110,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 136,
+   "target": 113,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 146,
+   "target": 118,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 146,
+   "target": 119,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 146,
+   "target": 149,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 146,
+   "target": 150,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 146,
+   "target": 123,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 146,
+   "target": 125,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 146,
+   "target": 126,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 146,
+   "target": 127,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 146,
+   "target": 141,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 146,
+   "target": 130,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 146,
+   "target": 131,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 146,
+   "target": 155,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 146,
+   "target": 132,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 146,
+   "target": 134,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 102,
+   "target": 140,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 182,
+   "target": 181,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 103,
+   "target": 145,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 160,
+   "target": 157,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 160,
+   "target": 159,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 160,
+   "target": 161,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 165,
+   "target": 136,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 165,
+   "target": 150,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 165,
+   "target": 166,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 165,
+   "target": 107,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 165,
+   "target": 169,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 165,
+   "target": 171,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 172,
+   "target": 150,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 172,
+   "target": 132,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 135,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 179,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 180,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 100,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 102,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 147,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 103,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 172,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 174,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 148,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 175,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 104,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 105,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 150,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 152,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 176,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 111,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 141,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 129,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 142,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 143,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 155,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 183,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 144,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 173,
+   "target": 116,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 174,
+   "target": 103,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 174,
+   "target": 144,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 137,
+   "target": 132,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 122,
+   "target": 141,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 150,
+   "target": 182,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 150,
+   "target": 149,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 150,
+   "target": 140,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 151,
+   "target": 173,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 151,
+   "target": 150,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 151,
+   "target": 109,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 151,
+   "target": 142,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 153,
+   "target": 158,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 153,
+   "target": 150,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 166,
+   "target": 165,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 166,
+   "target": 167,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 123,
+   "target": 126,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 167,
+   "target": 165,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 167,
+   "target": 140,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 106,
+   "target": 122,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 106,
+   "target": 149,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 106,
+   "target": 132,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 168,
+   "target": 167,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 168,
+   "target": 140,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 168,
+   "target": 132,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 124,
+   "target": 136,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 124,
+   "target": 110,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 107,
+   "target": 146,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 107,
+   "target": 182,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 107,
+   "target": 151,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 107,
+   "target": 109,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 107,
+   "target": 140,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 109,
+   "target": 137,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 109,
+   "target": 150,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 109,
+   "target": 138,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 109,
+   "target": 139,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 109,
+   "target": 132,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 161,
+   "target": 156,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 161,
+   "target": 157,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 161,
+   "target": 159,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 161,
+   "target": 163,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 181,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 135,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 118,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 119,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 156,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 120,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 157,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 159,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 101,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 136,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 146,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 102,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 182,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 160,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 165,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 173,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 137,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 121,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 122,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 149,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 150,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 151,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 166,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 123,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 167,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 106,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 168,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 124,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 138,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 139,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 125,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 107,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 108,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 126,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 109,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 110,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 127,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 161,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 128,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 154,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 130,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 131,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 112,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 169,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 113,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 177,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 170,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 143,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 115,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 155,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 132,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 145,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 117,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 133,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 134,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 140,
+   "target": 171,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 111,
+   "target": 103,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 141,
+   "target": 152,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 128,
+   "target": 149,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 128,
+   "target": 140,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 181,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 135,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 118,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 119,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 156,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 178,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 179,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 180,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 120,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 157,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 158,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 159,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 100,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 101,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 136,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 146,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 102,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 182,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 147,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 103,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 160,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 165,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 172,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 173,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 174,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 137,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 121,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 148,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 175,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 104,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 105,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 122,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 149,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 150,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 151,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 152,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 153,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 166,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 176,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 123,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 167,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 106,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 168,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 124,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 138,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 139,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 125,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 107,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 108,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 126,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 109,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 110,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 127,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 161,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 140,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 111,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 141,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 128,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 162,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 129,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 130,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 131,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 163,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 112,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 169,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 113,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 177,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 164,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 170,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 142,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 143,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 114,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 115,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 155,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 132,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 183,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 144,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 116,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 145,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 117,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 133,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 134,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 154,
+   "target": 171,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 162,
+   "target": 158,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 162,
+   "target": 153,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 163,
+   "target": 157,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 163,
+   "target": 159,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 163,
+   "target": 168,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 163,
+   "target": 113,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 112,
+   "target": 182,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 112,
+   "target": 147,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 169,
+   "target": 165,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 113,
+   "target": 136,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 113,
+   "target": 167,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 113,
+   "target": 168,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 113,
+   "target": 110,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 177,
+   "target": 143,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 164,
+   "target": 158,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 164,
+   "target": 153,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 164,
+   "target": 170,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 170,
+   "target": 167,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 143,
+   "target": 140,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 114,
+   "target": 158,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 114,
+   "target": 150,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 114,
+   "target": 153,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 114,
+   "target": 154,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 114,
+   "target": 177,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 115,
+   "target": 139,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 115,
+   "target": 133,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 144,
+   "target": 181,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 144,
+   "target": 103,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 144,
+   "target": 172,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 144,
+   "target": 137,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 144,
+   "target": 139,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 145,
+   "target": 138,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 171,
+   "target": 165,
+   "trit": "+1",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 171,
+   "target": 140,
+   "trit": "0",
+   "desc": "вызов API (опрос)"
+  },
+  {
+   "source": 0,
+   "target": 200,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 201,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 202,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 203,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 204,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 205,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 206,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 207,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 208,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 209,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 210,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 211,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 212,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 213,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 214,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 215,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 0,
+   "target": 216,
+   "trit": "0",
+   "desc": "тело/сервис: связь обслуживается, не через опрос"
+  },
+  {
+   "source": 154,
+   "target": 201,
+   "trit": "+1",
+   "desc": "пробы шлют события в O2"
+  },
+  {
+   "source": 143,
+   "target": 201,
+   "trit": "+1",
+   "desc": "события организма в O2"
+  },
+  {
+   "source": 113,
+   "target": 202,
+   "trit": "+1",
+   "desc": "ALERT-SLEEP-DUE → sleep_run"
+  },
+  {
+   "source": 143,
+   "target": 202,
+   "trit": "+1",
+   "desc": "ALERT-PULSE-CHECK → get_unified_pulse"
+  },
+  {
+   "source": 140,
+   "target": 200,
+   "trit": "+1",
+   "desc": "главный сервер организма"
+  },
+  {
+   "source": 117,
+   "target": 210,
+   "trit": "+1",
+   "desc": "синтез речи TTS v5.6"
+  },
+  {
+   "source": 117,
+   "target": 211,
+   "trit": "+1",
+   "desc": "распознавание цеховых команд"
+  },
+  {
+   "source": 117,
+   "target": 216,
+   "trit": "+1",
+   "desc": "толмачи rubert312: смысл и антиципация"
+  },
+  {
+   "source": 138,
+   "target": 212,
+   "trit": "+1",
+   "desc": "слушатель 5/5 баз, ответ до вопроса"
+  },
+  {
+   "source": 12,
+   "target": 310,
+   "trit": "+1",
+   "desc": "хост холобионт: ковёр mycelium.py: 40k моделек на базу, такт опроса 6 мс"
+  },
+  {
+   "source": 13,
+   "target": 311,
+   "trit": "+1",
+   "desc": "хост ядро: upk_neural_trainer: GoKAN, Цетлин, HDC, Хопфилд, Action Cort"
+  },
+  {
+   "source": 12,
+   "target": 312,
+   "trit": "+1",
+   "desc": "хост холобионт: WNN-вейвлеты, NG-RC резервуары, BAM, глия; признаки за 0.42 "
+  },
+  {
+   "source": 13,
+   "target": 313,
+   "trit": "+1",
+   "desc": "хост ядро: отпечатки чертежей DXF, триграммы Д-РА-КОН"
+  },
+  {
+   "source": 13,
+   "target": 314,
+   "trit": "+1",
+   "desc": "хост ядро: проверка каждой подписи Ed25519, нотариальный строй"
+  },
+  {
+   "source": 12,
+   "target": 315,
+   "trit": "+1",
+   "desc": "хост холобионт: спайкинг-сенсоры без GPU и облачных API"
+  },
+  {
+   "source": 12,
+   "target": 316,
+   "trit": "+1",
+   "desc": "хост холобионт: клеточные автоматы роста структур"
+  },
+  {
+   "source": 12,
+   "target": 317,
+   "trit": "+1",
+   "desc": "хост холобионт: нелинейные дендриты, непрерывное время"
+  },
+  {
+   "source": 12,
+   "target": 318,
+   "trit": "+1",
+   "desc": "хост холобионт: Micro-JEPA + базальные ганглии + Liquid NCP + моторные прими"
+  },
+  {
+   "source": 14,
+   "target": 319,
+   "trit": "+1",
+   "desc": "хост конвейер-книга: кооперация обученных пачек по задачам конвейера"
+  },
+  {
+   "source": 60,
+   "target": 70,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 71,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 72,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 73,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 74,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 75,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 76,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 77,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 60,
+   "target": 78,
+   "trit": "+1",
+   "desc": "есть: пакет собран и опробован"
+  },
+  {
+   "source": 0,
+   "target": 400,
+   "trit": "0",
+   "desc": "второе дерево: параллельно факту, координата сдвинута"
+  },
+  {
+   "source": 400,
+   "target": 410,
+   "trit": "+1",
+   "desc": "план по 13-roadmap"
+  },
+  {
+   "source": 410,
+   "target": 70,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Шина: 10 дорожек Zero-GC» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 411,
+   "trit": "+1",
+   "desc": "план по 13-roadmap"
+  },
+  {
+   "source": 411,
+   "target": 71,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Front: 7 органов и предохранители» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 412,
+   "trit": "+1",
+   "desc": "план по 13-roadmap"
+  },
+  {
+   "source": 412,
+   "target": 72,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Polygon: арбитраж через stratos» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 413,
+   "trit": "+1",
+   "desc": "план по 13-roadmap"
+  },
+  {
+   "source": 413,
+   "target": 73,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Growth: 5 предохранителей» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 414,
+   "trit": "+1",
+   "desc": "план по 13-roadmap"
+  },
+  {
+   "source": 414,
+   "target": 74,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Stratos: WAL + RCU» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 415,
+   "trit": "+1",
+   "desc": "план по 13-roadmap"
+  },
+  {
+   "source": 415,
+   "target": 75,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Network: UDP Tensor+Graph, 128 базисов» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 416,
+   "trit": "+1",
+   "desc": "план по ruslo-lab #5"
+  },
+  {
+   "source": 416,
+   "target": 76,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Первый живой запуск (RUN-LOG)» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 417,
+   "trit": "+1",
+   "desc": "план по ruslo-lab"
+  },
+  {
+   "source": 417,
+   "target": 77,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Дашборд /health /metrics :8080» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 418,
+   "trit": "+1",
+   "desc": "план по #29 Русло"
+  },
+  {
+   "source": 418,
+   "target": 154,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Пробирник в CI (PR #151 Русла)» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 419,
+   "trit": "+1",
+   "desc": "план по #29 Русло"
+  },
+  {
+   "source": 419,
+   "target": 203,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Хаб: полные исходники (PR #152)» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 420,
+   "trit": "+1",
+   "desc": "план по PROJECT-PLAN"
+  },
+  {
+   "source": 420,
+   "target": 78,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Боты: synthes-potok и sfera-potok» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 421,
+   "trit": "+1",
+   "desc": "план по CONCEPT"
+  },
+  {
+   "source": 421,
+   "target": 154,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Опрос84 модуля МАТРЁШКИ» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 422,
+   "trit": "+1",
+   "desc": "план по library"
+  },
+  {
+   "source": 422,
+   "target": 173,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Редактор схем Д-РА-КОН 4D» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 423,
+   "trit": "+1",
+   "desc": "план по полифон. биоценоз"
+  },
+  {
+   "source": 423,
+   "target": 135,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Нано-сети: 4 800 000 моделек» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 424,
+   "trit": "0",
+   "desc": "план по models-55"
+  },
+  {
+   "source": 400,
+   "target": 425,
+   "trit": "0",
+   "desc": "план по library"
+  },
+  {
+   "source": 425,
+   "target": 181,
+   "trit": "0",
+   "desc": "частично: «Роботы KUKA в цеху» — есть фрагмент, план не весь закрыт"
+  },
+  {
+   "source": 400,
+   "target": 426,
+   "trit": "-1",
+   "desc": "план по 13-roadmap Э2"
+  },
+  {
+   "source": 400,
+   "target": 427,
+   "trit": "-1",
+   "desc": "план по 13-roadmap Э3"
+  },
+  {
+   "source": 400,
+   "target": 428,
+   "trit": "-1",
+   "desc": "план по PROJECT-PLAN"
+  },
+  {
+   "source": 400,
+   "target": 429,
+   "trit": "-1",
+   "desc": "план по PROJECT-PLAN"
+  },
+  {
+   "source": 400,
+   "target": 430,
+   "trit": "-1",
+   "desc": "план по PROJECT-PLAN"
+  },
+  {
+   "source": 400,
+   "target": 431,
+   "trit": "-1",
+   "desc": "план по PROJECT-PLAN"
+  },
+  {
+   "source": 400,
+   "target": 432,
+   "trit": "+1",
+   "desc": "план по ФРАКТАЛЬНОСТЬ-ВЫЧИСЛЕНИЙ"
+  },
+  {
+   "source": 432,
+   "target": 148,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Фрактальность МАТРЁШКА(и): 10 уровней 3^(k−1)» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 433,
+   "trit": "+1",
+   "desc": "план по ЕДИНЫЙ-ЖИВОЙ + ЯЗЫК-НАНО"
+  },
+  {
+   "source": 433,
+   "target": 138,
+   "trit": "+1",
+   "desc": "УРА!!! совмещение: «Нано вживлены в базу: волна подсвечивает узел» — план и факт сошлись"
+  },
+  {
+   "source": 400,
+   "target": 434,
+   "trit": "-1",
+   "desc": "план по поиск №91: не найдено"
+  },
+  {
+   "source": 400,
+   "target": 405,
+   "trit": "+1",
+   "desc": "УРА!!! совмещений: 16; частично: 2; ждут плана: 7"
+  }
+ ]
+}
