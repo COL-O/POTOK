@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ПОТОК · Единое окно ситуации — 84 модуля</title>
+<style>
+  /* ═══════ СВЕТЛАЯ ТЕМА В СТИЛЕ OPENOBSERVE (эталон: erp/cola/web) ═══════
+     Принцип ISA-101: норма — нейтральные серые; ЦВЕТ — только на исключения.
+     Двойное кодирование: цвет + форма + текст (читается при любой дальтонии). */
+  :root {
+    --bg: #f8fafc; --surface: #ffffff; --surface-subtle: #f1f5f9;
+    --surface-hover: #f8fafc; --border: #e2e8f0; --border-subtle: #cbd5e1;
+    --text-primary: #0f172a; --text-secondary: #475569; --text-muted: #94a3b8;
+    --primary: #0284c7; --primary-hover: #0369a1;
+    --primary-light: #e0f2fe; --primary-border: #bae6fd;
+    --emerald: #059669; --emerald-light: #d1fae5; --emerald-border: #a7f3d0;
+    --amber: #d97706; --amber-light: #fef3c7; --amber-border: #fde68a;
+    --purple: #7c3aed; --purple-light: #ede9fe; --purple-border: #ddd6fe;
+    --rose: #e11d48; --rose-light: #ffe4e6; --rose-border: #fecdd3;
+    --blue: #2563eb; --blue-light: #dbeafe; --blue-border: #bfdbfe;
+    --radius: 6px; --shadow-sm: 0 1px 2px 0 rgba(0,0,0,.05);
+    --shadow: 0 1px 3px 0 rgba(0,0,0,.1), 0 1px 2px -1px rgba(0,0,0,.1);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text-primary);
+         display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+         font-size: 13px; }
+
+  /* ── ШАПКА (постоянная) ── */
+  header { background: var(--surface); border-bottom: 1px solid var(--border);
+           padding: 10px 20px; display: flex; align-items: center;
+           justify-content: space-between; gap: 16px; }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand b { font-size: 15px; letter-spacing: .04em; }
+  .brand .tag { background: var(--primary); color: #fff; font-size: 10px;
+                font-weight: 700; padding: 2px 7px; border-radius: 4px;
+                letter-spacing: .08em; }
+  .brand .sub { color: var(--text-muted); font-size: 11px;
+                letter-spacing: .14em; text-transform: uppercase; }
+  .head-right { display: flex; align-items: center; gap: 14px;
+                color: var(--text-muted); font-size: 11px; }
+  .head-right a { color: var(--primary); text-decoration: none; font-weight: 600; }
+
+  /* ── БАННЕР ТРЕВОГИ (ISA-101: только исключения; нет исключений — нет цвета) ── */
+  #alarm { display: none; padding: 8px 20px; font-weight: 600; font-size: 12.5px;
+           border-bottom: 1px solid var(--border); cursor: pointer;
+           align-items: center; gap: 10px; }
+  #alarm.amber { background: var(--amber-light); color: #92400e;
+                 border-left: 4px solid var(--amber); }
+  #alarm.rose  { background: var(--rose-light);  color: #9f1239;
+                 border-left: 4px solid var(--rose); }
+  #alarm .hint { font-weight: 400; opacity: .75; }
+
+  /* ── ПОЛОСА ПОКАЗАТЕЛЕЙ (моно-цифры, цвет только у исключений) ── */
+  .kpis { display: flex; gap: 10px; padding: 12px 20px 0; flex-wrap: wrap; }
+  .kpi { background: var(--surface); border: 1px solid var(--border);
+         border-radius: var(--radius); padding: 8px 14px; min-width: 108px;
+         box-shadow: var(--shadow-sm); }
+  .kpi .n { font-family: var(--mono); font-size: 22px; font-weight: 700;
+            line-height: 1.1; }
+  .kpi .l { color: var(--text-muted); font-size: 10.5px; text-transform: uppercase;
+            letter-spacing: .06em; margin-top: 2px; }
+  .kpi.exc .n { color: var(--amber); }
+  .kpi.crit .n { color: var(--rose); }
+  .kpi.ok .n { color: var(--emerald); }
+
+  /* ── ФИЛЬТРЫ ── */
+  .filters { display: flex; gap: 8px; padding: 12px 20px; flex-wrap: wrap;
+             align-items: center; position: sticky; top: 0; z-index: 5;
+             background: var(--bg); }
+  .filters input { border: 1px solid var(--border-subtle); border-radius: var(--radius);
+                   padding: 7px 10px; font-family: var(--mono); font-size: 12.5px;
+                   width: 220px; background: var(--surface); color: var(--text-primary); }
+  .filters input:focus { outline: 2px solid var(--primary-border); border-color: var(--primary); }
+  .chip { border: 1px solid var(--border-subtle); background: var(--surface);
+          color: var(--text-secondary); border-radius: 999px; padding: 5px 11px;
+          font-size: 11.5px; cursor: pointer; user-select: none; }
+  .chip:hover { border-color: var(--primary); color: var(--primary); }
+  .chip.on { background: var(--primary-light); border-color: var(--primary-border);
+             color: var(--primary-hover); font-weight: 600; }
+  .sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; }
+
+  /* ── ДОСКА (скролл) ── */
+  main { flex: 1; overflow-y: auto; padding: 4px 20px 30px; }
+  .fam-head { display: flex; align-items: center; gap: 10px; margin: 20px 0 10px;
+              padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .fam-head b { font-size: 13px; letter-spacing: .05em; text-transform: uppercase; }
+  .fam-head .cnt { font-family: var(--mono); color: var(--text-muted); font-size: 12px; }
+  .fam-head .place { color: var(--text-muted); font-size: 11.5px; margin-left: auto;
+                     text-align: right; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(258px, 1fr));
+          gap: 10px; }
+
+  /* ── КАРТОЧКА-ЮНИТ (нейтральная; цвет только у статуса) ── */
+  .card { background: var(--surface); border: 1px solid var(--border);
+          border-radius: var(--radius); padding: 11px 13px; cursor: pointer;
+          box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 7px;
+          transition: border-color .15s, box-shadow .15s; }
+  .card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
+  .card .top { display: flex; align-items: center; gap: 8px; }
+  .card .id { font-family: var(--mono); font-weight: 700; font-size: 12.5px;
+              flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .purpose { color: var(--text-secondary); font-size: 11.5px; line-height: 1.35;
+                   display: -webkit-box; -webkit-line-clamp: 2;
+                   -webkit-box-orient: vertical; overflow: hidden; min-height: 31px; }
+  .card .stats { display: flex; gap: 12px; color: var(--text-muted); font-size: 10.5px;
+                 font-family: var(--mono); border-top: 1px dashed var(--border);
+                 padding-top: 6px; }
+  .card .stats .yes { color: var(--emerald); font-weight: 700; }
+  .card .stats .no  { color: var(--text-muted); }
+
+  /* ── ГОТОВНОСТЬ: цвет + форма + текст ── */
+  .st { display: inline-flex; align-items: center; gap: 5px; font-size: 10px;
+        font-weight: 700; letter-spacing: .05em; padding: 3px 7px;
+        border-radius: 4px; white-space: nowrap; }
+  .st .gl { font-size: 9px; line-height: 1; }
+  .st-ready    { background: var(--emerald-light); color: #065f46;
+                 border: 1px solid var(--emerald-border); }
+  .st-partial  { background: var(--amber-light); color: #92400e;
+                 border: 1px solid var(--amber-border); }
+  .st-offline  { background: var(--surface-subtle); color: var(--text-secondary);
+                 border: 1px solid var(--border-subtle); }
+  .st-absent   { background: var(--rose-light); color: #9f1239;
+                 border: 1px solid var(--rose-border); }
+  .st-off      { background: var(--blue-light); color: #1e40af;
+                 border: 1px solid var(--blue-border); }
+
+  /* ── ТЕЛА ВНЕ РЕЕСТРА ── */
+  .body-card { background: var(--surface); border: 1px dashed var(--border-subtle);
+               border-radius: var(--radius); padding: 11px 13px;
+               display: flex; flex-direction: column; gap: 6px; }
+  .body-card a { color: var(--primary); text-decoration: none; font-weight: 600;
+                 font-size: 12px; }
+  .health { width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted);
+            display: inline-block; }
+  .health.up { background: var(--emerald); box-shadow: 0 0 6px var(--emerald); }
+  .health.down { background: var(--rose); box-shadow: 0 0 6px var(--rose); }
+
+  /* ── ЛЕГЕНДА ── */
+  .legend { margin-top: 26px; padding: 12px 14px; background: var(--surface-subtle);
+            border: 1px solid var(--border); border-radius: var(--radius);
+            color: var(--text-secondary); font-size: 11.5px; line-height: 1.7; }
+  .legend b { color: var(--text-primary); }
+
+  /* ── ЛИЦЕВАЯ КАРТОЧКА МОДУЛЯ (faceplate — единый макет для всех) ── */
+  #overlay { position: fixed; inset: 0; background: rgba(15,23,42,.45);
+             display: none; align-items: flex-start; justify-content: center;
+             z-index: 50; padding: 4vh 16px; overflow-y: auto; }
+  #overlay.on { display: flex; }
+  .face { background: var(--surface); border: 1px solid var(--border);
+          border-radius: 10px; width: min(880px, 100%); box-shadow: var(--shadow-md);
+          overflow: hidden; }
+  .face-head { display: flex; align-items: center; gap: 12px;
+               padding: 14px 18px; border-bottom: 1px solid var(--border);
+               background: var(--surface-subtle); }
+  .face-head .id { font-family: var(--mono); font-size: 16px; font-weight: 800; flex: 1; }
+  .face-head .x { border: none; background: none; font-size: 20px; cursor: pointer;
+                  color: var(--text-muted); padding: 0 6px; }
+  .face-head .x:hover { color: var(--rose); }
+  .face-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 16px; }
+  .sec { border: 1px solid var(--border); border-radius: var(--radius); }
+  .sec > h4 { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase;
+              color: var(--text-muted); padding: 8px 12px;
+              border-bottom: 1px solid var(--border); background: var(--surface-hover);
+              display: flex; justify-content: space-between; align-items: center; }
+  .sec > .in { padding: 11px 13px; display: flex; flex-direction: column; gap: 9px; }
+  .kv { display: grid; grid-template-columns: 148px 1fr; gap: 4px 12px; font-size: 12.5px; }
+  .kv .k { color: var(--text-muted); }
+  .kv .v { color: var(--text-primary); }
+  .kv .v.mono { font-family: var(--mono); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag-chip { font-family: var(--mono); font-size: 11px; background: var(--surface-subtle);
+              border: 1px solid var(--border); border-radius: 4px; padding: 3px 8px;
+              cursor: pointer; color: var(--text-secondary); }
+  .tag-chip:hover { border-color: var(--primary); color: var(--primary); }
+  .row { display: flex; align-items: center; gap: 9px; font-size: 12.5px;
+         padding: 6px 0; border-bottom: 1px dashed var(--border); }
+  .row:last-child { border-bottom: none; }
+  .row .name { flex: 1; }
+  .row .act { color: var(--primary); text-decoration: none; font-weight: 600;
+              font-size: 11.5px; }
+  .badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+  .badge.y { background: var(--emerald-light); color: #065f46;
+             border: 1px solid var(--emerald-border); }
+  .badge.n { background: var(--surface-subtle); color: var(--text-secondary);
+             border: 1px solid var(--border-subtle); }
+  .btn { background: var(--primary); color: #fff; border: none; border-radius: 4px;
+         padding: 8px 16px; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+  .btn:hover { background: var(--primary-hover); }
+  .btn.ghost { background: var(--surface-subtle); color: var(--text-secondary);
+               border: 1px solid var(--border-subtle); }
+  .btn.ghost:hover { border-color: var(--primary); color: var(--primary); }
+  /* настройки */
+  .switch { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .sl { position: absolute; inset: 0; background: var(--border-subtle);
+                border-radius: 999px; transition: .2s; cursor: pointer; }
+  .switch .sl::before { content: ""; position: absolute; width: 14px; height: 14px;
+                        left: 3px; top: 3px; background: #fff; border-radius: 50%;
+                        transition: .2s; }
+  .switch input:checked + .sl { background: var(--emerald); }
+  .switch input:checked + .sl::before { transform: translateX(16px); }
+  .prow { display: flex; gap: 8px; align-items: center; }
+  .prow input { border: 1px solid var(--border-subtle); border-radius: 4px;
+                padding: 6px 9px; font-family: var(--mono); font-size: 12px;
+                background: var(--surface); color: var(--text-primary); }
+  .prow input.k { width: 180px; } .prow input.v { flex: 1; }
+  .prow .del { border: none; background: none; color: var(--rose); cursor: pointer;
+               font-size: 15px; }
+  #save-msg { font-size: 11.5px; color: var(--emerald); font-weight: 600; }
+  .muted { color: var(--text-muted); font-size: 11.5px; }
+  svg.shape { flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="tag">ПОТОК</span>
+    <b>ЕДИНОЕ ОКНО СИТУАЦИИ</b>
+    <span class="sub">84 модуля · командный пульт</span>
+  </div>
+  <div class="head-right">
+    <span id="updated">—</span>
+    <a href="/" target="_top">← в окно узла</a>
+    <a href="http://127.0.0.1:5080/" target="_blank">OpenObserve ↗</a>
+  </div>
+</header>
+
+<div id="alarm"></div>
+<div class="kpis" id="kpis"></div>
+
+<div class="filters">
+  <input id="q" placeholder="поиск модуля…" autocomplete="off">
+  <div class="sep"></div>
+  <div id="fam-chips" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+  <div class="sep"></div>
+  <div id="st-chips" style="display:flex; gap:6px;"></div>
+</div>
+
+<main id="board"></main>
+
+<!-- ═══ ЛИЦЕВАЯ КАРТОЧКА МОДУЛЯ ═══ -->
+<div id="overlay">
+  <div class="face">
+    <div class="face-head">
+      <span id="f-shape"></span>
+      <span class="id" f-id>—</span>
+      <span id="f-status"></span>
+      <button class="x" onclick="closeCard()" title="закрыть">✕</button>
+    </div>
+    <div class="face-body" id="f-body"></div>
+  </div>
+</div>
+
+<script>
+/* ═══════════ ДАННЫЕ ═══════════ */
+let MODS = [], SET = {}, CAT_BY_ID = {};
+const FAM_ORDER = ["службы","нано-вычисления","холобионт","ядро","конвейер-книга",
+                   "нано-цикл","дракон-4D","бенчмарк","кортика","прочее"];
+const FAM_SHAPE = {"службы":"square","нано-вычисления":"circle","холобионт":"hex",
+  "ядро":"diamond","конвейер-книга":"triup","нано-цикл":"tridown","дракон-4D":"penta",
+  "бенчмарк":"octa","кортика":"ring","прочее":"bar"};
+/* «тела» вне реестра84 — стык по слову (COL-A и похожие) */
+const BODIES = [
+  {name:"COL-A (СОЛА)", port:9067, desc:"Доверенный реестр вклада, репутации и авторства · Go-блокчейн", url:"http://127.0.0.1:9067/"},
+  {name:"IOTA-SDK", port:8081, desc:"Симбиоз IOTA: витрина и отпочковывание", url:"http://127.0.0.1:8081/"},
+  {name:"InvenTree", port:8001, desc:"Цех: склад деталей и Dual-BOM", url:"http://127.0.0.1:8001/"},
+  {name:"tb-core", port:3300, desc:"Паспорта, планирование, кооператив и LETS", url:"http://127.0.0.1:3300/"},
+];
+const F = {q:"", fam:"*", st:"*"};
+
+/* ═══════════ ФОРМЫ (ISA: одна символика на весь проект) ═══════════ */
+function shapeSvg(fam, size=14){
+  const s = FAM_SHAPE[fam] || "circle";
+  const c = '#64748b'; // нейтральный — форма несёт различие, не цвет
+  const P = {
+    square:  `<rect x="2" y="2" width="12" height="12" rx="1.5"/>`,
+    circle:  `<circle cx="8" cy="8" r="6.2"/>`,
+    diamond: `<path d="M8 1.5 14.5 8 8 14.5 1.5 8Z"/>`,
+    triup:   `<path d="M8 2 14.5 13.5H1.5Z"/>`,
+    tridown: `<path d="M1.5 2.5h13L8 14Z"/>`,
+    hex:     `<path d="M8 1.5 14 5v6L8 14.5 2 11V5Z"/>`,
+    penta:   `<path d="M8 1.5 14.5 6.2 12 13.8H4L1.5 6.2Z"/>`,
+    octa:    `<path d="M5.5 1.5h5L14.5 5.5v5L10.5 14.5h-5L1.5 10.5v-5Z"/>`,
+    ring:    `<circle cx="8" cy="8" r="6.2" fill="none" stroke="${c}" stroke-width="3"/>`,
+    bar:     `<rect x="1.5" y="5" width="13" height="6" rx="1.5"/>`,
+  };
+  const fill = s === "ring" ? "none" : c;
+  const stroke = s === "ring" ? "" : `stroke="${c}" stroke-width="1.4"`;
+  return `<svg class="shape" width="${size}" height="${size}" viewBox="0 0 16 16" fill="${fill}" ${stroke}>${P[s] || P.circle}</svg>`;
+}
+
+/* ═══════════ СТАТУСЫ (цвет + форма + текст) ═══════════ */
+function statusOf(m){
+  const st = SET[m.id] || {enabled:true, params:{}};
+  if (m.missing)          return {k:"absent",  cls:"st-absent",  gl:"✕", t:"НЕТ ИСХОДНИКА"};
+  if (st.enabled === false) return {k:"off",   cls:"st-off",     gl:"■", t:"ОТКЛЮЧЁН"};
+  if (m.has_test && m.has_probe) return {k:"ready", cls:"st-ready", gl:"●", t:"ГОТОВ"};
+  if (m.has_test || m.has_probe || m.refs_in > 0)
+                            return {k:"partial", cls:"st-partial", gl:"▲", t:"ЧАСТИЧНО"};
+  return {k:"offline", cls:"st-offline",  gl:"○", t:"НЕ ПОДКЛЮЧЁН"};
+}
+const ST_FILTERS = [
+  {k:"*", t:"ВСЕ"}, {k:"ready", t:"ГОТОВ"}, {k:"partial", t:"ЧАСТИЧНО"},
+  {k:"offline", t:"НЕ ПОДКЛЮЧЁН"}, {k:"off", t:"ОТКЛЮЧЁН"}, {k:"absent", t:"НЕТ ИСХОДНИКА"},
+];
+
+/* ═══════════ ЗАГРУЗКА ═══════════ */
+async function load(){
+  const [cat, set] = await Promise.all([
+    fetch("/api/modules").then(r => r.json()),
+    fetch("/api/settings").then(r => r.json()).catch(() => ({})),
+  ]);
+  MODS = cat.modules; SET = set || {};
+  MODS.forEach(m => CAT_BY_ID[m.id] = m);
+  document.getElementById("updated").textContent =
+    "каталог: " + cat.generated_at;
+  renderChips(); render();
+}
+
+/* ═══════════ ФИЛЬТРЫ ═══════════ */
+function renderChips(){
+  const fams = ["*", ...FAM_ORDER.filter(f => MODS.some(m => m.family === f))];
+  document.getElementById("fam-chips").innerHTML = fams.map(f =>
+    `<span class="chip ${F.fam===f?"on":""}" data-t="fam" data-v="${f}">${f==="*"?"ВСЕ СЕМЕЙСТВА":f}</span>`).join("");
+  document.getElementById("st-chips").innerHTML = ST_FILTERS.map(s =>
+    `<span class="chip ${F.st===s.k?"on":""}" data-t="st" data-v="${s.k}">${s.t}</span>`).join("");
+  document.querySelectorAll(".chip").forEach(ch => ch.onclick = () => {
+    F[ch.dataset.t] = ch.dataset.v; renderChips(); render();
+  });
+}
+document.getElementById("q").oninput = e => { F.q = e.target.value.toLowerCase(); render(); };
+
+function passFilter(m){
+  if (F.fam !== "*" && m.family !== F.fam) return false;
+  if (F.st !== "*" && statusOf(m).k !== F.st) return false;
+  if (F.q && !(m.id.includes(F.q) || m.purpose.toLowerCase().includes(F.q)
+               || m.family.includes(F.q))) return false;
+  return true;
+}
+
+/* ═══════════ ПОЛОСА ПОКАЗАТЕЛЕЙ + БАННЕР (report by exception) ═══════════ */
+function renderKpis(){
+  const cnt = {ready:0, partial:0, offline:0, absent:0, off:0, noProbe:0, noTest:0};
+  MODS.forEach(m => {
+    cnt[statusOf(m).k]++;
+    if (!m.has_probe) cnt.noProbe++;
+    if (!m.has_test) cnt.noTest++;
+  });
+  const k = (n, l, cls="") => `<div class="kpi ${cls}"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  document.getElementById("kpis").innerHTML =
+    k(MODS.length, "всего модулей") +
+    k(cnt.ready, "в строю", "ok") +
+    k(cnt.partial, "частично") +
+    k(cnt.offline, "не подключены", cnt.offline ? "exc" : "") +
+    (cnt.off ? k(cnt.off, "отключены", "exc") : "") +
+    (cnt.absent ? k(cnt.absent, "нет исходника", "crit") : "") +
+    k(cnt.noProbe, "без пробы", cnt.noProbe ? "exc" : "") +
+    k(cnt.noTest, "без тестов", cnt.noTest ? "exc" : "");
+
+  const al = document.getElementById("alarm");
+  const parts = [];
+  if (cnt.offline) parts.push(`${cnt.offline} модулей не подключены к жизни в организме`);
+  if (cnt.absent)  parts.push(`${cnt.absent} без исходников`);
+  if (parts.length){
+    al.className = cnt.absent ? "rose" : "amber";
+    al.innerHTML = `⚠ ТРЕБУЕТ ВНИМАНИЯ: ${parts.join(" · ")} ` +
+      `<span class="hint">— нажми, чтобы отфильтровать</span>`;
+    al.style.display = "flex";
+    al.onclick = () => { F.st = cnt.absent ? "absent" : "offline"; renderChips(); render(); };
+  } else { al.style.display = "none"; al.innerHTML = ""; }
+}
+
+/* ═══════════ ДОСКА ═══════════ */
+function cardHtml(m){
+  const st = statusOf(m);
+  return `<div class="card" onclick="openCard('${m.id}')">
+    <div class="top">${shapeSvg(m.family)}<span class="id">${m.id}</span>
+      <span class="st ${st.cls}"><span class="gl">${st.gl}</span>${st.t}</span></div>
+    <div class="purpose">${esc(m.purpose || "—")}</div>
+    <div class="stats">
+      <span>API ${m.api.length}</span>
+      <span class="${m.has_test?"yes":"no"}">ТЕСТ ${m.has_test?"✓":"—"}</span>
+      <span class="${m.has_probe?"yes":"no"}">ПРОБА ${m.has_probe?"✓":"—"}</span>
+      <span>ССЫЛКИ ${m.refs_in}</span>
+    </div></div>`;
+}
+function render(){
+  renderKpis();
+  const list = MODS.filter(passFilter);
+  let html = "";
+  for (const fam of FAM_ORDER){
+    const group = list.filter(m => m.family === fam);
+    if (!group.length) continue;
+    const total = MODS.filter(m => m.family === fam).length;
+    html += `<div class="fam-head">${shapeSvg(fam, 15)}
+      <b>${fam}</b><span class="cnt">${group.length}${group.length!==total?` / ${total}`:""} модулей</span>
+      <span class="place">${esc(group[0].place || "")}</span></div>
+      <div class="grid">${group.map(cardHtml).join("")}</div>`;
+  }
+  if (!list.length) html = `<div class="muted" style="padding:30px 0; text-align:center;">ничего не найдено</div>`;
+  // «тела» вне реестра — всегда внизу (фильтр по семействам на них не действует)
+  if (F.st === "*" && F.q === ""){
+    html += `<div class="fam-head">${shapeSvg("прочее", 15)}
+      <b>тела вне реестра</b><span class="cnt">${BODIES.length} единицы</span>
+      <span class="place">отдельные интерфейсы — стык по слову</span></div>
+      <div class="grid">${BODIES.map((b,i) => `
+        <div class="body-card">
+          <div class="top" style="display:flex; align-items:center; gap:8px;">
+            <span class="health" id="bh-${i}"></span>
+            <span class="id" style="font-family:var(--mono); font-weight:700;">${b.name}</span>
+            <span class="st st-offline"><span class="gl">◇</span>ВНЕ РЕЕСТРА</span>
+          </div>
+          <div class="purpose" style="color:var(--text-secondary); font-size:11.5px;">${b.desc}</div>
+          <div class="stats" style="display:flex; gap:12px; color:var(--text-muted); font-size:10.5px; font-family:var(--mono); border-top:1px dashed var(--border); padding-top:6px;">
+            <span>:${b.port}</span><span id="bs-${i}">проверка…</span>
+            <a href="${b.url}" target="_blank" style="margin-left:auto; color:var(--primary); text-decoration:none; font-weight:700;">открыть ↗</a>
+          </div>
+        </div>`).join("")}</div>`;
+  }
+  document.getElementById("board").innerHTML = html + LEGEND;
+  checkBodies();
+}
+const LEGEND = `<div class="legend">
+  <b>Легенда готовности</b> (цвет + форма + текст — читается при любой дальтонии, ISA-101):
+  <span class="st st-ready"><span class="gl">●</span>ГОТОВ</span> — есть тест и проба ·
+  <span class="st st-partial"><span class="gl">▲</span>ЧАСТИЧНО</span> — есть тест ИЛИ проба ИЛИ на него ссылаются ·
+  <span class="st st-offline"><span class="gl">○</span>НЕ ПОДКЛЮЧЁН</span> — живёт вне организма ·
+  <span class="st st-off"><span class="gl">■</span>ОТКЛЮЧЁН</span> — выключен настройкой ·
+  <span class="st st-absent"><span class="gl">✕</span>НЕТ ИСХОДНИКА</span> — файла нет.<br>
+  <b>Цвет в норме не используется</b> — только когда что-то не так. Данные — опрос 84 модулей
+  (<code>gen_catalog.py</code>), настройки — <code>module_settings</code> (Cozo).
+</div>`;
+
+/* здоровье «тел» — reachability через no-cors (CORS у служб нет) */
+async function checkBodies(){
+  for (let i = 0; i < BODIES.length; i++){
+    const dot = document.getElementById("bh-"+i), txt = document.getElementById("bs-"+i);
+    if (!dot) continue;
+    try { await fetch(`http://127.0.0.1:${BODIES[i].port}/`, {mode:"no-cors", cache:"no-store"});
+          dot.className = "health up"; if (txt) txt.textContent = "на связи"; }
+    catch(e){ dot.className = "health down"; if (txt) txt.textContent = "НЕТ СВЯЗИ"; }
+  }
+}
+
+/* ═══════════ ЛИЦЕВАЯ КАРТОЧКА (единый макет faceplate) ═══════════ */
+let cur = null;
+function openCard(id){
+  const m = CAT_BY_ID[id]; if (!m) return;
+  cur = id;
+  const st = statusOf(m);
+  const stset = SET[id] || {enabled:true, params:{}};
+  document.getElementById("f-shape").innerHTML = shapeSvg(m.family, 16);
+  document.querySelector(".face-head .id").textContent = m.id;
+  document.getElementById("f-status").innerHTML =
+    `<span class="st ${st.cls}"><span class="gl">${st.gl}</span>${st.t}</span>`;
+
+  const gh = `https://github.com/COL-O/POTOK/blob/main/matryoshka4/organism/`;
+  const refsOut = (m.refs_out_names || []).map(r =>
+    `<span class="tag-chip" onclick="openCard('${r}')">${r}</span>`).join("") || "—";
+
+  document.getElementById("f-body").innerHTML = `
+  <!-- ① ИДЕНТИЧНОСТЬ -->
+  <div class="sec"><h4>① Идентичность</h4><div class="in">
+    <div class="kv">
+      <span class="k">семейство</span><span class="v">${shapeSvg(m.family,12)} ${m.family} · приоритет ${m.priority??"—"}</span>
+      <span class="k">назначение</span><span class="v">${esc(m.purpose||"—")}</span>
+      <span class="k">триггер</span><span class="v">${esc(m.trigger||"—")}</span>
+      <span class="k">место</span><span class="v">${esc(m.place||"—")}</span>
+      <span class="k">объём</span><span class="v mono">${m.lines} строк · API ${m.api.length} · классы ${m.classes.length}</span>
+    </div>
+    ${m.doc ? `<div class="muted" style="border-top:1px dashed var(--border); padding-top:7px;">${esc(m.doc)}</div>` : ""}
+  </div></div>
+
+  <!-- ② СВЯЗИ -->
+  <div class="sec"><h4>② Связи</h4><div class="in">
+    <div class="row"><span class="name">вызывает (исходящие)</span>
+      <span class="tags">${refsOut}</span></div>
+    <div class="row"><span class="name">на него ссылаются (входящие)</span>
+      <b style="font-family:var(--mono)">${m.refs_in}</b></div>
+    <div class="row"><span class="name">исходный файл</span>
+      <a class="act" href="${gh}${m.id}.py" target="_blank">${m.id}.py ↗</a></div>
+    ${m.has_test ? `<div class="row"><span class="name">тест</span>
+      <a class="act" href="${gh}test_${m.id}.py" target="_blank">test_${m.id}.py ↗</a></div>` : ""}
+    ${m.has_probe ? `<div class="row"><span class="name">проба</span>
+      <a class="act" href="${gh}probe_harness.py" target="_blank">probe_harness ↗</a></div>` : ""}
+  </div></div>
+
+  <!-- ③ ЧЕК-ЛИСТ УЧАСТИЯ -->
+  <div class="sec"><h4>③ Участие в организме — чего не хватает</h4><div class="in">
+    <div class="row"><span class="name">Проба (дыхание в системе)</span>
+      <span class="badge ${m.has_probe?"y":"n"}">${m.has_probe?"ЕСТЬ":"НЕТ"}</span>
+      ${m.has_probe ? `<a class="act" href="${gh}probe_harness.py" target="_blank">смотреть ↗</a>`
+                    : `<span class="muted">подключается по слову</span>`}</div>
+    <div class="row"><span class="name">Тест</span>
+      <span class="badge ${m.has_test?"y":"n"}">${m.has_test?"ЕСТЬ":"НЕТ"}</span>
+      ${m.has_test ? `<a class="act" href="${gh}test_${m.id}.py" target="_blank">смотреть ↗</a>`
+                   : `<span class="muted">—</span>`}</div>
+    <div class="row"><span class="name">Наблюдаемость в OpenObserve</span>
+      <span class="badge y">ЕСТЬ</span>
+      <a class="act" href="http://127.0.0.1:5080/web/logs?stream=module_alerts" target="_blank">поток событий ↗</a></div>
+    <div class="row"><span class="name">Рефлекс (вызов по алерту)</span>
+      <span class="badge n">ПО КАРТЕ</span>
+      <a class="act" href="http://127.0.0.1:5080/web/alerts" target="_blank">алерты ↗</a></div>
+  </div></div>
+
+  <!-- ④ НАСТРОЙКИ -->
+  <div class="sec"><h4>④ Настройки
+      <span id="save-msg"></span></h4><div class="in">
+    <div class="row"><span class="name">Участвует в жизни организма
+        <span class="muted">(выкл — модуль молчит, но остаётся в реестре)</span></span>
+      <label class="switch"><input type="checkbox" id="s-en" ${stset.enabled!==false?"checked":""}>
+        <span class="sl"></span></label></div>
+    <div class="muted">Параметры модуля (ключ → значение):</div>
+    <div id="prows"></div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn ghost" onclick="addProw()">+ параметр</button>
+      <button class="btn" onclick="saveSettings()">Сохранить настройки</button>
+    </div>
+  </div></div>
+
+  <!-- ⑤ НАБЛЮДАЕМОСТЬ -->
+  <div class="sec"><h4>⑤ Наблюдаемость · OpenObserve</h4><div class="in">
+    <div class="row"><span class="name">События организма (все модули)</span>
+      <a class="act" href="http://127.0.0.1:5080/web/logs?stream=organism_events" target="_blank">organism_events ↗</a></div>
+    <div class="row"><span class="name">Ошибки и алерты модулей</span>
+      <a class="act" href="http://127.0.0.1:5080/web/logs?stream=module_alerts" target="_blank">module_alerts ↗</a></div>
+    <div class="row"><span class="name">Ночные сводки</span>
+      <a class="act" href="http://127.0.0.1:5080/web/logs?stream=daily_module_facts" target="_blank">daily_module_facts ↗</a></div>
+    <div class="row"><span class="name">Справочник опроса (84)</span>
+      <a class="act" href="http://127.0.0.1:5080/web/enrichment" target="_blank">module_map ↗</a></div>
+  </div></div>`;
+
+  // параметры настроек
+  const prows = document.getElementById("prows");
+  const params = stset.params || {};
+  const keys = Object.keys(params);
+  prows.innerHTML = "";
+  if (!keys.length) addProw(); else keys.forEach(k => addProw(k, params[k]));
+  document.getElementById("overlay").classList.add("on");
+}
+function addProw(k="", v=""){
+  const d = document.createElement("div"); d.className = "prow";
+  d.innerHTML = `<input class="k" placeholder="ключ" value="${esc(k)}">
+                 <input class="v" placeholder="значение" value="${esc(String(v))}">
+                 <button class="del" title="удалить" onclick="this.parentNode.remove()">✕</button>`;
+  document.getElementById("prows").appendChild(d);
+}
+async function saveSettings(){
+  const params = {};
+  document.querySelectorAll("#prows .prow").forEach(r => {
+    const k = r.querySelector(".k").value.trim();
+    const v = r.querySelector(".v").value;
+    if (k) params[k] = v;
+  });
+  const body = {enabled: document.getElementById("s-en").checked, params};
+  try {
+    const r = await fetch(`/api/modules/${cur}/settings`,
+      {method:"PUT", headers:{"Content-Type":"application/json"},
+       body: JSON.stringify(body)});
+    if (!r.ok) throw new Error(await r.text());
+    SET[cur] = body;
+    const msg = document.getElementById("save-msg");
+    msg.textContent = "✓ сохранено " + new Date().toLocaleTimeString();
+    setTimeout(() => { if (msg) msg.textContent = ""; }, 3000);
+    render();
+  } catch(e){ alert("Ошибка сохранения: " + e); }
+}
+function closeCard(){ document.getElementById("overlay").classList.remove("on"); cur = null; }
+document.getElementById("overlay").onclick = e => {
+  if (e.target.id === "overlay") closeCard(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeCard(); });
+
+function esc(s){ return String(s).replace(/[&<>"]/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+load();
+</script>
+</body>
+</html>
