@@ -33,11 +33,15 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-DB_PATH = ROOT / "data" / "cozo" / "agent_brain"
-SCHEME = (ROOT / "matryoshka4" / "core" / "drakon4d" / "schemes"
+_HERE = Path(__file__).resolve().parent
+# «Матрёшка» — каталог со схемами Д-РА-КОН: в клоне это matryoshka4/,
+# в развёрнутой установке скрипт лежит в самом корне организма.
+M4 = _HERE if (_HERE / "core" / "drakon4d" / "schemes").is_dir() \
+    else _HERE.parent / "matryoshka4"
+DB_PATH = M4 / "data" / "cozo" / "agent_brain"
+SCHEME = (M4 / "core" / "drakon4d" / "schemes"
           / "potok_project_map.drakon4d.json")
-CATALOG = ROOT / "matryoshka4" / "core" / "hub" / "module_catalog.json"
+CATALOG = M4 / "core" / "hub" / "module_catalog.json"
 BATCH = 1000                      # батч-размер по чек-листу Cozo
 DEPTH_MAX = 10                    # ограничитель рекурсии (правило чек-листа)
 
