@@ -47,6 +47,14 @@ SERVICES = [
     {"id": "iota",        "name": "IOTA-SDK :8081 (витрина, отпочкование)", "x": -40, "z": 20},
     {"id": "inventree",   "name": "InvenTree :8001 (цех, склад)",        "x": -20, "z": 20},
     {"id": "vm",          "name": "VictoriaMetrics :8428 (телеметрия)",  "x": 0,   "z": 30},
+    # найдено поиском потерянного (ПОРТЫ.md, факт curl): лежали «под чехлом»
+    {"id": "silero_tts",  "name": "Silero Clean TTS v5.6 :8700 (6 дикторов)", "x": -30, "z": 15},
+    {"id": "vosk_stt",    "name": "Vosk Clean STT ru-2026 :8702 (сленг цеха)", "x": -30, "z": 10},
+    {"id": "field_harmonizer", "name": "Silero Field Harmonizer :8704 (слушатель 5 баз, 432 Гц)", "x": -50, "z": 85},
+    {"id": "go_core",     "name": "Go Core Организм :8085 (шина L1/L2, HDC/KAN)", "x": -70, "z": 70},
+    {"id": "sens_gateway", "name": "Sensory Gateway :9000 UDP (рецептор телеметрии)", "x": -70, "z": 60},
+    {"id": "clickhouse",  "name": "ClickHouse/chdb :8123 (OLAP-гиперкуб)", "x": 20, "z": 45},
+    {"id": "tolmach_go",  "name": "Толмачи Tolmach-Go (rubert312, models/tolmach_go)", "x": -40, "z": 25},
 ]
 # Честные стыки модуль→сервис (по факту: что кого зовёт)
 SERVICE_EDGES = [
@@ -56,6 +64,11 @@ SERVICE_EDGES = [
     ("symbiosis", "reflex", "ALERT-PULSE-CHECK → get_unified_pulse"),
     ("neural_mesh", "organism", "главный сервер организма"),
     ("project_memory", "cozo", "память-реестр в Cozo"),
+    # найдено поиском потерянного (голос/толмачи/пред-ответ)
+    ("voice_backend", "silero_tts", "синтез речи TTS v5.6"),
+    ("voice_backend", "vosk_stt", "распознавание цеховых команд"),
+    ("voice_backend", "tolmach_go", "толмачи rubert312: смысл и антиципация"),
+    ("mycelium", "field_harmonizer", "слушатель 5/5 баз, ответ до вопроса"),
 ]
 
 
@@ -112,6 +125,13 @@ GO_ORGANS = [
 # ── Что ПЛАНИРОВАЛОСЬ: полная документация + описания Русла (сборщика) ──
 # state: "ura" — план и факт сошлись (УРА!!!); "partial" — частично; "gap" — нет факта.
 # Смещение координаты дерева плана: X + 160.
+# Оценка применимости к новой сборке (слово №90): новое лучше → идём дальше,
+# пригодится → состыкуем.
+VS_NEW = {
+    "ura": "уже в новой сборке",
+    "partial": "состыкуем пригодное",
+    "gap": "по слову: новое лучше или состыкуем",
+}
 PLANNED = [
     {"program": "PLAN_BUS",    "name": "Шина: 10 дорожек Zero-GC",        "src": "13-roadmap",   "state": "ura",     "match": "bus"},
     {"program": "PLAN_FRONT",  "name": "Front: 7 органов и предохранители", "src": "13-roadmap",  "state": "ura",     "match": "front"},
@@ -126,7 +146,7 @@ PLANNED = [
     {"program": "PLAN_BOTS",   "name": "Боты: synthes-potok и sfera-potok", "src": "PROJECT-PLAN", "state": "ura",    "match": "workflows"},
     {"program": "PLAN_MOD84",  "name": "Опрос84 модуля МАТРЁШКИ",          "src": "CONCEPT",      "state": "ura",     "match": "probe_harness"},
     {"program": "PLAN_DRAKON", "name": "Редактор схем Д-РА-КОН 4D",        "src": "library",      "state": "ura",     "match": "drakon4d_runtime"},
-    {"program": "PLAN_NANO",   "name": "Нано-сети: 4 800 000 моделек",     "src": "слово основателя", "state": "partial", "match": "NANO_GOKAN"},
+    {"program": "PLAN_NANO",   "name": "Нано-сети: 4 800 000 моделек",     "src": "полифон. биоценоз", "state": "ura",    "match": "autonomous_lifelong_pulse"},
     {"program": "PLAN_ORG55",  "name": "Органы: расширение 24 → 55",       "src": "models-55",    "state": "partial", "match": None},
     {"program": "PLAN_KUKA",   "name": "Роботы KUKA в цеху",               "src": "library",      "state": "partial", "match": "action_cortex"},
     {"program": "PLAN_LOAD",   "name": "Нагрузка: 100 000 пакетов/сек",    "src": "13-roadmap Э2", "state": "gap",    "match": None},
@@ -341,7 +361,7 @@ def main():
                       "readiness": pl["state"],
                       "x": x, "y": y, "z": 55, "t": {"ura": 1.0,
                       "partial": 0.5, "gap": 0.1}[pl["state"]],
-                      "desc": f"источник: {pl['src']}; состояние: {pl['state']}"})
+                      "desc": "источник: " + pl["src"] + "; состояние: " + pl["state"] + "; к новой сборке: " + VS_NEW[pl["state"]]})
         edges.append({"source": planned_root, "target": pid, "trit": trit,
                       "desc": f"план по {pl['src']}"})
         tgt = by_key.get(pl["match"]) if pl["match"] else None
