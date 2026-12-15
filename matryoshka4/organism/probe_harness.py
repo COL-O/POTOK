@@ -1010,40 +1010,46 @@ except ImportError:  # pragma: no cover
     from flask import jsonify, request  # noqa: E402
 
 
-@book_bp.route("/api/nano/probe/list", methods=["GET"])
-def _probe_list():
-    return jsonify({"probes": [p.as_dict() for p in PROBES]})
+# Защита от повторного выполнения модуля (python -m … против импорта):
+# если book_bp уже зарегистрирован (пробы-книги зовут _flask_client),
+# повторные @book_bp.route в Flask 3.x — AssertionError. Маршруты
+# добавлены первым выполнением; deferred-функции применятся при
+# регистрации neural_mesh на его app.
+if not getattr(book_bp, "_got_registered_once", False):
+    @book_bp.route("/api/nano/probe/list", methods=["GET"])
+    def _probe_list():
+        return jsonify({"probes": [p.as_dict() for p in PROBES]})
 
 
-@book_bp.route("/api/nano/probe/run", methods=["POST"])
-def _probe_run():
-    """Запуск проб. clean выполняется подпроцессом (синглтоны!), live — здесь."""
-    d = request.get_json(force=True, silent=True) or {}
-    mode = str(d.get("mode", "live"))
-    quick = bool(d.get("quick", False))
-    if mode not in ("clean", "live"):
-        return jsonify({"error": "mode: clean|live"}), 400
-    if mode == "clean":
-        # подмена синглтонов безопасна только в отдельном процессе
-        import subprocess
-        cmd = [sys.executable, "-m", "organism.probe_harness", "--json"]
-        if quick:
-            cmd.append("--quick")
-        cwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        try:
-            proc = subprocess.run(cmd, cwd=cwd, capture_output=True,
-                                  text=True, timeout=300)
-        except subprocess.TimeoutExpired:
-            return jsonify({"error": "clean-проба не уложилась в 300 с"}), 500
-        line = (proc.stdout or "").strip().splitlines()[-1] \
-            if (proc.stdout or "").strip() else ""
-        try:
-            return jsonify(json.loads(line))
-        except Exception:  # noqa: BLE001
-            return jsonify({"error": "clean-проба не собрала отчёт",
-                            "stdout": (proc.stdout or "")[-400:],
-                            "stderr": (proc.stderr or "")[-400:]}), 500
-    return jsonify(run_probes(mode="live", quick=quick))
+    @book_bp.route("/api/nano/probe/run", methods=["POST"])
+    def _probe_run():
+        """Запуск проб. clean выполняется подпроцессом (синглтоны!), live — здесь."""
+        d = request.get_json(force=True, silent=True) or {}
+        mode = str(d.get("mode", "live"))
+        quick = bool(d.get("quick", False))
+        if mode not in ("clean", "live"):
+            return jsonify({"error": "mode: clean|live"}), 400
+        if mode == "clean":
+            # подмена синглтонов безопасна только в отдельном процессе
+            import subprocess
+            cmd = [sys.executable, "-m", "organism.probe_harness", "--json"]
+            if quick:
+                cmd.append("--quick")
+            cwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            try:
+                proc = subprocess.run(cmd, cwd=cwd, capture_output=True,
+                                      text=True, timeout=300)
+            except subprocess.TimeoutExpired:
+                return jsonify({"error": "clean-проба не уложилась в 300 с"}), 500
+            line = (proc.stdout or "").strip().splitlines()[-1] \
+                if (proc.stdout or "").strip() else ""
+            try:
+                return jsonify(json.loads(line))
+            except Exception:  # noqa: BLE001
+                return jsonify({"error": "clean-проба не собрала отчёт",
+                                "stdout": (proc.stdout or "")[-400:],
+                                "stderr": (proc.stderr or "")[-400:]}), 500
+        return jsonify(run_probes(mode="live", quick=quick))
 
 
 # ── CLI ─────────────────────────────────────────────────────────────────
