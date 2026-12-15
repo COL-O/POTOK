@@ -60,9 +60,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Упавшие пробы → аннотации (видны без скачивания логов)
-        if: always()
+        if: failure()
         shell: bash
         run: |
+          set +e
           if [ -f probe-output.txt ]; then
             grep '✗' probe-output.txt | head -30 | while IFS= read -r line; do
               echo "::error::$line"
@@ -70,7 +71,13 @@ jobs:
             grep -E 'НЕ СКЛЕИЛОСЬ|ПРОБИРНИК' probe-output.txt | tail -3 | while IFS= read -r line; do
               echo "::error::$line"
             done
+            if ! grep -q 'ПРОБИРНИК' probe-output.txt; then
+              tail -n 25 probe-output.txt | while IFS= read -r line; do
+                echo "::error::$line"
+              done
+            fi
           fi
+          exit 0
 
       - name: Выгрузка лога при падении
         if: failure()
