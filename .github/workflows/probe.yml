@@ -59,6 +59,19 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Упавшие пробы → аннотации (видны без скачивания логов)
+        if: always()
+        shell: bash
+        run: |
+          if [ -f probe-output.txt ]; then
+            grep '✗' probe-output.txt | head -30 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            grep -E 'НЕ СКЛЕИЛОСЬ|ПРОБИРНИК' probe-output.txt | tail -3 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+
       - name: Выгрузка лога при падении
         if: failure()
         uses: actions/upload-artifact@v4
