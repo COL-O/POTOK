@@ -201,6 +201,7 @@
       <nav class="nav-group">
         <div class="nav-label">Службы</div>
         <button class="nav-item danger" data-tab="selfhelp">🚑 Самопомощь и исцеление</button>
+        <button class="nav-item" data-tab="colab">🛰 Штаб Colab <span class="port">команда</span></button>
         <button class="nav-item" data-tab="settings">⚙️ Настройки</button>
       </nav>
     </aside>
@@ -684,6 +685,137 @@
       </div>
     </div>
 
+    <!-- TAB: ШТАБ COLAB (AMBER SOCIETY) — Командир и команда -->
+    <div id="tab-colab" class="tab-content">
+      <div class="card" style="border-color:#3f7994; background:linear-gradient(180deg,#f8fafc 0%,#eef4f7 100%);">
+        <div class="card-title">
+          <span>🛰 ШТАБ COLAB «AMBER SOCIETY» — Командир и команда помощников</span>
+          <span class="badge badge-rw" id="colab-alive-badge">статус: проверка…</span>
+        </div>
+        <div class="set-help">
+          Облачная команда на Colab: <b>Командир Янтарной Сферы</b> (DeepSeek-R1-7B) + <b>STAFF_6</b>
+          (6 моделей) + 28 микромоделей. Личность и базы — на Диске D (<code>AMBER_SOCIETY_CAPSULE</code>).
+          Задания кладутся в <code>bridge/inbox_to_colab/*.json</code> (≤ 64 КБ), ответы — в
+          <code>bridge/outbox_to_laptop/reply_*.json</code>. Когда Colab спит, задания честно ждут в очереди.
+          Команда умеет наполнять свои базы знаниями о проекте и готовить прямые правки-патчи
+          (<code>bridge/patches_from_colab/</code>), которые применяются только после проверки.
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline" onclick="loadColab()">⟳ Обновить</button>
+          <button class="btn" onclick="colabTeach()">📘 Наставить Командира (teach)</button>
+          <button class="btn" onclick="colabDutyPack()">📦 Пакет заданий: базы + помощь + патчи + дежурство</button>
+          <button class="btn btn-outline" onclick="colabSync()">🔄 Синхронизировать ответы</button>
+        </div>
+        <div id="colab-status" class="set-help">Загрузка…</div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title"><span>💾 Диск D и канал</span><span class="badge badge-ro" id="colab-disk-badge">…</span></div>
+          <div id="colab-channel" style="font-size:13px; line-height:1.6;">…</div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>🧠 Память (Cozo + живой граф)</span><span class="badge badge-ro" id="colab-mem-badge">…</span></div>
+          <div id="colab-memory" style="font-size:13px; line-height:1.6;">…</div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>👥 Команда AMBER SOCIETY</span><span class="badge badge-ro" id="colab-team-badge">…</span></div>
+          <div id="colab-team" style="font-size:12.5px; line-height:1.55;">…</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🎯 Помощь проекту Матрёшка-4 — готовые задания команде</span>
+          <span class="badge badge-ro" id="colab-targets-badge">…</span>
+        </div>
+        <div id="colab-targets" style="display:flex; flex-direction:column; gap:8px;">…</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>✍️ Своё задание команде</span><span class="badge badge-ro">в очередь на Диске D</span></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select id="colab-kind" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; color:#0f172a;">
+            <option value="question">question — вопрос/сверка фактов</option>
+            <option value="probe">probe — проба контура (suite)</option>
+            <option value="build">build — помощь сборке</option>
+            <option value="knowledge">knowledge — наполнить базы знаниями о проекте</option>
+            <option value="patch">patch — подготовить прямую правку (патч)</option>
+            <option value="watch">watch — дежурство при отсутствии Русла</option>
+            <option value="recover">recover — аварийное восстановление</option>
+            <option value="bench">bench — бенчмарк на Colab</option>
+            <option value="teach">teach — принять наставление</option>
+          </select>
+          <label style="font-size:12.5px; color:#475569;">Срок, с:
+            <input id="colab-deadline" type="number" value="600" min="5" style="width:90px; padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+          </label>
+          <label style="font-size:12.5px; color:#475569;">Приоритет:
+            <select id="colab-priority" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; color:#0f172a;">
+              <option value="normal">normal</option><option value="high">high</option><option value="low">low</option>
+            </select>
+          </label>
+        </div>
+        <textarea id="colab-question" rows="3" placeholder="Что должна сделать команда? Опишите задачу, ожидаемый результат и куда положить ответ."
+          style="width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:13.5px; background:#fff; color:#0f172a;"></textarea>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" onclick="colabSendCustom()"> Отправить задание в очередь</button>
+        </div>
+        <div class="set-help" id="colab-send-note"></div>
+      </div>
+
+      <div class="card" style="border-color:#e11d48;">
+        <div class="card-title">
+          <span>🚑 Аварийная поддержка при сбое (работает и без Русла)</span>
+          <span class="badge badge-ro">диагностика + recover-задание + протокол</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input id="colab-symptom" placeholder="Симптом (что не работает): например, хаб не отвечает" style="flex:1; min-width:240px; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; background:#fff; color:#0f172a;">
+          <button class="btn btn-rose" onclick="colabRecover()">🚑 Собрать диагностику и вызвать команду</button>
+        </div>
+        <div id="colab-recover-out" class="set-help">Нажмите кнопку — организм :8003 соберёт юниты/порты/ОЗУ/диск/память, положит recover-задание в inbox и покажет первичный протокол.</div>
+        <details style="font-size:12.5px; color:#475569;">
+          <summary style="cursor:pointer;">Автосторож сбоев (фон в организме) и перезапуск служб из белого списка</summary>
+          <div id="colab-duty" class="set-help">…</div>
+          <div id="colab-restart-units" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;"></div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🧩 Прямые правки от команды (<code>patches_from_colab</code>)</span>
+          <span class="badge badge-ro" id="colab-patches-badge">…</span>
+        </div>
+        <div class="set-help">
+          Команда кладёт на Диск D готовый патч (<code>proposal_*.json</code>: diff или files).
+          «Проверить» — только валидация путей и dry-run; «Применить» — бэкап старых файлов и запись
+          (только <code>organism/</code>, <code>core/hub/</code>, <code>docs/</code>, <code>tests/</code>, <code>scripts/</code>).
+        </div>
+        <div id="colab-patches" style="font-size:13px;">…</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🗂 История заданий и ответов</span>
+          <span class="badge badge-ro" id="colab-tasks-badge">…</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table id="colab-tasks-table">
+            <thead><tr><th>Создано</th><th>Вид</th><th>Статус</th><th>Задание</th><th>Ответ команды (verdict)</th></tr></thead>
+            <tbody id="colab-tasks-body"><tr><td colspan="5">Загрузка…</td></tr></tbody>
+          </table>
+        </div>
+        <div id="colab-events" class="set-help"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📘 Наставление Командиру: управление командой и помощь Матрёшке-4</span>
+          <button class="btn btn-outline" onclick="colabToggleManual()">Показать / скрыть</button>
+        </div>
+        <pre id="colab-manual" style="display:none; white-space:pre-wrap; font-size:12.5px; line-height:1.5; background:#f8fafc; border:1px solid #dbe3ee; border-radius:6px; padding:12px; max-height:520px; overflow:auto; color:#0f172a;">…</pre>
+      </div>
+    </div>
+
     <!-- TAB: ЧАТ БОЛЬШИХ НЕЙРОСЕТЕЙ -->
     <div id="tab-chat" class="tab-content">
       <div class="card">
@@ -787,6 +919,7 @@
       if (id === 'overview') loadDeficit();
       if (id === 'harmonizer') loadHarmonizer();
       if (id === 'settings') loadSettings();
+      if (id === 'colab') loadColab();
     }
 
     async function checkHarmonizerDot() {
@@ -1264,6 +1397,232 @@
       } catch (e) {
         toast('API недоступен — изменения только на экране: ' + e.message);
       }
+    }
+
+    // ═══ ШТАБ COLAB «AMBER SOCIETY» (:8003 /api/colab_hq/*) ═══
+    window._COL = { targets: [], status: null, manualLoaded: false };
+
+    function colabEsc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    async function colabApi(path, opts) {
+      const ctrl = new AbortController();
+      // Диск D (FUSE) иногда отвечает медленно — даём до 25 с на первый запрос
+      const to = setTimeout(() => ctrl.abort(), 25000);
+      try {
+        const res = await fetch('/proxy/8003/api/colab_hq/' + path, Object.assign({signal: ctrl.signal, cache: 'no-store'}, opts || {}));
+        const txt = await res.text();
+        let data;
+        try { data = JSON.parse(txt); } catch (e) { throw new Error('ответ не JSON: ' + txt.slice(0, 140)); }
+        return data;
+      } finally { clearTimeout(to); }
+    }
+    function colabFmtBytes(n) {
+      if (n == null) return '—';
+      return (n < 1024 ? n + ' Б' : (n < 1048576 ? (n / 1024).toFixed(1) + ' КБ' : (n / 1048576).toFixed(1) + ' МБ'));
+    }
+
+    async function loadColab() {
+      try {
+        const [st, tasks, patches, targets] = await Promise.all([
+          colabApi('status?fresh=1'), colabApi('tasks?limit=30'), colabApi('patches'), colabApi('targets')
+        ]);
+        window._COL.status = st;
+        window._COL.targets = (targets && targets.items) || [];
+        colabRenderStatus(st);
+        colabRenderTargets(window._COL.targets, targets);
+        colabRenderPatches(patches);
+        colabRenderTasks(tasks);
+      } catch (e) {
+        const el = document.getElementById('colab-status');
+        if (el) el.innerHTML = '<span style="color:#e11d48;">Организм :8003 или API Штаба Colab недоступен: ' + colabEsc(e.message) + '</span>';
+      }
+    }
+    function colabRenderStatus(st) {
+      const badge = document.getElementById('colab-alive-badge');
+      const colab = st.colab || {};
+      if (badge) {
+        badge.textContent = colab.alive ? 'Colab на связи' : 'Colab офлайн — очередь ждёт';
+        badge.className = 'badge ' + (colab.alive ? 'badge-reman' : 'badge-used');
+      }
+      const disk = st.disk || {}, q = st.queue || {}, mem = st.memory || {}, lr = st.last_reply;
+      const chEl = document.getElementById('colab-channel');
+      if (chEl) chEl.innerHTML = `
+        <div><b>Капсула:</b> <code>${colabEsc(disk.capsule)}</code> ${disk.exists ? '✅' : '❌'}</div>
+        <div><b>Свободно на Диске D:</b> ${disk.free_gb != null ? disk.free_gb + ' ГБ' : '—'} из ${disk.total_gb != null ? disk.total_gb + ' ГБ' : '—'} · запись: ${disk.writable ? 'да' : 'нет'}</div>
+        <div><b>Мост Colab :35101:</b> ${colab.bridge_mcp ? 'открыт' : 'закрыт'} · снапшот O2 свежий: ${colab.snapshot_fresh ? 'да' : 'нет'}</div>
+        <div><b>Очередь:</b> inbox ${q.inbox_count != null ? q.inbox_count : '—'} · outbox ${q.outbox_count != null ? q.outbox_count : '—'}</div>
+        <div><b>Последний ответ:</b> ${lr ? `${colabEsc(lr.file)} (${colabEsc(lr.iso)}, ${lr.age_s} с назад)<br><span style="color:#334155;">${colabEsc(String(lr.verdict || '').slice(0, 240))}</span>` : 'нет'}</div>`;
+      const memEl = document.getElementById('colab-memory');
+      if (memEl) memEl.innerHTML = `
+        <div><b>Cozo Штаба:</b> <code>${colabEsc(mem.db || '')}</code></div>
+        <div><b>Задач:</b> ${mem.tasks ?? '—'} · готово: ${mem.done ?? '—'} · в очереди: ${mem.queued ?? '—'} · событий: ${mem.events ?? '—'}</div>
+        <div><b>Живой граф living.db:</b> узлов ${mem.living_nodes ?? '—'} · рёбер ${mem.living_edges ?? '—'} · органов ${mem.self_body_map ?? '—'}</div>
+        ${mem.error ? '<div style="color:#e11d48;">ошибка Cozo: ' + colabEsc(mem.error) + '</div>' : ''}
+        ${mem.living_error ? '<div style="color:#b45309;">живой граф: ' + colabEsc(mem.living_error) + '</div>' : ''}`;
+      const team = st.team || {};
+      const cmdr = team.commander || {};
+      const teamEl = document.getElementById('colab-team');
+      if (teamEl && team.staff) {
+        teamEl.innerHTML = `<div><b>${colabEsc(cmdr.name || 'Командир')}</b> — ${colabEsc(cmdr.model || '')}<br><span style="color:#475569;">${colabEsc(cmdr.role || '')}</span></div>
+          <table style="margin-top:6px;"><thead><tr><th>Ключ</th><th>Модель</th><th>Роль</th></tr></thead><tbody>
+          ${team.staff.map(s => `<tr><td><code>${colabEsc(s.key)}</code></td><td>${colabEsc(s.model)}</td><td>${colabEsc(s.role)}</td></tr>`).join('')}
+          </tbody></table>`;
+      }
+      const tb = document.getElementById('colab-team-badge');
+      if (tb) tb.textContent = (team.staff_count || 0) + ' помощников + Командир · ' + (team.micro_models || 28) + ' микромоделей';
+      const dutyEl = document.getElementById('colab-duty');
+      const duty = st.duty || {};
+      if (dutyEl) dutyEl.innerHTML = `Автосторож: ${duty.enabled ? 'включён' : 'выключен'} · последняя проверка: ${duty.last_check_iso || '—'} · последний сигнал: ${duty.last_alert_iso || '—'}${duty.problem ? ' · <span style="color:#b45309;">проблема: ' + colabEsc(duty.problem) + '</span>' : ' · проблем нет'}`;
+      const units = ['matryoshka4-hub', 'matryoshka4-organism', 'matryoshka4-observe', 'matryoshka4-clickhouse', 'matryoshka4-harmonizer', 'matryoshka4-iota'];
+      const ru = document.getElementById('colab-restart-units');
+      if (ru) ru.innerHTML = units.map(u => `<button class="btn btn-outline" style="padding:4px 8px; font-size:11.5px;" onclick="colabRestartUnit('${u}')">↻ ${u}</button>`).join('');
+    }
+    function colabRenderTargets(items, raw) {
+      const el = document.getElementById('colab-targets');
+      const badge = document.getElementById('colab-targets-badge');
+      const stage = (raw && raw.stage) || {};
+      if (badge) badge.textContent = `каталог ${stage.catalog_count ?? '?'} · реестр ${stage.registry_count ?? '?'}` + ((stage.missing_cards && stage.missing_cards.length) ? ` · без карточки: ${stage.missing_cards.join(', ')}` : '');
+      if (!el) return;
+      el.innerHTML = items.map((t, i) => `
+        <div style="display:flex; justify-content:space-between; gap:12px; align-items:flex-start; border:1px solid #dbe3ee; border-radius:8px; padding:10px 12px; background:#f8fafc;">
+          <div style="min-width:0;">
+            <div style="font-weight:600; font-size:13px; color:#0f172a;"><span class="badge badge-rw" style="margin-right:6px;">${colabEsc(t.kind)}</span>${colabEsc(t.title)}</div>
+            <div class="set-help" style="margin-top:3px;">${colabEsc(t.detail || '')}</div>
+          </div>
+          <button class="btn" style="flex:0 0 auto;" onclick="colabSendTarget(${i})">В очередь</button>
+        </div>`).join('');
+    }
+    async function colabSendTarget(i) {
+      const t = window._COL.targets[i];
+      if (!t) return;
+      try {
+        const res = await colabApi('send', { method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ kind: t.kind, question: t.question, payload: t.payload || {}, deadline_s: t.deadline_s || 600, priority: t.priority || 'normal' }) });
+        toast((res.ok ? 'Задание в очереди: ' : 'Ошибка: ') + (res.message || res.error || ''));
+        loadColab();
+      } catch (e) { toast('Ошибка отправки: ' + e.message); }
+    }
+    async function colabSendCustom() {
+      const q = (document.getElementById('colab-question').value || '').trim();
+      if (!q) { toast('Напишите текст задания'); return; }
+      try {
+        const res = await colabApi('send', { method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ kind: document.getElementById('colab-kind').value,
+            question: q, deadline_s: parseInt(document.getElementById('colab-deadline').value || '600', 10),
+            priority: document.getElementById('colab-priority').value, payload: { task: 'custom' } }) });
+        document.getElementById('colab-send-note').textContent = res.ok ? (res.message + ' id: ' + res.id) : ('Ошибка: ' + (res.error || ''));
+        if (res.ok) document.getElementById('colab-question').value = '';
+        toast(res.ok ? 'Задание в очереди: ' + res.id : 'Ошибка: ' + (res.error || ''));
+        loadColab();
+      } catch (e) { toast('Ошибка отправки: ' + e.message); }
+    }
+    async function colabTeach() {
+      try {
+        const res = await colabApi('teach', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}' });
+        toast(res.ok ? 'Наставление сохранено на Диске D и поставлено в очередь' : 'Ошибка: ' + (res.error || ''));
+        loadColab();
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    }
+    async function colabDutyPack() {
+      if (!confirm('Поставить пакет заданий команде: наставление, наполнение баз, проба контура, карточки модулей, O2 check_install, патч хвостов suite, регламент дежурства?')) return;
+      try {
+        const res = await colabApi('duty_pack', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({include_teach: true}) });
+        toast(res.message || res.error || 'Готово');
+        loadColab();
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    }
+    async function colabSync() {
+      try {
+        const res = await colabApi('sync', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}' });
+        toast('Синхронизация: ответов ' + (res.done ?? 0) + ', взято в работу ' + (res.taken ?? 0));
+        loadColab();
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    }
+    function colabRenderPatches(p) {
+      const el = document.getElementById('colab-patches');
+      const badge = document.getElementById('colab-patches-badge');
+      const items = (p && p.patches) || [];
+      if (badge) badge.textContent = items.length ? (items.length + ' предложен(о)') : 'пока пусто';
+      if (!el) return;
+      if (!items.length) {
+        el.innerHTML = '<span class="set-help">Готовых патчей на Диске D нет. Команда кладёт их в <code>bridge/patches_from_colab/proposal_*.json</code>.</span>';
+        return;
+      }
+      el.innerHTML = items.map(x => `
+        <div style="border:1px solid #dbe3ee; border-radius:8px; padding:10px 12px; margin-bottom:6px; background:#f8fafc; display:flex; justify-content:space-between; gap:10px; align-items:flex-start;">
+          <div><b>${colabEsc(x.id)}</b> <span class="badge ${x.status === 'applied' ? 'badge-reman' : 'badge-used'}">${colabEsc(x.status)}</span> · ${colabEsc(x.mode)} · ${colabFmtBytes(x.bytes)} · ${colabEsc(x.iso || '')}
+            <div class="set-help">${colabEsc(x.summary || '(без описания)')}</div>
+            <div class="set-help">Файлы: ${colabEsc((x.files || []).join(', ') || '—')}</div></div>
+          <div style="display:flex; gap:6px; flex:0 0 auto;">
+            <button class="btn btn-outline" onclick="colabPatchApply('${colabEsc(x.file)}', false)">Проверить</button>
+            <button class="btn" onclick="colabPatchApply('${colabEsc(x.file)}', true)">Проверить и применить</button>
+          </div>
+        </div>`).join('');
+    }
+    async function colabPatchApply(file, confirmApply) {
+      if (confirmApply && !confirm('Применить патч ' + file + '? Старые файлы будут сохранены в data/backups/colab_patch_backups/.')) return;
+      try {
+        const res = await colabApi('apply_patch', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({file: file, confirm: !!confirmApply}) });
+        alert((res.ok ? 'OK: ' : 'Отклонено: ') + (res.message || res.error || '') + (res.problems && res.problems.length ? '\nПроблемы: ' + res.problems.join('; ') : ''));
+        toast(res.ok ? (confirmApply ? 'Патч применён' : 'Проверка пройдена') : 'Патч отклонён');
+        loadColab();
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    }
+    function colabRenderTasks(t) {
+      const body = document.getElementById('colab-tasks-body');
+      const badge = document.getElementById('colab-tasks-badge');
+      const items = (t && t.tasks) || [];
+      if (badge) badge.textContent = items.length + ' шт.';
+      if (!body) return;
+      if (!items.length) { body.innerHTML = '<tr><td colspan="5">Заданий пока нет</td></tr>'; return; }
+      body.innerHTML = items.map(x => `<tr>
+        <td style="white-space:nowrap; font-size:11.5px; color:#64748b;">${colabEsc(x.created_iso || '')}</td>
+        <td><span class="badge badge-ro">${colabEsc(x.kind || '')}</span></td>
+        <td><span class="badge ${x.status === 'done' ? 'badge-reman' : 'badge-used'}">${colabEsc(x.status || '')}</span></td>
+        <td style="max-width:360px;"><div style="font-size:12.5px;">${colabEsc(String(x.question || '').slice(0, 260))}</div>
+          ${x.node ? '<div class="set-help" style="margin-top:2px;">узел: ' + colabEsc(x.node) + '</div>' : ''}</td>
+        <td style="max-width:420px;"><div style="font-size:12.5px; white-space:pre-wrap;">${colabEsc(String(x.verdict || '—').slice(0, 700))}</div>
+          ${x.artifacts ? '<div class="set-help">артефакты: ' + colabEsc(String(x.artifacts).slice(0, 200)) + '</div>' : ''}</td>
+      </tr>`).join('');
+    }
+    async function colabRecover() {
+      const sym = (document.getElementById('colab-symptom').value || '').trim();
+      const out = document.getElementById('colab-recover-out');
+      if (out) out.textContent = 'Собираю диагностику…';
+      try {
+        const res = await colabApi('recover', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({symptom: sym}) });
+        if (!res.ok) throw new Error(res.error || 'ошибка');
+        const d = res.diagnostics || {};
+        const failed = (d.failed_units || []).join(', ') || 'нет';
+        const dead = (d.dead_ports || []).join(', ') || 'нет';
+        const mem = d.mem || {}, disk = d.disk || {};
+        if (out) out.innerHTML = `
+          <div><b>Диагностика (${colabEsc(d.iso || '')}):</b> упавшие юниты: ${colabEsc(failed)}; не отвечают порты: ${colabEsc(dead)}; ОЗУ свободно: ${mem.available_gb ?? '—'} ГБ; диск / свободно: ${disk.free_gb ?? '—'} ГБ.</div>
+          <div><b>Протокол:</b><br>${(res.protocol || []).map(s => '• ' + colabEsc(s)).join('<br>')}</div>
+          <div><b>Задание recover:</b> ${colabEsc((res.task || {}).id || '')} — ${colabEsc((res.task || {}).message || '')}</div>`;
+        loadColab();
+      } catch (e) { if (out) out.innerHTML = '<span style="color:#e11d48;">Ошибка: ' + colabEsc(e.message) + '</span>'; }
+    }
+    async function colabRestartUnit(unit) {
+      if (!confirm('Перезапустить службу ' + unit + '?')) return;
+      try {
+        const res = await colabApi('restart_unit', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({unit: unit}) });
+        toast(res.ok ? (res.message || 'Перезапуск запланирован') : ('Ошибка: ' + (res.error || '')));
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    }
+    async function colabToggleManual() {
+      const pre = document.getElementById('colab-manual');
+      if (!pre) return;
+      if (pre.style.display !== 'none') { pre.style.display = 'none'; return; }
+      if (!window._COL.manualLoaded) {
+        try {
+          const m = await colabApi('manual');
+          pre.textContent = m.text || '';
+          window._COL.manualLoaded = true;
+        } catch (e) { pre.textContent = 'Не удалось загрузить наставление: ' + e.message; }
+      }
+      pre.style.display = 'block';
     }
 
     function toast(msg) {
