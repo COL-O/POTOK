@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Каталог 84 модулей → module_catalog.json для страницы «Модули» окна.
+"""Каталог модулей (сейчас 86) → module_catalog.json для страницы «Модули» окна.
 
 Запуск:  python3 matryoshka4/core/hub/gen_catalog.py
 Источник: tech_domain.survey_modules() — тот же опрос, что и в

@@ -273,7 +273,7 @@ class BookWorldview:
                     self.g.client.run(
                         "?[subject, axiom_id, book_id] <- $data "
                         ":put provenance {subject, axiom_id, book_id}",
-                        {"data": [[f"n:{l1}|{verb}|{lj}", book_id,
+                        {"data": [[f"n:{l1}|{verb}|n:{lj}", book_id,
                                    book_id]]})
 
         # атомы = топ-частотные ∪ участники веполей (иначе редкие, но
@@ -518,6 +518,36 @@ class BookWorldview:
                    ":rm scene_node { scene_id, node_id }",
                    {"data": [[book_id, n] for n in nodes]})
         counts["scene"] = len(nodes)
+        # рёбра книги (p_scale = book_id) — иначе «призраки» отвечают
+        # вместо живых книг (урок 16.12: прототип из удалённой тест-книги)
+        edges = cl.run(
+            "?[src, field, dst] := *living_edge{src, field, dst, "
+            "p_scale: $p}", {"p": book_id})["rows"]
+        if edges:
+            cl.run("?[src, field, dst] <- $data :rm living_edge "
+                   "{src, field, dst}",
+                   {"data": [[a, b, c] for a, b, c in edges]})
+        counts["living_edges"] = len(edges)
+        # осиротевшие атомы этой книги (никто не цитирует) — удаляем
+        import json as _json
+        cands = cl.run("?[id, image] := *living_node{id, image}")["rows"]
+        orphans = []
+        for nid, img_raw in cands:
+            try:
+                img = _json.loads(img_raw or "{}")
+            except Exception:  # noqa: BLE001
+                continue
+            if not isinstance(img, dict) or img.get("book") != book_id:
+                continue
+            others = cl.run(
+                "?[subject] := *provenance{subject}, subject == $s",
+                {"s": nid})["rows"]
+            if not others:
+                orphans.append(nid)
+        if orphans:
+            cl.run("?[id] <- $data :rm living_node {id}",
+                   {"data": [[o] for o in orphans]})
+        counts["orphan_atoms"] = len(orphans)
         cl.run("?[id] <- $data :rm book { id }", {"data": [[book_id]]})
         counts["book"] = 1
         counts["status"] = "deleted"

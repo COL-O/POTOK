@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-12-15 03:19:19",
- "count": 84,
+ "generated_at": "2026-12-16 12:10:25",
+ "count": 86,
  "modules": [
   {
    "id": "action_cortex",
@@ -42,7 +42,7 @@
     "AutonomousOrganismPulse"
    ],
    "doc": "matryoshka4/organism/autonomous_lifelong_pulse.py — Автономный Пульс Жизни и Метасистемный Переход\nРеализация непрерывной автономной жизни организма в реальном времени (без ожидания действий пользователя)\nи закона перехода количества в качество по В.Ф. Турчину, П.К. Анохину, М.Л. Цетлину, С.П. Курдюмову и Michael Levin.\n\nКлючевые принципы:\n1. Автономный Пейсмейкер Метаболизма (Autonomous Chronobio",
-   "refs_in": 4,
+   "refs_in": 5,
    "refs_out": 13,
    "refs_out_names": [
     "clickhouse_multidimensional",
@@ -336,7 +336,7 @@
    ],
    "has_test": false,
    "has_probe": true,
-   "lines": 589,
+   "lines": 620,
    "missing": false
   },
   {
@@ -487,6 +487,33 @@
    "has_test": true,
    "has_probe": true,
    "lines": 689,
+   "missing": false
+  },
+  {
+   "id": "control_shot",
+   "family": "ядро",
+   "priority": 10,
+   "purpose": "Сквозной тест «Контрольный выстрел» (ОТВЕТ-5): слиток всех звеньев — текст→книга→тензоры→мост→Ω₀→речь→телеметрия",
+   "trigger": "проверить, что стыки живы от начала до конца",
+   "place": "worldview: гипервекторное ядро и координаты (HDC, coord_lattice)",
+   "api": [
+    "run_control_shot"
+   ],
+   "classes": [],
+   "doc": "control_shot — СКВОЗНОЙ тест «Контрольный выстрел» (ОТВЕТ-5, ч. 2).\n\n«Сделай тест, что не закончил» — слиток всех звеньев из частей 1–2\nв одном чистом контуре:\n\n    текст фразы → книга → тензорные микросетки tensor_hv → coord_lattice\n      → Ω₀-фильтр Ганди (status != −1; ветка −1: анти-закон)\n      → природный мост (bridge_unions: ≥3 общих чистых оператора)\n      → речь (unroll: инвариант Z5 → Op",
+   "refs_in": 2,
+   "refs_out": 6,
+   "refs_out_names": [
+    "book_to_holo",
+    "hdc_semantic_space",
+    "holo_universe",
+    "nature_bridge",
+    "project_memory",
+    "speech_unroll"
+   ],
+   "has_test": true,
+   "has_probe": true,
+   "lines": 166,
    "missing": false
   },
   {
@@ -1668,8 +1695,8 @@
     "NeuralOrgans"
    ],
    "doc": "neural_mesh.py — Нервная система и живой нейро-симбиоз комплекса «МАТРЁШКА / ПОТОК» (:8003)\nПревращает разрозненные программы в ЕДИНЫЙ ЖИВОЙ ОРГАНИЗМ.\nВживляет малые нейросети, «живых человечков-соратников», «ромашки» (узлы пересечения)\nи «облачка» (поля семантического внимания) на всех стыках данных.",
-   "refs_in": 13,
-   "refs_out": 56,
+   "refs_in": 14,
+   "refs_out": 57,
    "refs_out_names": [
     "action_cortex",
     "autonomous_lifelong_pulse",
@@ -1715,6 +1742,7 @@
     "rns_system",
     "self_healing",
     "sense_layer",
+    "settings_department",
     "sleep_consolidator",
     "space4d",
     "style_synth",
@@ -1730,7 +1758,7 @@
    ],
    "has_test": false,
    "has_probe": true,
-   "lines": 1189,
+   "lines": 1191,
    "missing": false
   },
   {
@@ -1829,7 +1857,7 @@
    ],
    "doc": "matryoshka4/organism/probe_harness.py — «Пробирник»: система проб.\n\nСмысл (запрос основателя, 13.12): куски приходят в разные дни — словари\nсобраны на Colab (data/dict/hdc, 11.12), база Cozo поставлена сегодня, —\nи чтобы они не стояли отдельно, каждый **стык кусков** проверяется\nотдельной пробой с явным ожидаемым результатом. Проба — это контракт\n«кусок A отдаёт то, что кусок B принимает», а не из",
    "refs_in": 4,
-   "refs_out": 85,
+   "refs_out": 86,
    "refs_out_names": [
     "action_cortex",
     "autonomous_lifelong_pulse",
@@ -1898,6 +1926,7 @@
     "self_growth",
     "self_healing",
     "sense_layer",
+    "settings_department",
     "sleep_consolidator",
     "space4d",
     "speech_unroll",
@@ -1919,7 +1948,7 @@
    ],
    "has_test": true,
    "has_probe": true,
-   "lines": 1093,
+   "lines": 1101,
    "missing": false
   },
   {
@@ -2134,6 +2163,32 @@
    "has_test": true,
    "has_probe": true,
    "lines": 360,
+   "missing": false
+  },
+  {
+   "id": "settings_department",
+   "family": "службы",
+   "priority": 6,
+   "purpose": "Отдел настроек организма: data/settings.json, белый список ключей, /api/organism/settings",
+   "trigger": "нужны настройки дома (ключи, порты, поведение)",
+   "place": "службы/выгрузки/региолимы; tech_domain — tech-полушарие",
+   "api": [
+    "get_setting",
+    "settings_get",
+    "settings_schema",
+    "settings_post"
+   ],
+   "classes": [],
+   "doc": "settings_department.py — Отдел настроек организма (Матрёшка-4).\n\nОдно место, где живут настройки дома:\n  * `data/settings.json` — то, что переживает перезапуск (в .gitignore);\n  * белый список ключей — писать можно только известные ключи, и только RW;\n  * значения «только чтение» (порты, канон, пути) берутся из окружения и кода\n    при каждом запросе, а не из файла — их нельзя «залипнуть» неверным",
+   "refs_in": 3,
+   "refs_out": 2,
+   "refs_out_names": [
+    "autonomous_lifelong_pulse",
+    "neural_mesh"
+   ],
+   "has_test": true,
+   "has_probe": true,
+   "lines": 396,
    "missing": false
   },
   {

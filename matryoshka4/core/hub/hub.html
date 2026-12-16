@@ -165,7 +165,7 @@
       <div class="status-pill"><div class="dot" id="dot-harmonizer"></div> Гармонизатор :8704</div>
       <div class="status-pill"><div class="dot" id="dot-vm"></div> VictoriaMetrics :8428</div>
       <div class="status-pill"><div class="dot warn" id="dot-lets"></div> LETS: <span id="lets-status">проверка...</span></div>
-      <a href="http://127.0.0.1:8003/self-help/" target="_blank" class="status-pill" style="text-decoration:none; color:#e11d48; font-weight:700;"><div class="dot" style="background:#e11d48; box-shadow:0 0 8px #e11d48;"></div> 🚑 САМОПОМОЩЬ</a>
+      <a href="/proxy/8003/self-help/" target="_blank" class="status-pill" style="text-decoration:none; color:#e11d48; font-weight:700;"><div class="dot" style="background:#e11d48; box-shadow:0 0 8px #e11d48;"></div> 🚑 САМОПОМОЩЬ</a>
       <a href="/proxy/8003/book" target="_blank" class="status-pill" style="text-decoration:none; color:#f5b301; font-weight:700;"><div class="dot" style="background:#f5b301; box-shadow:0 0 8px #f5b301;"></div> 📚 КНИЖНАЯ ПАМЯТЬ</a>
     </div>
   </header>
@@ -177,7 +177,7 @@
         <button class="nav-item active" data-tab="overview">◉ Обзор и пульс</button>
         <button class="nav-item" data-tab="organism">🧠 Живой организм <span class="port">:8003</span></button>
         <button class="nav-item" data-tab="observe">👁 Наблюдаемость <span class="port">:5080</span></button>
-        <button class="nav-item" data-tab="modules">📦 Модули <span class="port">84</span></button>
+        <button class="nav-item" data-tab="modules">📦 Модули <span class="port" id="modCount">—</span></button>
       </nav>
       <nav class="nav-group">
         <div class="nav-label">Цех</div>
@@ -277,7 +277,7 @@
           </div>
         </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px;">
-          <a href="http://127.0.0.1:8003/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
+          <a href="/proxy/8003/" target="_blank" style="text-decoration:none; background:#f1f5f9; border:1px solid #dbe3ee; padding:10px; border-radius:6px; font-size:12px; color:#fff;">
             <div style="font-weight:700; color:#0369a1;">🧠 Нервная Система (:8003)</div>
             <div style="color:#475569; font-size:11px;">Поле Вернадского, 200k KAN, 5 соратников</div>
           </a>
@@ -465,14 +465,14 @@
       <div class="card">
         <div class="card-title">
           <span>Нервная Система Единого Организма («Ромашки», «Облачка» и Соратники)</span>
-          <a class="btn" href="http://localhost:8003/" target="_blank">Открыть полноэкранный пульт :8003</a>
+          <a class="btn" href="/proxy/8003/" target="_blank">Открыть полноэкранный пульт :8003</a>
         </div>
         <p style="font-size: 0.9rem; color: var(--muted);">
           Сквозной симбиоз всех баз и сервисов проекта. Малые нейросети Левши, Кузьмы, Стрелы, Чуткого и Миролада
           непрерывно отслеживают потоки данных, сличают доноры с оригинальной схемой GitBuilding и синтезируют полезные сборки.
         </p>
         <div style="border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 620px; margin-top: 10px;">
-          <iframe src="http://localhost:8003/" style="width: 100%; height: 100%; border: none;"></iframe>
+          <iframe src="/proxy/8003/" style="width: 100%; height: 100%; border: none;"></iframe>
         </div>
       </div>
     </div>
@@ -656,12 +656,12 @@
             <span style="font-size:0.8rem; color:#475569; margin-left:10px;">Язык космического челнока «Буран» • Троичные Сети {-1, 0, +1} • 4D Проекция (X, Y, Z, t)</span>
           </div>
           <div style="display:flex; gap:8px;">
-            <a class="btn" style="background:#b45309; color:#000;" href="http://localhost:8003/drakon4d/editor.html" target="_blank">Открыть Редактор 4D &nearr;</a>
+            <a class="btn" style="background:#b45309; color:#000;" href="/proxy/8003/drakon4d/editor.html" target="_blank">Открыть Редактор 4D &nearr;</a>
             <a class="btn" href="drakon_4d.html" target="_blank">3D Визуализатор &nearr;</a>
           </div>
         </div>
         <div style="height: 680px;">
-          <iframe src="http://localhost:8003/drakon4d/editor.html" style="width: 100%; height: 100%; border: none;"></iframe>
+          <iframe src="/proxy/8003/drakon4d/editor.html" style="width: 100%; height: 100%; border: none;"></iframe>
         </div>
       </div>
     </div>
@@ -675,11 +675,11 @@
             <span style="font-size:0.8rem; color:#475569; margin-left:10px;">Автоматический разбор ошибок • Диагностика 30 портов • Рецепты починки • GitHub Issues</span>
           </div>
           <div style="display:flex; gap:8px;">
-            <a class="btn" style="background:#e11d48; color:#fff;" href="http://127.0.0.1:8003/self-help/" target="_blank">Открыть в отдельном окне &nearr;</a>
+            <a class="btn" style="background:#e11d48; color:#fff;" href="/proxy/8003/self-help/" target="_blank">Открыть в отдельном окне &nearr;</a>
           </div>
         </div>
         <div style="height: 750px;">
-          <iframe src="http://127.0.0.1:8003/self-help/" style="width: 100%; height: 100%; border: none;"></iframe>
+          <iframe src="/proxy/8003/self-help/" style="width: 100%; height: 100%; border: none;"></iframe>
         </div>
       </div>
     </div>
@@ -1169,7 +1169,10 @@
         });
         const data = await res.json();
         bubble.textContent = data.answer;
-        let metaText = data.source + ' · ' + data.ms + ' мс';
+        let metaText = 'nano_chat';
+        if (data.bridge && data.bridge.sim != null) metaText += ' · изоморф ' + data.bridge.sim;
+        if (data.quote) metaText += ' · цитата';
+        if (data.ms != null) metaText += ' · ' + data.ms + ' мс';
         if (document.getElementById('chat-autospeak').checked && data.speak_url) {
           speakChatText(data.answer);
           metaText += ' · 🔊';
@@ -1188,6 +1191,11 @@
     SETTINGS_SCHEMA.forEach(s => { SETTINGS_VALUES[s.key] = (s.access === 'rw') ? s.default : s.value; });
     let settingsGroup = 'nanonet';
     let settingsRemote = false;
+
+    fetch('/api/modules').then(r => r.json()).then(d => {
+      const n = Array.isArray(d) ? d.length : (d.modules || []).length;
+      document.getElementById('modCount').textContent = n;
+    }).catch(() => {});
 
     async function loadSettings() {
       const nav = document.getElementById('settings-nav');
@@ -1274,8 +1282,8 @@
     }
   </script>
   <!-- ГЛОБАЛЬНЫЙ ПЕРЕХВАТЧИК ОШИБОК И САМОПОМОЩЬ (:8003) -->
-  <script src="http://127.0.0.1:8003/self_help_interceptor.js"></script>
+  <script src="/proxy/8003/self_help_interceptor.js"></script>
   <!-- ГОЛОСОВОЙ ПУЛЬТ ТОЛМАЧА И ОЗВУЧКИ (tolmach_go) -->
-  <script src="http://127.0.0.1:8003/voice_navigator.js"></script>
+  <script src="/proxy/8003/voice_navigator.js"></script>
 </body>
 </html>
