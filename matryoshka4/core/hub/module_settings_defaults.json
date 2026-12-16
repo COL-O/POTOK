@@ -5,7 +5,11 @@
   "params": {
    "top_k": 5,
    "lateral_jaccard": 0.6,
-   "slice_bits": [64, 256, 512]
+   "slice_bits": [
+    64,
+    256,
+    512
+   ]
   }
  },
  "daisy_chat": {
@@ -30,8 +34,40 @@
  "mrl_slices": {
   "enabled": true,
   "params": {
-   "bits": [64, 256, 512],
+   "bits": [
+    64,
+    256,
+    512
+   ],
    "root_top_k": 2
+  }
+ },
+ "body_cola": {
+  "enabled": true,
+  "params": {
+   "health_interval_sec": 30,
+   "role": "нотариус вклада (Go-блокчейн)"
+  }
+ },
+ "body_iota": {
+  "enabled": true,
+  "params": {
+   "health_interval_sec": 30,
+   "role": "витрина IOTA"
+  }
+ },
+ "body_invendtree": {
+  "enabled": true,
+  "params": {
+   "health_interval_sec": 30,
+   "role": "склад цеха и Dual-BOM"
+  }
+ },
+ "body_tbcore": {
+  "enabled": true,
+  "params": {
+   "health_interval_sec": 30,
+   "role": "паспорта и планирование"
   }
  }
 }
