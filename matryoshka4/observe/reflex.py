@@ -69,14 +69,19 @@ TARGETS = {
 
 @app.route("/reflex/dispatch", methods=["POST"])
 def dispatch():
-    """Маршрутизатор webhook O2: тело события → цель по alert_id."""
+    """Маршрутизатор webhook O2: тело события → цель по имени алерта.
+
+    Настоящий OpenObserve присылает в теле `alert_name` (проверено на живом
+    O2 v1.1.2 webhook-сниффером), а `alert_id` — только в совместимом клоне.
+    Берём оба поля: сначала `alert_name`, затем `alert_id`.
+    """
     body = request.get_json(silent=True) or {}
-    alert = str(body.get("alert_id", "unknown"))
+    alert = str(body.get("alert_name") or body.get("alert_id") or "unknown")
     target = TARGETS.get(alert)
     if not target:
         # замыкаем петлю: событие-рефлекс возвращается в O2
         _record_event("reflex", "webhook",
-                      {"alert_id": alert, "title": body.get("title")})
+                      {"alert": alert, "title": body.get("title")})
         _LOG.append({"ts": time.time(), "target": f"dispatch:{alert}",
                      "ok": True, "err": None, "ms": 0.0})
         _LOG[:] = _LOG[-200:]
