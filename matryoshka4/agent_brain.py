@@ -25,6 +25,7 @@ CLI:
   python3 matryoshka4/agent_brain.py recall [prefix]
   python3 matryoshka4/agent_brain.py ask <rollup|cross|reach2|facts>
   python3 matryoshka4/agent_brain.py bench         # сличение с обычным подходом
+  python3 matryoshka4/agent_brain.py persona [load|show]  # копия личности (Сообщение-31)
 """
 from __future__ import annotations
 
@@ -38,6 +39,8 @@ DB_PATH = ROOT / "data" / "cozo" / "agent_brain"
 SCHEME = (ROOT / "matryoshka4" / "core" / "drakon4d" / "schemes"
           / "potok_project_map.drakon4d.json")
 CATALOG = ROOT / "matryoshka4" / "core" / "hub" / "module_catalog.json"
+PERSONA = (ROOT / "matryoshka4" / "core" / "personality"
+           / "agent_personality.json")
 BATCH = 1000                      # батч-размер по чек-листу Cozo
 DEPTH_MAX = 10                    # ограничитель рекурсии (правило чек-листа)
 
@@ -210,12 +213,11 @@ def remember(key: str, kind: str, text: str, payload: str = "{}"):
 
 
 def recall(prefix: str = ""):
-    rows = db().run(
-        "?[key, kind, text] := *agent_fact{key, kind, text, payload_json}, "
-        "like($p, key), key != $p, $p = $prefix",
-        {"prefix": prefix + "%", "p": prefix})["rows"] if prefix else \
-        db().run("?[key, kind, text] := *agent_fact"
-                 "{key, kind, text, payload_json}")["rows"]
+    # фильтр в Python: префиксный запрос на like() падал на парсере Cozo
+    rows = db().run("?[key, kind, text] := *agent_fact"
+                    "{key, kind, text, payload_json}")["rows"]
+    if prefix:
+        rows = [r for r in rows if str(r[0]).startswith(prefix)]
     for k, kd, t in rows:
         print(f"  [{kd}] {k}: {t[:110]}")
     print(f"итого: {len(rows)}")
@@ -344,6 +346,37 @@ def bench():
         print(f"    {k[0]} ↔ {k[1]}: {v} стыков")
 
 
+# ── ЛИЧНОСТЬ (капсула в git → факты мозга) ───────────────────────────
+def _capsule_text(v) -> str:
+    if isinstance(v, str):
+        return v
+    if isinstance(v, list):
+        return " • ".join(str(x) for x in v)
+    if isinstance(v, dict):
+        return "; ".join(f"{k}: {v[k]}" for k in v)
+    return str(v)
+
+
+def persona_load():
+    """Копия личности из git-капсулы → agent_fact (kind=личность).
+
+    Слово основателя 16.12 (Сообщение-31): «создай свою копию личности» —
+    при свежей загрузке агент сразу понимает, кто он и что вокруг."""
+    init()
+    cap = json.loads(PERSONA.read_text(encoding="utf-8"))
+    n = 0
+    for sec, val in cap.items():
+        if sec == "about":
+            continue
+        remember(f"persona/{sec}", "личность", _capsule_text(val),
+                 json.dumps({"version": cap.get("version", 1)},
+                            ensure_ascii=False))
+        n += 1
+    print(f"личность загружена: {n} фактов из {PERSONA.name}; "
+          f"см. recall persona/")
+    return n
+
+
 def main(argv):
     if len(argv) < 1:
         print(__doc__)
@@ -363,6 +396,14 @@ def main(argv):
         ask(argv[1] if len(argv) > 1 else "rollup")
     elif cmd == "bench":
         bench()
+    elif cmd == "persona":
+        if len(argv) > 1 and argv[1] == "load":
+            persona_load()
+        elif len(argv) > 1 and argv[1] == "show":
+            print(PERSONA.read_text(encoding="utf-8"))
+        else:
+            persona_load()
+            recall("persona/")
     else:
         print(__doc__)
         return 1
