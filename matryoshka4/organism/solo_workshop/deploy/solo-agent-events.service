@@ -1,0 +1,9 @@
+[Unit]
+Description=СОЛО: журнал агента → OpenObserve (agent_events)
+After=matryoshka4-observe.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/colo/opt/matryoshka4/organism/solo_workshop
+ExecStart=/home/colo/opt/matryoshka4/.venv-m4/bin/python ingest_agent_events.py
+TimeoutStartSec=90

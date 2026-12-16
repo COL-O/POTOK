@@ -1,0 +1,9 @@
+[Unit]
+Description=СОЛО: пульс организма → OpenObserve (organism_metrics)
+After=matryoshka4-organism.service matryoshka4-observe.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/colo/opt/matryoshka4/organism/solo_workshop
+ExecStart=/home/colo/opt/matryoshka4/.venv-m4/bin/python ingest_pulse.py
+TimeoutStartSec=60

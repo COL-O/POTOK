@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
 <title>Книжная память — живой контур</title>
 <style>
   :root{
-    --bg:#0e1116; --panel:#151b23; --panel2:#1b232d; --line:#2a3441;
-    --fg:#d7dde4; --dim:#8b98a5; --amber:#f5b301; --green:#3fb950;
-    --blue:#58a6ff; --red:#f85149; --violet:#bc8cff;
+    --bg:#f8fafc; --panel:#ffffff; --panel2:#f1f5f9; --line:#e2e8f0;
+    --fg:#0f172a; --dim:#64748b; --amber:#d97706; --green:#059669;
+    --blue:#0284c7; --red:#e11d48; --violet:#7c3aed;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--fg);
@@ -24,7 +24,7 @@
   .tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
   .tab{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
        padding:7px 14px;border-radius:8px;cursor:pointer;font-size:14px}
-  .tab.on{background:var(--amber);border-color:var(--amber);color:#1a1405;font-weight:600}
+  .tab.on{background:var(--amber);border-color:var(--amber);color:#ffffff;font-weight:600}
   main{max-width:1080px;margin:0 auto;padding:20px 22px 60px}
   section{display:none} section.on{display:block}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
@@ -32,12 +32,12 @@
   .card h2{margin:0 0 6px;font-size:16px;color:var(--amber)}
   .dim{color:var(--dim);font-size:13px}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
-  button.act{background:var(--amber);border:0;color:#1a1405;font-weight:600;
+  button.act{background:var(--amber);border:0;color:#ffffff;font-weight:600;
              padding:9px 18px;border-radius:8px;cursor:pointer;font-size:14.5px}
   button.act:disabled{opacity:.5;cursor:wait}
   button.ghost{background:transparent;border:1px solid var(--line);color:var(--fg);
                padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
-  button.danger{background:transparent;border:1px solid #6e2a2a;color:#f85149;
+  button.danger{background:transparent;border:1px solid #fecdd3;color:#e11d48;
                 padding:4px 9px;border-radius:7px;cursor:pointer;font-size:12.5px}
   select,input[type=text]{background:var(--panel2);border:1px solid var(--line);
         color:var(--fg);padding:9px 12px;border-radius:8px;font-size:14.5px;min-width:220px}
@@ -47,12 +47,12 @@
   th{color:var(--dim);font-weight:600;font-size:12.5px;text-transform:uppercase}
   tr.click{cursor:pointer} tr.click:hover{background:var(--panel2)}
   .pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600}
-  .p-nature{background:#1f6f3f33;color:#56d364}
-  .p-science{background:#1f4f6f33;color:#58a6ff}
-  .p-fiction{background:#6f1f5f33;color:#ff7bde}
-  .p-society{background:#6f5f1f33;color:#e3b341}
-  .p-philosophy{background:#4f1f6f33;color:#bc8cff}
-  .p-foundation{background:#6f3f1f33;color:#f0883e}
+  .p-nature{background:#d1fae5;color:#059669}
+  .p-science{background:#dbeafe;color:#2563eb}
+  .p-fiction{background:#fce7f3;color:#db2777}
+  .p-society{background:#fef3c7;color:#b45309}
+  .p-philosophy{background:#ede9fe;color:#7c3aed}
+  .p-foundation{background:#ffedd5;color:#c2410c}
   .stat{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
   .stat div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;
             padding:10px 14px;min-width:110px}
@@ -60,25 +60,25 @@
   .stat span{font-size:12px;color:var(--dim)}
   .msg{margin:12px 0;padding:13px 16px;border-radius:10px;white-space:pre-wrap;
        font-size:14.5px;border:1px solid var(--line)}
-  .msg.me{background:#1c2733;border-color:#2f4258}
-  .msg.bot{background:#1a2420;border-color:#2b4a38}
+  .msg.me{background:#e0f2fe;border-color:#bae6fd}
+  .msg.bot{background:#d1fae5;border-color:#a7f3d0}
   .msg .meta{display:block;margin-top:8px;font-size:12.5px;color:var(--dim)}
   .err{color:var(--red)}
   .ok{color:var(--green)}
-  canvas{width:100%;max-width:640px;background:#0a0e13;border:1px solid var(--line);
+  canvas{width:100%;max-width:640px;background:#ffffff;border:1px solid var(--line);
          border-radius:10px;margin-top:10px}
   .legend{font-size:12.5px;color:var(--dim);margin-top:6px}
   .link{color:var(--blue)}
-  .hint{background:#1c2733;border:1px solid #2f4258;border-radius:10px;
+  .hint{background:#fef3c7;border:1px solid #fde68a;border-radius:10px;
         padding:10px 14px;font-size:13.5px;margin-top:10px}
-  .spin{display:inline-block;width:14px;height:14px;border:2px solid #1a1405;
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #ffffff;
         border-top-color:transparent;border-radius:50%;animation:r .7s linear infinite;
         vertical-align:-2px;margin-right:6px}
   @keyframes r{to{transform:rotate(360deg)}}
   .bar{height:8px;background:var(--panel2);border-radius:6px;overflow:hidden;margin-top:8px}
   .bar i{display:block;height:100%;background:var(--amber);transition:width .3s}
   .quote{border-left:3px solid var(--violet);padding-left:10px;margin-top:8px;
-         font-style:italic;color:#cfd8e3}
+         font-style:italic;color:#334155}
 </style>
 </head>
 <body>
@@ -344,7 +344,7 @@ function drawScene(pts, edges) {
   const cv = $('#cv'), ctx = cv.getContext('2d');
   ctx.clearRect(0, 0, cv.width, cv.height);
   if (!pts.length) {
-    ctx.fillStyle = '#8b98a5'; ctx.font = '14px sans-serif';
+    ctx.fillStyle = '#475569'; ctx.font = '14px sans-serif';
     ctx.fillText('нет узлов', 20, 30); return;
   }
   const W = cv.width, H = cv.height, pad = 36;
@@ -358,23 +358,23 @@ function drawScene(pts, edges) {
     const a = pos[e.src], b = pos[e.dst];
     if (!a || !b) return;
     ctx.beginPath(); ctx.moveTo(sx(a.x), sy(a.y)); ctx.lineTo(sx(b.x), sy(b.y));
-    ctx.strokeStyle = e.status > 0 ? '#3fb95088' : e.status < 0 ? '#f85149aa' : '#8b98a555';
+    ctx.strokeStyle = e.status > 0 ? '#05966999' : e.status < 0 ? '#e11d48aa' : '#94a3b899';
     ctx.lineWidth = e.status === 0 ? 1 : 1.6; ctx.stroke();
   });
-  const zc = z => z <= 2 ? '#56d364' : z === 3 ? '#e3b341' : z === 4 ? '#58a6ff' : '#bc8cff';
+  const zc = z => z <= 2 ? '#059669' : z === 3 ? '#d97706' : z === 4 ? '#2563eb' : '#7c3aed';
   pts.forEach(p => {
     ctx.beginPath();
     const r = 6 + Math.min(8, (p.role === 'ядро' ? 8 : p.role === 'ингрессия_мост' ? 5 : 2));
     ctx.arc(sx(p.x), sy(p.y), r, 0, Math.PI*2);
     ctx.fillStyle = zc(p.z) + 'cc'; ctx.fill();
-    ctx.strokeStyle = p.role === 'ядро' ? '#f5b301' : '#2a3441';
+    ctx.strokeStyle = p.role === 'ядро' ? '#d97706' : '#334155';
     ctx.lineWidth = p.role === 'ядро' ? 2 : 1; ctx.stroke();
     if (p.role === 'ингрессия_мост') {
-      ctx.strokeStyle = '#58a6ff';
+      ctx.strokeStyle = '#0284c7';
       ctx.strokeRect(sx(p.x)-r-3, sy(p.y)-r-3, 2*r+6, 2*r+6);
     }
   });
-  ctx.fillStyle = '#8b98a5'; ctx.font = '11px sans-serif';
+  ctx.fillStyle = '#64748b'; ctx.font = '11px sans-serif';
   ctx.fillText('X →', W - 44, H - 12); ctx.fillText('Y ↑', 12, 20);
 }
 

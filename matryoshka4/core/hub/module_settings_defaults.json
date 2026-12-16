@@ -1,0 +1,73 @@
+{
+ "_comment": "Дефолтные настройки модулей окна (:8200). Источник порогов — код модулей и PROJECT-STATUS (стадии А–Г). Перекрытия: python-хаб → Cozo module_settings; Go-хаб → module_settings.json (runtime). Схема значения: {enabled: bool, params: {ключ: значение}}.",
+ "chamomile": {
+  "enabled": true,
+  "params": {
+   "top_k": 5,
+   "lateral_jaccard": 0.6,
+   "slice_bits": [
+    64,
+    256,
+    512
+   ]
+  }
+ },
+ "daisy_chat": {
+  "enabled": true,
+  "params": {
+   "consensus_jaccard": 0.4,
+   "margin_min": 0.04,
+   "top_k": 5,
+   "winners_max": 3
+  }
+ },
+ "sleep_consolidator": {
+  "enabled": true,
+  "params": {
+   "fold_jaccard": 0.75,
+   "core_size": 10,
+   "night_cap": 5,
+   "fitness_conf": 0.6,
+   "fitness_usage": 0.4
+  }
+ },
+ "mrl_slices": {
+  "enabled": true,
+  "params": {
+   "bits": [
+    64,
+    256,
+    512
+   ],
+   "root_top_k": 2
+  }
+ },
+ "body_cola": {
+  "enabled": true,
+  "params": {
+   "health_interval_sec": 30,
+   "role": "нотариус вклада (Go-блокчейн)"
+  }
+ },
+ "body_iota": {
+  "enabled": true,
+  "params": {
+   "health_interval_sec": 30,
+   "role": "витрина IOTA"
+  }
+ },
+ "body_invendtree": {
+  "enabled": true,
+  "params": {
+   "health_interval_sec": 30,
+   "role": "склад цеха и Dual-BOM"
+  }
+ },
+ "body_tbcore": {
+  "enabled": true,
+  "params": {
+   "health_interval_sec": 30,
+   "role": "паспорта и планирование"
+  }
+ }
+}

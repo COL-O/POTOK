@@ -166,6 +166,7 @@
       <div class="status-pill"><div class="dot" id="dot-vm"></div> VictoriaMetrics :8428</div>
       <div class="status-pill"><div class="dot warn" id="dot-lets"></div> LETS: <span id="lets-status">проверка...</span></div>
       <a href="http://127.0.0.1:8003/self-help/" target="_blank" class="status-pill" style="text-decoration:none; color:#e11d48; font-weight:700;"><div class="dot" style="background:#e11d48; box-shadow:0 0 8px #e11d48;"></div> 🚑 САМОПОМОЩЬ</a>
+      <a href="/proxy/8003/book" target="_blank" class="status-pill" style="text-decoration:none; color:#f5b301; font-weight:700;"><div class="dot" style="background:#f5b301; box-shadow:0 0 8px #f5b301;"></div> 📚 КНИЖНАЯ ПАМЯТЬ</a>
     </div>
   </header>
 
@@ -210,12 +211,12 @@
       <!-- ЕДИНЫЙ ЖИВОЙ ОРГАНИЗМ: СИНТЕЗ ВСЕХ ПРОЕКТОВ -->
       <div class="card" style="border-color: #0369a1; background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);">
         <div class="card-title" style="color: #0369a1; font-size: 1.1rem;">
-          <span>🌐 ЕДИНЫЙ ЖИВОЙ ОРГАНИЗМ // БИОЦЕНОЗ 620 000 НАНО-МОДЕЛЕЙ</span>
-          <span style="font-size: 0.85rem; color: #059669; background: rgba(16,185,129,0.15); border: 1px solid #059669; padding: 2px 8px; border-radius: 9999px;">ГАРМОНИЯ: 99.8% • 400 000 НАНО-СОРАТНИКОВ • 200 000 GOKAN</span>
+          <span>🌐 ЕДИНЫЙ ЖИВОЙ ОРГАНИЗМ // БИОЦЕНОЗ 4 800 000 НАНО-МОДЕЛЕЙ</span>
+          <span style="font-size: 0.85rem; color: #059669; background: rgba(16,185,129,0.15); border: 1px solid #059669; padding: 2px 8px; border-radius: 9999px;">ГАРМОНИЯ: 99.8% • 12 СЕМЕЙСТВ × 400 000 • 0 GPU</span>
         </div>
         <p style="font-size: 0.85rem; color: #475569;">
           Полное слияние всех программ и баз в единое живое поле энергии и информации (Ноосфера):
-          <b>400 000 новых нано-соратников</b> (100k SpikeMamba SNN, 75k Un-0 Осцилляторы, 75k NCA Морфогенез, 50k Echo Резервуары, 50k BitNet b1.58 тернарных ядер, 50k HDC гипервекторов) + <b>200 000 сплайновых микро-моделей GoKAN</b>, <b>жидкая нейросеть CfC ODE</b> и <b>Silero v5.6 / Vosk STT</b>. Потребление памяти всего ансамбля: <b>&lt; 25 МБ ОЗУ</b> на обычном ноутбуке без GPU!
+          <b>12 семейств × 400 000 = 4 800 000 нано-моделей</b> (GoKAN B-сплайны, Liquid CfC, SpikeMamba SNN, МГУА, Кора Бонгарда, Fuzzy ART, синергии Бернштейна, NCA Мордвинцева, осцилляторы Курамото, BitNet b1.58, HDC-гипервекторы, детектор Бехтеревой), <b>жидкая нейросеть CfC ODE</b> и <b>Silero v5.6 / Vosk STT</b>. Потребление памяти всего ансамбля: <b>&lt; 25 МБ ОЗУ</b> на обычном ноутбуке без GPU!
         </p>
 
         <!-- ПАНЕЛЬ 6 АРХИТЕКТУР НАНО-СОРАТНИКОВ -->
@@ -744,7 +745,7 @@
 
       resBox.innerHTML = '<span style="color:#0369a1;">🧠 Мышление... HDC связывание ролей, сенсомоторный консенсус колонок Monty и сверка пучка баз...</span>';
       try {
-        const res = await fetch('http://127.0.0.1:8003/api/organism/cortex/ask', {
+        const res = await fetch('/proxy/8003/api/organism/cortex/ask', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({query: query})
@@ -790,7 +791,7 @@
 
     async function checkHarmonizerDot() {
       try {
-        const res = await fetch('http://127.0.0.1:8704/health');
+        const res = await fetch('/proxy/8704/health');
         if (res.ok) {
           const dot = document.getElementById('dot-harmonizer');
           if (dot) {
@@ -807,7 +808,7 @@
 
     async function checkVmDot() {
       try {
-        const res = await fetch('http://127.0.0.1:8428/health');
+        const res = await fetch('/proxy/8428/health');
         if (res.ok) {
           const dot = document.getElementById('dot-vm');
           if (dot) {
@@ -824,15 +825,15 @@
 
     // ═══ ЖИВОЙ СТАТУС СВЯЗЕЙ (no-cors: у служб нет CORS-заголовков — обычный fetch браузер блокирует) ═══
     const LINK_SERVICES = [
-      { dot: 'dot-org',    url: 'http://127.0.0.1:8003/' },
-      { dot: 'dot-robo',   url: 'http://127.0.0.1:8002/' },
-      { dot: 'dot-inv',    url: 'http://127.0.0.1:8001/' },
-      { dot: 'dot-o2',     url: 'http://127.0.0.1:5080/' },
-      { dot: 'dot-tb',     url: 'http://127.0.0.1:3300/health' },
-      { dot: 'dot-hub',    url: 'http://127.0.0.1:8200/' },
-      { dot: 'dot-reflex', url: 'http://127.0.0.1:8099/healthz' },
-      { dot: 'dot-harmonizer', url: 'http://127.0.0.1:8704/health' },
-      { dot: 'dot-vm',     url: 'http://127.0.0.1:8428/health' },
+      { dot: 'dot-org',    url: '/proxy/8003/' },
+      { dot: 'dot-robo',   url: '/proxy/8002/' },
+      { dot: 'dot-inv',    url: '/proxy/8001/' },
+      { dot: 'dot-o2',     url: '/proxy/5080/' },
+      { dot: 'dot-tb',     url: '/proxy/3300/health' },
+      { dot: 'dot-hub',    url: '/proxy/8200/' },
+      { dot: 'dot-reflex', url: '/proxy/8099/healthz' },
+      { dot: 'dot-harmonizer', url: '/proxy/8704/health' },
+      { dot: 'dot-vm',     url: '/proxy/8428/health' },
     ];
     async function checkLinks() {
       for (const s of LINK_SERVICES) {
@@ -849,7 +850,7 @@
 
     async function loadHarmonizer() {
       try {
-        const res = await fetch('http://127.0.0.1:8003/api/organism/field/harmony');
+        const res = await fetch('/proxy/8003/api/organism/field/harmony');
         const d = await res.json();
         const score = Math.round(d.field_harmony_score * 1000) / 10;
         const badge = document.getElementById('field-coherence-badge');
@@ -883,7 +884,7 @@
       const audio = document.getElementById('harmonizer-audio');
       const st = document.getElementById('harm-playback-status');
       st.innerText = 'Синтез сонификации 432 Гц...';
-      audio.src = 'http://127.0.0.1:8003/api/organism/field/sonify?duration=3.0&t=' + Date.now();
+      audio.src = '/proxy/8003/api/organism/field/sonify?duration=3.0&t=' + Date.now();
       audio.style.display = 'inline-block';
       audio.play().then(() => {
         st.innerText = 'Воспроизведение сонификации (432 Гц + Шуман 7.83 Гц)';
@@ -896,7 +897,7 @@
       const audio = document.getElementById('harmonizer-audio');
       const st = document.getElementById('harm-playback-status');
       st.innerText = 'Синтез речевого отчёта Silero...';
-      audio.src = 'http://127.0.0.1:8003/api/organism/field/voice-report?speaker=baya&emotion=calm&t=' + Date.now();
+      audio.src = '/proxy/8003/api/organism/field/voice-report?speaker=baya&emotion=calm&t=' + Date.now();
       audio.style.display = 'inline-block';
       audio.play().then(() => {
         st.innerText = 'Звучит речевой доклад Silero о гармонии баз';
@@ -917,7 +918,7 @@
       box.innerHTML = '<span style="color:#0369a1;">⚡ Анализ топологией WANN и послойный проход Forward-Forward...</span>';
 
       try {
-        const res = await fetch('http://127.0.0.1:8003/api/organism/symbiosis/transaction', {
+        const res = await fetch('/proxy/8003/api/organism/symbiosis/transaction', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({
@@ -971,7 +972,7 @@
 
     async function loadDeficit() {
       try {
-        const res = await fetch('http://127.0.0.1:3300/api/v1/ofact/deficit');
+        const res = await fetch('/proxy/3300/api/v1/ofact/deficit');
         const data = await res.json();
         let html = '<table><thead><tr><th>Слот сборки</th><th>Категория</th><th>На складе</th><th>Требуется</th><th>Статус</th></tr></thead><tbody>';
         data.deficit_report.forEach(r => {
@@ -992,7 +993,7 @@
 
     async function loadPassports() {
       try {
-        const res = await fetch('http://127.0.0.1:3300/api/v1/passports');
+        const res = await fetch('/proxy/3300/api/v1/passports');
         const data = await res.json();
         document.getElementById('stat-passports').innerText = data.count;
         let html = '<table><thead><tr><th>Catena-ID</th><th>Наименование</th><th>Категория</th><th>Состояние</th><th>Плечо</th><th>Reman</th><th>Бирка</th></tr></thead><tbody>';
@@ -1016,7 +1017,7 @@
 
     async function runOFacT() {
       try {
-        const res = await fetch('http://127.0.0.1:3300/api/v1/ofact/plan?model=GVCS-LIFETRAC-V1', { method: 'POST' });
+        const res = await fetch('/proxy/3300/api/v1/ofact/plan?model=GVCS-LIFETRAC-V1', { method: 'POST' });
         const plan = await res.json();
         let html = `<div style="background:#f8fafc; padding:12px; border-radius:6px; border:1px solid #dbe3ee;">
           <p><b>ПЛАН:</b> ${plan.plan_id} | <b>ОЦЕНКА OFacT:</b> ${plan.total_score} | <b>ТРУДОЕМКОСТЬ REMAN:</b> ${plan.total_reman_hours} ч</p>
@@ -1031,7 +1032,7 @@
 
     async function loadCoop() {
       try {
-        const res = await fetch('http://127.0.0.1:3300/api/v1/coop/balances');
+        const res = await fetch('/proxy/3300/api/v1/coop/balances');
         const data = await res.json();
         document.getElementById('stat-repair').innerText = data.repair_fund_h + ' ч';
         document.getElementById('lets-status').innerText = data.is_zero_sum ? 'СУММА = 0 (ОК)' : 'ОШИБКА';
@@ -1060,7 +1061,7 @@
       document.getElementById('cfg-result-box').innerHTML = 'Синтез эталонного образа и сканирование склада...';
 
       try {
-        const res = await fetch(`http://127.0.0.1:3300/api/v1/configurator/build?text=${text}&role=${role}&power=${power}`);
+        const res = await fetch(`/proxy/3300/api/v1/configurator/build?text=${text}&role=${role}&power=${power}`);
         const plan = await res.json();
 
         let html = `
@@ -1146,7 +1147,7 @@
     }
 
     function speakChatText(text) {
-      const audio = new Audio('http://127.0.0.1:8003/api/voice/synthesize?text=' + encodeURIComponent(text.slice(0, 400)));
+      const audio = new Audio('/proxy/8003/api/voice/synthesize?text=' + encodeURIComponent(text.slice(0, 400)));
       audio.play().catch(e => console.warn('озвучка:', e.message));
       return audio;
     }
@@ -1161,7 +1162,7 @@
       const bubble = pending.querySelector('.chat-bubble');
       const meta = pending.querySelector('.chat-meta');
       try {
-        const res = await fetch('http://127.0.0.1:8003/api/nano/chat', {
+        const res = await fetch('/proxy/8003/api/nano/chat', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({message: msg})
@@ -1195,7 +1196,7 @@
           `<button data-g="${g.key}" onclick="selectSettingsGroup('${g.key}')">${g.label}</button>`).join('');
       }
       try {
-        const res = await fetch('http://127.0.0.1:8003/api/organism/settings');
+        const res = await fetch('/proxy/8003/api/organism/settings');
         if (res.ok) {
           const data = await res.json();
           const vals = data.values || data.settings || {};
@@ -1255,7 +1256,7 @@
       });
       if (!Object.keys(patch).length) { toast('Изменений нет'); return; }
       try {
-        const res = await fetch('http://127.0.0.1:8003/api/organism/settings', {
+        const res = await fetch('/proxy/8003/api/organism/settings', {
           method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(patch)
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);

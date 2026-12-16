@@ -1,0 +1,11 @@
+[Unit]
+Description=Матрёшка 4.0 — обход дома каждые 2 минуты (самовосстановление)
+
+[Timer]
+OnBootSec=90s
+OnUnitActiveSec=2min
+AccuracySec=15s
+Unit=matryoshka4-watchdog.service
+
+[Install]
+WantedBy=timers.target

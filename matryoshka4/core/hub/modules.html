@@ -267,10 +267,18 @@ const FAM_SHAPE = {"службы":"square","нано-вычисления":"circ
   "бенчмарк":"octa","кортика":"ring","прочее":"bar"};
 /* «тела» вне реестра84 — стык по слову (COL-A и похожие) */
 const BODIES = [
-  {name:"COL-A (СОЛА)", port:9067, desc:"Доверенный реестр вклада, репутации и авторства · Go-блокчейн", url:"http://127.0.0.1:9067/"},
-  {name:"IOTA-SDK", port:8081, desc:"Симбиоз IOTA: витрина и отпочковывание", url:"http://127.0.0.1:8081/"},
-  {name:"InvenTree", port:8001, desc:"Цех: склад деталей и Dual-BOM", url:"http://127.0.0.1:8001/"},
-  {name:"tb-core", port:3300, desc:"Паспорта, планирование, кооператив и LETS", url:"http://127.0.0.1:3300/"},
+  {id:"body_cola", name:"COL-A (СОЛА)", port:9067, desc:"Доверенный реестр вклада, репутации и авторства · Go-блокчейн",
+   purpose:"Нотариус вклада: ledger, dex, федерация, крипто-подписи; свой светлый web и REST /api/v1/cola/* + /api/v1/erachain/*",
+   api:["/api/v1/cola/*","/api/v1/erachain/*","web dashboard"], code:"matryoshka4/erp/cola", url:"/proxy/9067/"},
+  {id:"body_iota", name:"IOTA-SDK", port:8081, desc:"Симбиоз IOTA: витрина и отпочковывание",
+   purpose:"Витрина IOTA-узла и точка отпочковывания симбиоза проекта",
+   api:["GET /"], code:"(внешний узел проекта)", url:"/proxy/8081/"},
+  {id:"body_invendtree", name:"InvenTree", port:8001, desc:"Цех: склад деталей и Dual-BOM",
+   purpose:"Склад деталей цеха и Dual-BOM конфигуратора; свой UI (редирект)",
+   api:["GET /","Dual-BOM API"], code:"(внешний сервис цеха)", url:"/proxy/8001/"},
+  {id:"body_tbcore", name:"tb-core", port:3300, desc:"Паспорта, планирование, кооператив и LETS",
+   purpose:"Паспорта Catena-X, планирование, кооператив, LETS; USB-export op-log",
+   api:["GET /health","/api/v1/*"], code:"(внешний сервис)", url:"/proxy/3300/"},
 ];
 const F = {q:"", fam:"*", st:"*"};
 
@@ -410,7 +418,7 @@ function render(){
       <b>тела вне реестра</b><span class="cnt">${BODIES.length} единицы</span>
       <span class="place">отдельные интерфейсы — стык по слову</span></div>
       <div class="grid">${BODIES.map((b,i) => `
-        <div class="body-card">
+        <div class="body-card" style="cursor:pointer" onclick="openBodyCard(${i})">
           <div class="top" style="display:flex; align-items:center; gap:8px;">
             <span class="health" id="bh-${i}"></span>
             <span class="id" style="font-family:var(--mono); font-weight:700;">${b.name}</span>
@@ -419,7 +427,7 @@ function render(){
           <div class="purpose" style="color:var(--text-secondary); font-size:11.5px;">${b.desc}</div>
           <div class="stats" style="display:flex; gap:12px; color:var(--text-muted); font-size:10.5px; font-family:var(--mono); border-top:1px dashed var(--border); padding-top:6px;">
             <span>:${b.port}</span><span id="bs-${i}">проверка…</span>
-            <a href="${b.url}" target="_blank" style="margin-left:auto; color:var(--primary); text-decoration:none; font-weight:700;">открыть ↗</a>
+            <a href="${b.url}" target="_blank" onclick="event.stopPropagation()" style="margin-left:auto; color:var(--primary); text-decoration:none; font-weight:700;">открыть ↗</a>
           </div>
         </div>`).join("")}</div>`;
   }
@@ -442,10 +450,76 @@ async function checkBodies(){
   for (let i = 0; i < BODIES.length; i++){
     const dot = document.getElementById("bh-"+i), txt = document.getElementById("bs-"+i);
     if (!dot) continue;
-    try { await fetch(`http://127.0.0.1:${BODIES[i].port}/`, {mode:"no-cors", cache:"no-store"});
+    try { await fetch(`/proxy/${BODIES[i].port}/`, {mode:"no-cors", cache:"no-store"});
           dot.className = "health up"; if (txt) txt.textContent = "на связи"; }
     catch(e){ dot.className = "health down"; if (txt) txt.textContent = "НЕТ СВЯЗИ"; }
   }
+}
+
+/* ═══════════ КАРТОЧКА ТЕЛА (вне реестра84) — этап 1 плана состыковки ═══════════ */
+function openBodyCard(i){
+  const b = BODIES[i]; if (!b) return;
+  cur = b.id;
+  const stset = SET[b.id] || {enabled:true, params:{}};
+  const health = (document.getElementById("bs-"+i)||{}).textContent || "проверка…";
+  const ok = health === "на связи";
+  document.getElementById("f-shape").innerHTML = shapeSvg("прочее", 16);
+  document.querySelector(".face-head .id").textContent = b.id;
+  document.getElementById("f-status").innerHTML =
+    `<span class="st ${ok?"st-ready":"st-partial"}"><span class="gl">${ok?"●":"▲"}</span>${ok?"НА СВЯЗИ":"ПРОВЕРИТЬ"}</span>`;
+  const gh = "https://github.com/COL-O/POTOK/blob/main/";
+  document.getElementById("f-body").innerHTML = `
+  <div class="sec"><h4>① Идентичность</h4><div class="in"><div class="kv">
+    <span class="k">имя</span><span class="v">${esc(b.name)}</span>
+    <span class="k">порт</span><span class="v mono">:${b.port} · стык через /proxy/${b.port}</span>
+    <span class="k">назначение</span><span class="v">${esc(b.purpose||b.desc)}</span>
+    <span class="k">код</span><span class="v mono">${esc(b.code||"—")}</span>
+    <span class="k">API</span><span class="v mono">${(b.api||[]).map(esc).join(" · ")||"—"}</span>
+  </div></div></div>
+  <div class="sec"><h4>② Связи</h4><div class="in">
+    <div class="row"><span class="name">жизнь (health окна)</span>
+      <span class="badge ${ok?"y":"n"}">${ok?"НА СВЯЗИ":"НЕТ СВЯЗИ"}</span></div>
+    <div class="row"><span class="name">интерфейс тела</span>
+      <a class="act" href="${b.url}" target="_blank">открыть через окно ↗</a></div>
+    <div class="row"><span class="name">исходный файл/узел</span>
+      <a class="act" href="${gh}${b.code}" target="_blank">${esc(b.code)} ↗</a></div>
+  </div></div>
+  <div class="sec"><h4>③ Участие в организме — чего не хватает (этапы плана)</h4><div class="in">
+    <div class="row"><span class="name">Карточка в окне</span><span class="badge y">ЕСТЬ</span></div>
+    <div class="row"><span class="name">Настройки (вкл/выкл, параметры)</span><span class="badge y">ЕСТЬ</span></div>
+    <div class="row"><span class="name">Наблюдаемость O2 (поток/алерт/дашборд тела)</span>
+      <span class="badge n">ЭТАП 3</span></div>
+    <div class="row"><span class="name">Способ общения (событие → рефлекс → окно)</span>
+      <span class="badge n">ЭТАП 2</span></div>
+    <div class="row"><span class="name">Проба/тест в probe_harness (84)</span>
+      <span class="badge n">ВНЕ 84</span></div>
+  </div></div>
+  <div class="sec"><h4>④ Настройки
+      <span id="save-msg"></span></h4><div class="in">
+    <div class="row"><span class="name">Участвует в жизни организма
+        <span class="muted">(выкл — тело молчит, но остаётся в реестре)</span></span>
+      <label class="switch"><input type="checkbox" id="s-en" ${stset.enabled!==false?"checked":""}>
+        <span class="sl"></span></label></div>
+    <div class="muted">Параметры тела (ключ → значение):</div>
+    <div id="prows"></div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn ghost" onclick="addProw()">+ параметр</button>
+      <button class="btn" onclick="saveSettings()">Сохранить настройки</button>
+    </div>
+  </div></div>
+  <div class="sec"><h4>⑤ Наблюдаемость · OpenObserve</h4><div class="in">
+    <div class="row"><span class="name">События организма (все)</span>
+      <a class="act" href="http://127.0.0.1:5080/web/logs?stream=organism_events" target="_blank">organism_events ↗</a></div>
+    <div class="row"><span class="name">Алерты</span>
+      <a class="act" href="http://127.0.0.1:5080/web/alerts" target="_blank">алерты ↗</a></div>
+    <div class="muted">Персональный поток/алерт/дашборд тела — этап 3 плана состыковки.</div>
+  </div></div>`;
+  const prows = document.getElementById("prows");
+  const params = stset.params || {};
+  const keys = Object.keys(params);
+  prows.innerHTML = "";
+  if (!keys.length) addProw(); else keys.forEach(k => addProw(k, params[k]));
+  document.getElementById("overlay").classList.add("on");
 }
 
 /* ═══════════ ЛИЦЕВАЯ КАРТОЧКА (единый макет faceplate) ═══════════ */
