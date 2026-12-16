@@ -15,10 +15,22 @@ HEARTBEAT="$LOG.heartbeat"
 : > "$LOG"; : > "$HEARTBEAT"
 
 cd "$(dirname "$0")" || exit 2
-echo "[watch] старт $(date '+%H:%M:%S'), потолок ${TIMEOUT}с → $LOG" > "$HEARTBEAT"
+
+# Интерпретатор: сначала .venv-m4 (там numpy 2.x и pycozo), иначе системный
+# python3. Без этого suite идёт системным python без pycozo / со старым numpy
+# (нет np.bitwise_count) и валит тесты ложными ERROR/FAIL.
+PY="${PYTHON:-}"
+if [ -z "$PY" ]; then
+    if [ -x "./.venv-m4/bin/python" ]; then
+        PY="./.venv-m4/bin/python"
+    else
+        PY="python3"
+    fi
+fi
+echo "[watch] старт $(date '+%H:%M:%S'), потолок ${TIMEOUT}с → $LOG, python $PY" > "$HEARTBEAT"
 
 # -u: небуферизованный вывод — хвост лога ВСЕГДА показывает живой тест
-timeout -k 15 "$TIMEOUT" python3 -u -m unittest discover \
+timeout -k 15 "$TIMEOUT" "$PY" -u -m unittest discover \
     -s organism -p 'test_*.py' -v > "$LOG" 2>&1 &
 PID=$!
 
