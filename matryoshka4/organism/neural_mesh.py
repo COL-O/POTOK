@@ -32,6 +32,7 @@ from organism.evolutionary_engines import evolutionary_cadres
 from organism.action_cortex import get_action_coordinator
 from organism.autonomous_lifelong_pulse import autonomous_pulse
 from organism.self_healing import self_healing_bp
+from organism.settings_department import settings_bp
 from organism.hdc_semantic_space import hdc_bp
 from organism.space4d import space4d_bp
 from organism.cartograph import cartograph_bp
@@ -75,6 +76,7 @@ app = Flask(__name__, static_folder="ui")
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 app.register_blueprint(drakon4d_bp)
 app.register_blueprint(self_healing_bp)
+app.register_blueprint(settings_bp)
 app.register_blueprint(hdc_bp)
 app.register_blueprint(space4d_bp)
 app.register_blueprint(cartograph_bp)
