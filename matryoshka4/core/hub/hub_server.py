@@ -156,6 +156,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         path = self.path.split("?", 1)[0]
+        if path.startswith("/proxy/"):
+            # POST/PUT через прокси (загрузка книги и прочие живые вызовы)
+            self._proxy(path[len("/proxy/"):])
+            return
         m = re.match(r"^/api/modules/([A-Za-z0-9_\-]+)/settings$", path)
         if m:
             n = int(self.headers.get("Content-Length") or 0)
