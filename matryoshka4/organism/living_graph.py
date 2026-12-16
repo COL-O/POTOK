@@ -47,10 +47,13 @@ from typing import Any, Dict, List, Optional
 import pycozo
 from flask import Blueprint, jsonify, request
 
-try:  # оба стиля импорта (корень репо / matryoshka4)
-    from matryoshka4.organism.daisy_chat import encode_text, fold512
+try:  # три стиля импорта: пакет установки, корень репо, плоский каталог
+    from .daisy_chat import encode_text, fold512
 except ImportError:  # pragma: no cover
-    from daisy_chat import encode_text, fold512
+    try:
+        from matryoshka4.organism.daisy_chat import encode_text, fold512
+    except ImportError:
+        from daisy_chat import encode_text, fold512
 
 living_bp = Blueprint("living", __name__)
 
@@ -96,6 +99,104 @@ class LivingGraph:
                 "status: Int, t_scale: String, p_scale: String, e_scale: String, "
                 "w: Float, last_used: Float, hits: Int, level_z: Int}"
             )
+        except Exception:
+            pass
+        self._migrate_node_schema()
+        self._migrate_edge_schema()
+
+    def _migrate_edge_schema(self) -> None:
+        """Идемпотентная миграция living_edge под актуальный код.
+
+        Код пишет/читает поле level_z (11 колонок), а база прежней версии
+        имеет 10 — запись рёбер падает «required column level_z not found»
+        (ошибка глотается вызывающим try/except). Здесь недостающее поле
+        добавляется переносом существующих строк (данные не теряются).
+        """
+        try:
+            cols = self.client.run("::columns living_edge")["rows"]
+        except Exception:
+            return
+        names = {r[0] for r in cols}
+        if "level_z" in names:
+            return
+        base = ["src", "field", "dst", "status", "t_scale", "p_scale",
+                "e_scale", "w", "last_used", "hits"]
+        have = [c for c in base if c in names]
+        try:
+            rows = self.client.run(
+                "?[%s] := *living_edge{%s}" % (", ".join(have), ", ".join(have))
+            )["rows"]
+            self.client.run("::remove living_edge")
+            self.client.run(
+                ":create living_edge {src: String, field: String, dst: String => "
+                "status: Int, t_scale: String, p_scale: String, e_scale: String, "
+                "w: Float, last_used: Float, hits: Int, level_z: Int}"
+            )
+            data = []
+            for r in rows:
+                d = dict(zip(have, r))
+                data.append([
+                    d.get("src"), d.get("field"), d.get("dst"),
+                    int(d.get("status", 0) or 0),
+                    str(d.get("t_scale", "—")), str(d.get("p_scale", "—")),
+                    str(d.get("e_scale", "—")),
+                    float(d.get("w", 0.5) or 0.5),
+                    float(d.get("last_used", 0.0) or 0.0),
+                    int(d.get("hits", 0) or 0), -1,
+                ])
+            if data:
+                self.client.run(
+                    "?[src, field, dst, status, t_scale, p_scale, e_scale, "
+                    "w, last_used, hits, level_z] <- $data :put living_edge "
+                    "{src, field, dst, status, t_scale, p_scale, e_scale, "
+                    "w, last_used, hits, level_z}",
+                    {"data": data},
+                )
+        except Exception:
+            pass
+
+    def _migrate_node_schema(self) -> None:
+        """Идемпотентная миграция living_node под актуальный код.
+
+        После обновления код ждёт поля archetype_id/polarity (A3), а база,
+        созданная прежней версией, их не имеет — чтение падает
+        «stored relation does not have field». Здесь недостающие поля
+        добавляются переносом существующих строк (данные не теряются).
+        """
+        try:
+            cols = self.client.run("::columns living_node")["rows"]
+        except Exception:
+            return
+        names = {r[0] for r in cols}
+        if {"archetype_id", "polarity"} <= names:
+            return
+        base = ["id", "image", "sense", "hdc", "lex", "energy"]
+        have = [c for c in base if c in names]
+        try:
+            rows = self.client.run(
+                "?[%s] := *living_node{%s}" % (", ".join(have), ", ".join(have))
+            )["rows"]
+            self.client.run("::remove living_node")
+            self.client.run(
+                ":create living_node {id: String => image: String, "
+                "sense: String, hdc: Bytes, lex: String, energy: Float, "
+                "archetype_id: String, polarity: Float}"
+            )
+            data = []
+            for r in rows:
+                d = dict(zip(have, r))
+                data.append([
+                    d.get("id"), d.get("image", "{}"), d.get("sense", "{}"),
+                    d.get("hdc", b""), d.get("lex", "{}"),
+                    float(d.get("energy", 0.0) or 0.0), "", 0.0,
+                ])
+            if data:
+                self.client.run(
+                    "?[id, image, sense, hdc, lex, energy, archetype_id, polarity] "
+                    "<- $data :put living_node {id, image, sense, hdc, lex, energy, "
+                    "archetype_id, polarity}",
+                    {"data": data},
+                )
         except Exception:
             pass
 
