@@ -711,7 +711,7 @@ def _p_module_survey(ctx) -> str:
         from organism import tech_domain as td
     #1. опрос всех органов реестра
     s = td.survey_modules()
-    _need(len(s) == 84, f"опрошено {len(s)} вместо84")
+    _need(len(s) == 86, f"опрошено {len(s)} вместо86")
     _need(sum(1 for r in s if r["api"]) >= 50,
           "слишком мало органов с публичным API")
     b2h = next(r for r in s if r["module_id"] == "book_to_holo")
@@ -719,7 +719,7 @@ def _p_module_survey(ctx) -> str:
     #2. документация → tech-база (временная), поиск = «что усвоилось»
     tmp = os.path.join(tempfile.mkdtemp(prefix="survey-"), "tech")
     ing = td.ingest_module_docs(db_path=tmp, survey=s)
-    _need(ing["ingested"] == 84, f"влито {ing}")
+    _need(ing["ingested"] == 86, f"влито {ing}")
     found = td.learn_modules("4800000 соратники холобионт", db_path=tmp)
     _need(found and found[0]["module_id"] == "polyphonic_biocenosis",
           f"усвоение холобионта не найдено: {found}")
@@ -812,7 +812,7 @@ PROBES: List[Probe] = [
           _p_tech_hemispheres),
     # — опрос модулей и усвоение документации (слово основателя) —
     Probe("module-survey", "опрос",
-          "84 органа опрошены, док в tech-базе, усвоение, аудит Холобионта",
+          "86 органов опрошено, док в tech-базе, усвоение, аудит Холобионта",
           _p_module_survey),
     # — живой режим —
     Probe("live-library", "живой", "в живой базе есть книги",
@@ -829,7 +829,7 @@ PROBES: List[Probe] = [
           slow=True, live=True),
 ]
 
-# ── ПРОБЫ ПРИСУТСТВИЯ: каждый из 84 модулей «в строю» ──────────────────
+# ── ПРОБЫ ПРИСУТСТВИЯ: каждый из 86 модулей «в строю» ──────────────────
 # Слово основателя 15.12.2026: «поставим и состыкуем всё модули в стойную
 # систему организма». MODULE_IDS дословно совпадает с project_memory.ORGANS
 # (сверяется тестом test_module_ids_match_organs): каждый id лежит здесь
@@ -853,6 +853,7 @@ MODULE_IDS = (
     "chamomile",
     "cheatsheet",
     "clickhouse_multidimensional",
+    "control_shot",
     "cortex",
     "cozo_organism_memory",
     "cozo_shvedova_lexicon",
@@ -902,6 +903,7 @@ MODULE_IDS = (
     "self_growth",
     "self_healing",
     "sense_layer",
+    "settings_department",
     "sleep_consolidator",
     "space4d",
     "speech_unroll",
