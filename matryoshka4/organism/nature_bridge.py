@@ -109,19 +109,34 @@ def find_bridge(question: str,
 
 def _source_info(bridge: Dict[str, Any]) -> Dict[str, Any]:
     bw = get_book_worldview()
+    b = bridge["book"]
     res = bw.g.client.run(
         "?[title, chapter] := "
         "*chunk_word{lemma: $l, book_id: $b, idx: i}, "
         "*book_chunk{book_id: $b, idx: i, chapter}, "
         "*book{id: $b, title}",
-        {"b": bridge["book"], "l": bridge["id"][2:]})
+        {"b": b, "l": bridge["id"][2:]})
     title, chapter = "", ""
     if res["rows"]:
         title, chapter = res["rows"][0][0], res["rows"][0][1]
+    else:
+        # атом пережил свою книгу (общий) или книга удалена —
+        # берём живой источник из провенанса, а не мёртвый id
+        live = bw.g.client.run(
+            "?[title, book_id] := *provenance{subject, book_id}, "
+            "*book{id: book_id, title}, subject == $s",
+            {"s": bridge["id"]})["rows"]
+        if live:
+            title, b = live[0][0], live[0][1]
+            ch = bw.g.client.run(
+                "?[chapter] := *chunk_word{lemma: $l, book_id: $b, idx: i}, "
+                "*book_chunk{book_id: $b, idx: i, chapter}",
+                {"b": b, "l": bridge["id"][2:]})["rows"]
+            chapter = ch[0][0] if ch else ""
     # координаты сцены (прозрачность: X, Y, Z)
     res2 = bw.g.client.run(
         "?[x, y, z, role] := *scene_node{scene_id: $b, node_id: $n, "
-        "x, y, z, role}", {"b": bridge["book"], "n": bridge["id"]})
+        "x, y, z, role}", {"b": b, "n": bridge["id"]})
     coords = None
     if res2["rows"]:
         r = res2["rows"][0]
@@ -131,12 +146,12 @@ def _source_info(bridge: Dict[str, Any]) -> Dict[str, Any]:
     excerpt = ""
     res3 = bw.g.client.run(
         "?[idx] := *chunk_word{lemma: $l, book_id: $b, idx}",
-        {"l": bridge["id"][2:], "b": bridge["book"]})
+        {"l": bridge["id"][2:], "b": b})
     if res3["rows"]:
         idx = int(res3["rows"][0][0])
         res4 = bw.g.client.run(
             "?[text] := *book_chunk{book_id: $b, idx: $i, text}",
-            {"b": bridge["book"], "i": idx})
+            {"b": b, "i": idx})
         if res4["rows"]:
             excerpt = str(res4["rows"][0][0])[:240]
     return {"book_title": title, "chapter": chapter, "coords": coords,
@@ -275,7 +290,7 @@ def synthesize_answer(question: str,
     z = coords.get("z", bridge.get("z", 2))
     role = coords.get("role", bridge.get("role", "граница"))
     excerpt = info.get("excerpt", "")
-    book_title = info.get("book_title", "") or bridge.get("book", "")
+    book_title = info.get("book_title", "") or "»"
     chapter = info.get("chapter", "")
 
     answer = (

@@ -215,7 +215,10 @@
 
 <script>
 const $ = s => document.querySelector(s);
-const J = (p, o) => fetch(p, Object.assign({headers:{'Content-Type':'application/json'}}, o||{}))
+/* страницу открывают и напрямую (:8003/book), и из хаба (/proxy/8003/book) —
+   путь API зависит от этого префикса, иначе вызовы уходят в хаб и валятся */
+const BASE = (location.pathname.match(/^(.*\/)book\/?$/) || [null, '/'])[1];
+const J = (p, o) => fetch(BASE + p.replace(/^\//, ''), Object.assign({headers:{'Content-Type':'application/json'}}, o||{}))
   .then(r => r.json().then(d => { if (!r.ok) throw new Error(d.error || r.status); return d; }));
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -243,14 +246,14 @@ async function upload() {
       r.onload = () => res(String(r.result).split(',')[1] || '');
       r.onerror = rej; r.readAsDataURL(f);
     });
-    const started = await J('/api/nano/book/upload', {method:'POST', body: JSON.stringify({
+    const started = await J('api/nano/book/upload', {method:'POST', body: JSON.stringify({
       filename: f.name, content_b64: b64, layer: $('#layer').value })});
     /* опрос прогресса */
     let job = started, guard = 0;
     while (job.status === 'queued' || job.status === 'running') {
       if (++guard > 600) throw new Error('долго — обновите страницу');
       await new Promise(r => setTimeout(r, 400));
-      job = await J('/api/nano/book/job/' + started.job);
+      job = await J('api/nano/book/job/' + started.job);
       $('#bar').style.width = (job.pct || 0) + '%';
       $('#stage').innerHTML = '<span class="spin"></span>' + esc(job.stage || '') +
         ' · ' + (job.pct || 0) + '%';
@@ -277,7 +280,7 @@ async function upload() {
 /* ── каталог ── */
 async function loadCatalog() {
   try {
-    const d = await J('/api/nano/book/library');
+    const d = await J('api/nano/book/library');
     const tb = $('#cat tbody');
     if (!d.books.length) {
       tb.innerHTML = '<tr><td colspan="7" class="dim">Пусто — загрузите книгу</td></tr>';
@@ -299,7 +302,7 @@ async function loadCatalog() {
 async function delBook(id) {
   if (!confirm('Удалить книгу из памяти?\n' + id)) return;
   try {
-    const out = await J('/api/nano/book/delete', {method:'POST',
+    const out = await J('api/nano/book/delete', {method:'POST',
       body: JSON.stringify({book_id: id})});
     alert('Удалено: чанков ' + out.chunks + ', слов индекса ' + out.words +
           ', происхождения ' + out.provenance);
@@ -310,7 +313,7 @@ async function doSearch() {
   const q = $('#sq').value.trim();
   if (!q) return;
   try {
-    const d = await J('/api/nano/book/search', {method:'POST',
+    const d = await J('api/nano/book/search', {method:'POST',
       body: JSON.stringify({q: q})});
     if (!d.results.length) {
       $('#searchRes').innerHTML = '<p class="dim">Ничего не найдено по «' + esc(q) + '»</p>';
@@ -329,7 +332,7 @@ async function showScene(id, tr) {
   document.querySelectorAll('#cat tr').forEach(r => r.style.background = '');
   if (tr) tr.style.background = 'var(--panel2)';
   try {
-    const d = await J('/api/nano/book/scene', {method:'POST',
+    const d = await J('api/nano/book/scene', {method:'POST',
       body: JSON.stringify({book_id: id})});
     $('#sceneCard').style.display = 'block';
     $('#sceneTitle').textContent = 'Сцена — ' + id + ' (' + d.nodes + ' узлов)';
@@ -406,7 +409,7 @@ async function ask() {
   wait.innerHTML = '<span class="spin"></span>ищу изоморфизм и цитаты…';
   $('#hist').append(box, wait); wait.scrollIntoView({behavior:'smooth'});
   try {
-    const out = await J('/api/nano/chat', {method:'POST',
+    const out = await J('api/nano/chat', {method:'POST',
       body: JSON.stringify({session: sid(), message: q})});
     localStorage.setItem('book_chat_hist', JSON.stringify(out.session || []));
     renderHist(out.session);
@@ -424,7 +427,7 @@ async function ask() {
       const atom = (out.bridge && out.bridge.atom) || (out.quote && 'n:' + out.quote.lemma);
       if (atom) {
         try {
-          const t = await J('/api/nano/immune/truth', {method:'POST',
+          const t = await J('api/nano/immune/truth', {method:'POST',
             body: JSON.stringify({node_id: atom})});
           last.insertAdjacentHTML('beforeend', '<span class="meta">вес истины: <b class="' +
             (t.weight > 0 ? 'ok' : 'err') + '">' + t.weight.toFixed(2) + '</b> ' +
@@ -448,7 +451,7 @@ function resetChat() {
 async function loadProc() {
   try {
     const [b, br, ag] = await Promise.all([
-      J('/api/nano/book/status'), J('/api/nano/bridge/status'), J('/api/nano/agent/status')]);
+      J('api/nano/book/status'), J('api/nano/bridge/status'), J('api/nano/agent/status')]);
     $('#st').innerHTML =
       '<div><b>' + (b.formats||[]).join(', ') + '</b><span>форматы</span></div>' +
       '<div><b>' + (br.min_sim ?? '—') + '</b><span>порог моста</span></div>' +
@@ -457,7 +460,7 @@ async function loadProc() {
       '<div><b>' + ((ag.NATURE_LAYERS)||[]).join('/') + '</b><span>слои мостов</span></div>';
   } catch (e) { $('#st').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
   try {
-    const g = await J('/api/nano/growth/status');
+    const g = await J('api/nano/growth/status');
     $('#growth').innerHTML =
       '<div><b>' + (g.error_rate ?? '—') + '</b><span>Error (порог ' +
         (g.constants && g.constants.ERROR_MAX) + ')</span></div>' +
@@ -469,7 +472,7 @@ async function loadProc() {
       '<div><b>' + g.grown + '/' + g.removed + '</b><span>выращено/убрано</span></div>';
   } catch (e) { $('#growth').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
   try {
-    const m = await J('/api/nano/immune/memory');
+    const m = await J('api/nano/immune/memory');
     const rows = (m.memory || []);
     $('#mem tbody').innerHTML = rows.length
       ? rows.map(r => '<tr><td><code>' + esc(r.pattern) + '</code></td><td>' +
@@ -481,21 +484,21 @@ async function loadProc() {
 }
 async function growthDecay() {
   try {
-    const d = await J('/api/nano/growth/decay', {method:'POST', body: '{}'});
+    const d = await J('api/nano/growth/decay', {method:'POST', body: '{}'});
     $('#growthMsg').textContent = 'затухание: обновлено ' + d.decayed +
       ', убрано ' + d.removed + ' (λ=' + d.lambda_day + '/день)';
     loadProc();
   } catch (e) { $('#growthMsg').textContent = e.message; }
 }
 function backup() {
-  window.location.href = '/api/nano/book/backup';
+  window.location.href = BASE + 'api/nano/book/backup';
 }
 async function restore() {
   const f = $('#restoreFile').files[0];
   if (!f) { $('#bkMsg').textContent = 'выберите файл бэкапа'; return; }
   try {
     const data = JSON.parse(await f.text());
-    const out = await J('/api/nano/book/restore', {method:'POST',
+    const out = await J('api/nano/book/restore', {method:'POST',
       body: JSON.stringify(data)});
     $('#bkMsg').textContent = 'восстановлено: ' +
       Object.entries(out.relations).map(([k,v]) => k + '=' + v).join(', ');
