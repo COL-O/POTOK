@@ -1,0 +1,11 @@
+[Unit]
+Description=Матрёшка 4.0 — веха саморазвития раз в сутки (03:40 UTC)
+
+[Timer]
+OnCalendar=*-*-* 03:40:00
+Persistent=true
+AccuracySec=5min
+Unit=matryoshka4-growth.service
+
+[Install]
+WantedBy=timers.target

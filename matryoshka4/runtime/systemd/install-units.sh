@@ -73,6 +73,16 @@ for f in matryoshka4-observe-feed.service matryoshka4-observe-feed.timer; do
   fi
 done
 
+# Самовосстановление и саморазвитие: сторож (раз в 2 мин) и веха роста (раз в сутки)
+for f in matryoshka4-watchdog.service matryoshka4-watchdog.timer \
+         matryoshka4-growth.service matryoshka4-growth.timer; do
+  if [ -f "$M4_ROOT/runtime/systemd/$f" ]; then
+    sed "s#/home/colo/opt/matryoshka4#$M4_ROOT#g" \
+      "$M4_ROOT/runtime/systemd/$f" > "$UNIT_DIR/$f"
+    echo "юнит: $f"
+  fi
+done
+
 # Хаб — отдельный процесс с pid-файлом
 if [ -f "$M4_ROOT/runtime/systemd/matryoshka4-hub.service" ]; then
   sed "s#/home/colo/opt/matryoshka4#$M4_ROOT#g" \
@@ -105,4 +115,8 @@ echo "  systemctl --user status matryoshka4-iota.service"
 if [ "$ENABLE" = "--enable" ]; then
   systemctl --user enable matryoshka4.target
   echo "Автозапуск включён: matryoshka4.target"
+  systemctl --user enable --now matryoshka4-watchdog.timer 2>/dev/null \
+    && echo "Сторож включён: matryoshka4-watchdog.timer (каждые 2 минуты)"
+  systemctl --user enable --now matryoshka4-growth.timer 2>/dev/null \
+    && echo "Веха роста включена: matryoshka4-growth.timer (раз в сутки)"
 fi

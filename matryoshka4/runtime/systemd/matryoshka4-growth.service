@@ -1,0 +1,12 @@
+[Unit]
+Description=Матрёшка 4.0 — веха саморазвития (суточная сводка роста)
+Documentation=file:///home/colo/opt/matryoshka4/docs/ОСТАНОВКА-И-ВОССТАНОВЛЕНИЕ.md
+After=network.target
+
+[Service]
+Type=oneshot
+Environment=M4_ROOT=/home/colo/opt/matryoshka4
+WorkingDirectory=/home/colo/opt/matryoshka4
+ExecStart=/home/colo/opt/matryoshka4/runtime/growth.sh --quiet
+TimeoutStartSec=180
+Nice=15
