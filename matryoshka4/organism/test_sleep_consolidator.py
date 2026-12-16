@@ -8,6 +8,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
@@ -152,8 +153,19 @@ class TestConsolidation(unittest.TestCase):
         self.assertLess(stats["ms"], 2000)
 
     def test_should_sleep_thresholds(self):
-        self.assertFalse(self.sc.should_sleep(idle_for_s=60)["should_sleep"])
-        self.assertTrue(self.sc.should_sleep(idle_for_s=1000, max_load_frac=1.0)["should_sleep"])
+        """Пороги сна: простой ≥15 мин И загрузка CPU ниже порога.
+
+        Loadavg мокается: тест проверяет правило, а не текущую загрузку машины
+        (на рабочем ноутбуке loadavg почти всегда выше 10%).
+        """
+        with mock.patch("os.getloadavg", return_value=(0.05, 0.05, 0.05)):
+            self.assertFalse(self.sc.should_sleep(idle_for_s=60)["should_sleep"])
+            self.assertTrue(self.sc.should_sleep(
+                idle_for_s=1000, max_load_frac=1.0)["should_sleep"])
+        # загруженная машина не спит, даже если простой долгий
+        with mock.patch("os.getloadavg", return_value=(99.0, 99.0, 99.0)):
+            self.assertFalse(self.sc.should_sleep(
+                idle_for_s=1000, max_load_frac=0.10)["should_sleep"])
 
     def test_endpoint_run(self):
         from flask import Flask

@@ -16,8 +16,16 @@ from cheatsheet import (cheatsheet_bp, run_all, ARCHITECTURES,
                         EXTERNAL_TOOLS, SOVIET_STACK, NANO_RULE)
 
 ORGANISM = os.path.dirname(os.path.abspath(__file__))
-DOC = os.path.join(ORGANISM, "..", "..", "docs", "matryoshka4",
-                   "ШПАРГАЛКА-ЛЕГКИЙ-ИИ.md")
+# Документ-шпаргалка лежит в корне репозитория (docs/matryoshka4) или в корне
+# установки (matryoshka4/docs/matryoshka4) — проверяем оба корня, чтобы тест
+# шёл и в клоне POTOK, и в развёрнутом организме.
+DOC_CANDIDATES = [
+    os.path.join(ORGANISM, "..", "docs", "matryoshka4",
+                 "ШПАРГАЛКА-ЛЕГКИЙ-ИИ.md"),
+    os.path.join(ORGANISM, "..", "..", "docs", "matryoshka4",
+                 "ШПАРГАЛКА-ЛЕГКИЙ-ИИ.md"),
+]
+DOC = next((p for p in DOC_CANDIDATES if os.path.exists(p)), DOC_CANDIDATES[0])
 
 
 class TestRegistry(unittest.TestCase):
