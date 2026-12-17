@@ -138,3 +138,10 @@ echo
 echo "Точка входа: http://localhost:${M4_PORT_CADDY}/"
 echo "Хаб (единое окно): http://localhost:${M4_PORT_HUB}/"
 echo "Диагностика: $M4_ROOT/runtime/health.sh"
+
+# Предполётный опрос по листу (функции, не только порты) — допуск к работе.
+# Полный лист: docs/ОПРОСНЫЙ-ЛИСТ-ПЕРЕД-ПУСКОМ.md
+echo
+echo "== Предполётный опрос (preflight) =="
+python3 "$M4_ROOT/runtime/preflight.py" || echo \
+  "  ⚠ борт НЕ готов — см. строки ✗ выше (лист: docs/ОПРОСНЫЙ-ЛИСТ-ПЕРЕД-ПУСКОМ.md)"

@@ -167,6 +167,7 @@
       <div class="status-pill"><div class="dot warn" id="dot-lets"></div> LETS: <span id="lets-status">проверка...</span></div>
       <a href="/proxy/8003/self-help/" target="_blank" class="status-pill" style="text-decoration:none; color:#e11d48; font-weight:700;"><div class="dot" style="background:#e11d48; box-shadow:0 0 8px #e11d48;"></div> 🚑 САМОПОМОЩЬ</a>
       <a href="/proxy/8003/book" target="_blank" class="status-pill" style="text-decoration:none; color:#f5b301; font-weight:700;"><div class="dot" style="background:#f5b301; box-shadow:0 0 8px #f5b301;"></div> 📚 КНИЖНАЯ ПАМЯТЬ</a>
+      <div class="status-pill" id="preflight-pill" title="Предполётный опрос по листу — docs/ОПРОСНЫЙ-ЛИСТ-ПЕРЕД-ПУСКОМ.md">🛫 Предполёт: опрашиваю…</div>
     </div>
   </header>
 
@@ -1196,6 +1197,26 @@
       const n = Array.isArray(d) ? d.length : (d.modules || []).length;
       document.getElementById('modCount').textContent = n;
     }).catch(() => {});
+
+    // Предполёт при входе: быстрый лист через систему самовосстановления
+    fetch('/proxy/8003/api/self-help/preflight?mode=quick').then(r => r.json()).then(pf => {
+      const s = pf.summary || {};
+      const el = document.getElementById('preflight-pill');
+      if (!el) return;
+      if (s.ready) {
+        el.innerHTML = '<div class="dot" style="background:#10b981; box-shadow:0 0 8px #10b981;"></div> 🛫 Предполёт: ' +
+          s.OK + '/' + s.total + ' ✓';
+      } else {
+        el.innerHTML = '<div class="dot" style="background:#e11d48; box-shadow:0 0 8px #e11d48;"></div> 🛫 Предполёт: ✗ ' +
+          (s.FAIL || '?') + ' — не готов';
+        el.style.cursor = 'pointer';
+        el.title = (pf.checks || []).filter(c => c.status === 'FAIL')
+          .map(c => c.id + ' ' + c.title + ': ' + c.detail).join('\n');
+      }
+    }).catch(() => {
+      const el = document.getElementById('preflight-pill');
+      if (el) el.textContent = '🛫 Предполёт: недоступен';
+    });
 
     async function loadSettings() {
       const nav = document.getElementById('settings-nav');

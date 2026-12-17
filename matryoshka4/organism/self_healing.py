@@ -1020,6 +1020,24 @@ def api_status():
     })
 
 
+@self_healing_bp.route("/api/self-help/preflight", methods=["GET"])
+def api_preflight():
+    """Предполётный опрос по листу — та же система самовосстановления.
+
+    ?mode=quick — борт+ядро+память+речь (для входа в систему);
+    без параметра — полный лист (для загрузки/допуска).
+    Лист: docs/ОПРОСНЫЙ-ЛИСТ-ПЕРЕД-ПУСКОМ.md
+    """
+    import importlib.util
+    pf_path = WORKSPACE_ROOT / "matryoshka4" / "runtime" / "preflight.py"
+    spec = importlib.util.spec_from_file_location("m4_preflight", pf_path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mode = request.args.get("mode", "full")
+    report = mod.run_preflight(mode=mode, quiet=True)
+    return jsonify(report)
+
+
 # --- УПРАВЛЕНИЕ СПРАВОЧНИКАМИ И ИСТОЧНИКАМИ ЗНАНИЙ ---
 
 @self_healing_bp.route("/api/self-help/sources", methods=["GET"])

@@ -1,0 +1,442 @@
+#!/usr/bin/env python3
+"""ПРЕДПОЛЁТНЫЙ ОПРОС МАТРЁШКИ-4 — проверка всех систем перед запуском.
+
+Аналог опросного листа перед вылетом: каждая система опрашивается по
+листу, ответ фиксируется ✓/✗/⚠/–, итог — готовность борта к работе.
+
+От health.sh отличается ГЛУБИНОЙ: health.sh слушает ПОРТЫ, preflight
+проверяет ФУНКЦИИ — отвечает ли чат, есть ли книги, равен ли каталог
+реестру, жив ли эталон. Именно на функциях ловятся «исчезающие после
+сборки возможности» (порт горит, а ответа нет).
+
+Фазы (авиационный порядок):
+  0 БОРТ        — интерпретатор, venv, каталог=реестр, эталоны в репо
+  1 ЯДРО        — организм, хаб, CozoDB, ClickHouse
+  2 ПАМЯТЬ      — книжная библиотека, эталон Ганди, призраки, настройки
+  3 РЕЧЬ/СВЯЗЬ  — 5 чатов живыми ответами, TTS/STT
+  4 НАБЛЮДАЕМОСТЬ — OpenObserve, VictoriaMetrics, рефлексы, самовосстановление
+  5 ЦЕХ         — tb-core, IOTA, InvenTree, Робо-завод, COL-A
+  6 САМОВОССТАНОВЛЕНИЕ — дозор и автолечение на месте
+
+Запуск:
+  python3 matryoshka4/runtime/preflight.py            # полный опрос
+  python3 matryoshka4/runtime/preflight.py --quick    # борт+ядро+память+речь
+  python3 matryoshka4/runtime/preflight.py --json     # машинный вывод
+  python3 matryoshka4/runtime/preflight.py --groups internal,core
+
+Exit-код: 0 — борт готов; 1 — есть FAIL (для стартовых скриптов/watchdog).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import socket
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
+
+ROOT = Path(__file__).resolve().parent.parent.parent   # корень репо
+M4 = ROOT / "matryoshka4"
+# плоские импорты организма (book_worldview → book_parser) живут в organism/
+for _p in (str(ROOT), str(M4), str(M4 / "organism")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+DATA = M4 / "data" / "preflight"
+REPORT_PATH = DATA / "last.json"
+
+CANON_ORGANS = 86            # реестр ORGANS (ПАМЯТЬ §1а)
+CANON_CATALOG = 86           # module_catalog.json
+CANON_GANDI = {              # эталон книги Ганди (docs/КНИГА-ГАНДИ-…)
+    "layer": "foundation", "chunks": 69, "atoms": 499, "edges": 371,
+}
+
+OK, FAIL, WARN, SKIP = "OK", "FAIL", "WARN", "SKIP"
+
+
+def _http(url: str, data: Optional[bytes] = None, timeout: float = 6.0
+          ) -> Any:
+    """GET/POST → JSON-тело. Исключения не глотает — вызывающий ловит."""
+    req = urllib.request.Request(
+        url, data=data,
+        headers={"Content-Type": "application/json"} if data else {})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        raw = r.read()
+    return json.loads(raw)
+
+
+def _port(host: str, port: int, timeout: float = 1.5) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+# ── фаза 0: борт (внутренние проверки, без сети) ──────────────────────
+def check_interpreter() -> Dict[str, Any]:
+    v = sys.version_info
+    ok = v >= (3, 10)
+    return {"status": OK if ok else FAIL,
+            "detail": f"Python {v.major}.{v.minor}.{v.micro}"}
+
+
+def check_venv() -> Dict[str, Any]:
+    # PR #231: suite и скрипты должны ходить в .venv-m4, а не в системный python
+    venv = M4 / ".venv-m4" / "bin" / "python"
+    if venv.exists():
+        return {"status": OK, "detail": ".venv-m4 найден"}
+    if (M4 / ".venv").exists() or (ROOT / ".venv").exists():
+        return {"status": WARN, "detail": "venv есть, но не .venv-m4"}
+    return {"status": WARN, "detail": "venv не найден (системный python)"}
+
+
+def check_catalog_vs_registry() -> Dict[str, Any]:
+    try:
+        cat = json.loads(
+            (M4 / "core" / "hub" / "module_catalog.json")
+            .read_text(encoding="utf-8"))
+        n_cat = len(cat) if isinstance(cat, list) else len(
+            cat.get("modules", []))
+    except Exception as e:  # noqa: BLE001
+        return {"status": FAIL, "detail": f"каталог не читается: {e}"}
+    try:
+        sys.path.insert(0, str(ROOT))
+        from matryoshka4.organism.project_memory import ORGANS  # noqa: PLC0415
+        n_org = len(ORGANS)
+    except Exception as e:  # noqa: BLE001
+        return {"status": WARN, "detail": f"реестр не прочитан: {e}",
+                "catalog": n_cat}
+    if n_cat == n_org == CANON_CATALOG:
+        return {"status": OK, "detail": f"каталог {n_cat} = реестр {n_org}"}
+    return {"status": FAIL,
+            "detail": f"каталог {n_cat} ≠ реестр {n_org} ≠ канон "
+                      f"{CANON_CATALOG} — см. gen_catalog.py"}
+
+
+def check_gandi_reference_file() -> Dict[str, Any]:
+    f = ROOT / "93768617.epub"
+    if f.exists():
+        return {"status": OK, "detail": f"эталон Ганди на месте ({f.stat().st_size} б)"}
+    return {"status": WARN, "detail": "93768617.epub нет в корне (эталон инжеста)"}
+
+
+# ── фаза 1: ядро ──────────────────────────────────────────────────────
+def check_organism() -> Dict[str, Any]:
+    d = _http("http://127.0.0.1:8003/api/nano/book/status", timeout=8)
+    fmts = d.get("formats", [])
+    return {"status": OK if fmts else WARN,
+            "detail": f"организм :8003 отвечает, форматы {fmts}"}
+
+
+def check_hub() -> Dict[str, Any]:
+    d = _http("http://127.0.0.1:8200/api/modules", timeout=6)
+    n = len(d) if isinstance(d, list) else len(d.get("modules", []))
+    st = OK if n == CANON_CATALOG else FAIL
+    return {"status": st, "detail": f"хаб :8200, каталог {n} модулей"}
+
+
+def check_cozo() -> Dict[str, Any]:
+    if not _port("127.0.0.1", 8002):
+        return {"status": FAIL, "detail": "CozoDB :8002 не слушает"}
+    return {"status": OK, "detail": "CozoDB :8002 слушает"}
+
+
+def check_clickhouse() -> Dict[str, Any]:
+    if not _port("127.0.0.1", 8123):
+        return {"status": FAIL, "detail": "ClickHouse-шлюз :8123 не слушает"}
+    return {"status": OK, "detail": "ClickHouse-шлюз :8123 слушает"}
+
+
+# ── фаза 2: память ────────────────────────────────────────────────────
+def check_library() -> Dict[str, Any]:
+    d = _http("http://127.0.0.1:8003/api/nano/book/library", timeout=8)
+    books = d.get("books", d if isinstance(d, list) else [])
+    if not books:
+        return {"status": FAIL, "detail": "библиотека пуста — ни одной книги"}
+    gandi = [b for b in books if "хинд" in str(b.get("id", ""))]
+    if not gandi:
+        return {"status": WARN,
+                "detail": f"{len(books)} книг, эталона Ганди нет"}
+    g = gandi[0]
+    exp = CANON_GANDI
+    got = (g.get("layer"), g.get("chunks"), g.get("atoms"), g.get("edges"))
+    want = (exp["layer"], exp["chunks"], exp["atoms"], exp["edges"])
+    if got == want:
+        return {"status": OK,
+                "detail": f"{len(books)} книг, Ганди-эталон {got}"}
+    return {"status": FAIL,
+            "detail": f"Ганди разошёлся: {got} ≠ эталон {want} — перелить "
+                      f"слоем foundation"}
+
+
+def check_ghost_books() -> Dict[str, Any]:
+    """Призраки: рёбра/атомы удалённых книг не отвечают в чате."""
+    try:
+        import pycozo  # noqa: F401
+        from matryoshka4.organism.book_worldview import get_book_worldview  # noqa: PLC0415
+        bw = get_book_worldview()
+        lib = {b["id"] for b in bw.library()}
+        rows = bw.g.client.run(
+            "?[p_scale] := *living_edge{p_scale}")["rows"]
+        ghosts = {p for (p,) in rows
+                  if isinstance(p, str) and p.startswith("book:")
+                  and p not in lib}
+        if ghosts:
+            return {"status": FAIL,
+                    "detail": f"призрачные рёбра: {sorted(ghosts)[:3]} — "
+                              f"delete_book не почистил"}
+        return {"status": OK,
+                "detail": f"призраков нет (книг в библиотеке: {len(lib)})"}
+    except Exception as e:  # noqa: BLE001
+        return {"status": SKIP, "detail": f"граф недоступен: {e}"}
+
+
+def check_settings() -> Dict[str, Any]:
+    d = _http("http://127.0.0.1:8200/api/settings", timeout=6)
+    n = len(d) if isinstance(d, dict) else 0
+    return {"status": OK if n else WARN,
+            "detail": f"настройки модулей: {n} ключей"}
+
+
+# ── фаза 3: речь и связь (живые ответы) ──────────────────────────────
+def _chat(name: str, url: str, payload: Dict[str, Any],
+          expect: Optional[Callable[[Dict[str, Any]], bool]] = None,
+          note: str = "") -> Dict[str, Any]:
+    try:
+        d = _http(url, json.dumps(payload).encode(), timeout=25)
+    except Exception as e:  # noqa: BLE001
+        return {"status": FAIL, "detail": f"{name}: {str(e)[:90]}"}
+    answer = str(d.get("answer") or d.get("allies_verbal_response")
+                 or d.get("reply") or "")
+    if not answer and d.get("active_inference") is None:
+        return {"status": FAIL, "detail": f"{name}: пустой ответ {str(d)[:60]}"}
+    if expect and not expect(d):
+        return {"status": WARN, "detail": f"{name}: {note}"}
+    return {"status": OK, "detail": f"{name}: живой ответ"
+            + (f" ({note})" if note else "")}
+
+
+def check_cortex() -> Dict[str, Any]:
+    return _chat("cortex", "http://127.0.0.1:8003/api/organism/cortex/ask",
+                 {"question": "предполёт"})
+
+
+def check_nano_chat() -> Dict[str, Any]:
+    return _chat("nano/chat", "http://127.0.0.1:8003/api/nano/chat",
+                 {"message": "привет"})
+
+
+def check_daisy_chat() -> Dict[str, Any]:
+    # вето Ж — это РАБОЧИЙ ответ контура, не отказ
+    return _chat("daisy", "http://127.0.0.1:8003/api/nano/chat/daisy",
+                 {"message": "привет"})
+
+
+def check_self_help_chat() -> Dict[str, Any]:
+    return _chat("self-help", "http://127.0.0.1:8003/api/self-help/assistant/ask",
+                 {"text": "привет"})
+
+
+def check_allies_chat() -> Dict[str, Any]:
+    def canon(d: Dict[str, Any]) -> bool:
+        return "620 000" not in str(d)   # канон 4.8M, старое число — WARN
+    return _chat("allies", "http://127.0.0.1:8003/api/v1/allies/chat",
+                 {"question": "привет"}, expect=canon,
+                 note="канон 4.8M, в ответе старое 620k (neural_mesh:650/1032/1172)")
+
+
+def check_tts() -> Dict[str, Any]:
+    d = _http("http://127.0.0.1:8700/health", timeout=5)
+    return {"status": OK, "detail": f"TTS :8700 — {str(d)[:50]}"}
+
+
+def check_stt() -> Dict[str, Any]:
+    d = _http("http://127.0.0.1:8702/health", timeout=5)
+    return {"status": OK, "detail": f"STT :8702 — {str(d)[:50]}"}
+
+
+# ── фаза 4: наблюдаемость ─────────────────────────────────────────────
+def check_openobserve() -> Dict[str, Any]:
+    d = _http("http://127.0.0.1:5080/healthz", timeout=5)
+    return {"status": OK, "detail": "OpenObserve :5080 healthz"}
+
+
+def check_victoria() -> Dict[str, Any]:
+    try:
+        d = _http("http://127.0.0.1:8428/health", timeout=5)
+        return {"status": OK, "detail": f"VictoriaMetrics :8428 — {str(d)[:30]}"}
+    except json.JSONDecodeError:
+        # /health отдаёт плоский текст («up») — это живой ответ
+        return {"status": OK, "detail": "VictoriaMetrics :8428 — up"}
+
+
+def check_reflexes() -> Dict[str, Any]:
+    # у рефлексов нет /health — слушает сам порт
+    return {"status": OK if _port("127.0.0.1", 8099) else FAIL,
+            "detail": "рефлексы :8099"}
+
+
+def check_self_healing_status() -> Dict[str, Any]:
+    d = _http("http://127.0.0.1:8003/api/self-help/status", timeout=6)
+    auto = d.get("autonomous_mode")
+    return {"status": OK if auto else WARN,
+            "detail": f"самовосстановление: autonomous_mode={auto}, "
+                      f"healed={d.get('autonomous_healed_count', 0)}"}
+
+
+# ── фаза 5: цех ───────────────────────────────────────────────────────
+def _port_check(name: str, port: int) -> Dict[str, Any]:
+    alive = _port("127.0.0.1", port)
+    return {"status": OK if alive else FAIL, "detail": f"{name} :{port}"}
+
+
+def check_tb() -> Dict[str, Any]:
+    return _port_check("tb-core Catena-X", 3300)
+
+
+def check_iota() -> Dict[str, Any]:
+    return _port_check("IOTA-SDK ERP", 8081)
+
+
+def check_inventree() -> Dict[str, Any]:
+    return _port_check("InvenTree", 8001)
+
+
+def check_robo() -> Dict[str, Any]:
+    return _port_check("Робо-завод CozoDB", 8002)
+
+
+def check_cola() -> Dict[str, Any]:
+    return _port_check("COL-A нотариус", 9067)
+
+
+# ── реестр опросного листа ────────────────────────────────────────────
+GROUPS: Dict[str, List[tuple]] = {
+    "board": [  # 0 БОРТ
+        ("Борт.1", "Интерпретатор", check_interpreter),
+        ("Борт.2", "venv проекта", check_venv),
+        ("Борт.3", "Каталог = Реестр", check_catalog_vs_registry),
+        ("Борт.4", "Эталон Ганди в репо", check_gandi_reference_file),
+    ],
+    "core": [  # 1 ЯДРО
+        ("Ядро.1", "Организм :8003", check_organism),
+        ("Ядро.2", "Хаб :8200", check_hub),
+        ("Ядро.3", "CozoDB :8002", check_cozo),
+        ("Ядро.4", "ClickHouse :8123", check_clickhouse),
+    ],
+    "memory": [  # 2 ПАМЯТЬ
+        ("Память.1", "Книжная библиотека + эталон", check_library),
+        ("Память.2", "Призраки удалённых книг", check_ghost_books),
+        ("Память.3", "Настройки модулей", check_settings),
+    ],
+    "speech": [  # 3 РЕЧЬ/СВЯЗЬ
+        ("Речь.1", "Кортекс (VFE)", check_cortex),
+        ("Речь.2", "nano/chat (мост)", check_nano_chat),
+        ("Речь.3", "daisy (вето Ж)", check_daisy_chat),
+        ("Речь.4", "self-help (ассистент)", check_self_help_chat),
+        ("Речь.5", "allies (4.8M канон)", check_allies_chat),
+        ("Речь.6", "TTS :8700", check_tts),
+        ("Речь.7", "STT :8702", check_stt),
+    ],
+    "observe": [  # 4 НАБЛЮДАЕМОСТЬ
+        ("Набл.1", "OpenObserve :5080", check_openobserve),
+        ("Набл.2", "VictoriaMetrics :8428", check_victoria),
+        ("Набл.3", "Рефлексы :8099", check_reflexes),
+        ("Набл.4", "Самовосстановление", check_self_healing_status),
+    ],
+    "shop": [  # 5 ЦЕХ
+        ("Цех.1", "tb-core :3300", check_tb),
+        ("Цех.2", "IOTA :8081", check_iota),
+        ("Цех.3", "InvenTree :8001", check_inventree),
+        ("Цех.4", "Робо-завод :8002", check_robo),
+        ("Цех.5", "COL-A :9067", check_cola),
+    ],
+}
+
+QUICK_GROUPS = ["board", "core", "memory", "speech"]
+
+_MARK = {OK: "✓", FAIL: "✗", WARN: "⚠", SKIP: "–"}
+
+
+def run_preflight(mode: str = "full",
+                  groups: Optional[List[str]] = None,
+                  quiet: bool = False) -> Dict[str, Any]:
+    """Прогон опросного листа. Возвращает отчёт {…, checks[], summary}."""
+    names = groups or (QUICK_GROUPS if mode == "quick" else list(GROUPS))
+    checks: List[Dict[str, Any]] = []
+    t0 = time.time()
+    for g in names:
+        for cid, title, fn in GROUPS[g]:
+            started = time.time()
+            try:
+                res = fn()
+            except Exception as e:  # noqa: BLE001 — опрос не должен падать
+                res = {"status": FAIL, "detail": f"исключение: {str(e)[:100]}"}
+            checks.append({
+                "id": cid, "group": g, "title": title,
+                "status": res.get("status", FAIL),
+                "detail": res.get("detail", ""),
+                "ms": int((time.time() - started) * 1000),
+            })
+            if not quiet:
+                print(f"  {_MARK.get(checks[-1]['status'], '?')} "
+                      f"{cid:9} {title:28} {checks[-1]['detail'][:70]}")
+    summary = {
+        "OK": sum(1 for c in checks if c["status"] == OK),
+        "FAIL": sum(1 for c in checks if c["status"] == FAIL),
+        "WARN": sum(1 for c in checks if c["status"] == WARN),
+        "SKIP": sum(1 for c in checks if c["status"] == SKIP),
+        "total": len(checks),
+        "duration_ms": int((time.time() - t0) * 1000),
+        "ready": all(c["status"] != FAIL for c in checks),
+        "mode": mode, "groups": names,
+        "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+    }
+    report = {"summary": summary, "checks": checks}
+    try:
+        DATA.mkdir(parents=True, exist_ok=True)
+        REPORT_PATH.write_text(
+            json.dumps(report, ensure_ascii=False, indent=1),
+            encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
+    return report
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    ap = argparse.ArgumentParser(description="Предполётный опрос Матрёшки-4")
+    ap.add_argument("--quick", action="store_true",
+                    help="только борт+ядро+память+речь")
+    ap.add_argument("--groups", help="список групп через запятую")
+    ap.add_argument("--json", action="store_true", help="вывод JSON")
+    ap.add_argument("--quiet", action="store_true", help="без таблицы")
+    args = ap.parse_args(argv)
+
+    groups = [g.strip() for g in args.groups.split(",")] if args.groups else None
+    mode = "quick" if args.quick else "full"
+    if not args.quiet and not args.json:
+        print("═" * 62)
+        print("  МАТРЁШКА-4 // ПРЕДПОЛЁТНЫЙ ОПРОС "
+              f"({'быстрый' if args.quick else 'полный'})")
+        print("═" * 62)
+    report = run_preflight(mode=mode, groups=groups, quiet=args.quiet or args.json)
+    s = report["summary"]
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=1))
+    else:
+        print("─" * 62)
+        print(f"  ИТОГО: ✓ {s['OK']}   ✗ {s['FAIL']}   ⚠ {s['WARN']}   "
+              f"– {s['SKIP']}   из {s['total']}   ({s['duration_ms']} мс)")
+        verdict = ("ГОТОВ К ВЫЛЕТУ ✓" if s["ready"]
+                   else "НЕ ГОТОВ ✗ — см. строки ✗ выше")
+        print(f"  БОРТ {verdict}")
+        print(f"  Отчёт: {REPORT_PATH}")
+        print("─" * 62)
+    return 0 if s["ready"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
