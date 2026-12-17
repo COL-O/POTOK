@@ -29,7 +29,7 @@ class TestPreflightList(unittest.TestCase):
         ядро, сборка (в корпусе vs на складе), память, речь,
         наблюдаемость, цех, инвентарь записанных фактов."""
         expected = {"board", "scheme", "core", "assembly", "memory",
-                    "speech", "observe", "shop", "inventory"}
+                    "speech", "flight", "observe", "shop", "inventory"}
         self.assertEqual(set(GROUPS), expected)
         self.assertEqual(QUICK_GROUPS,
                          ["board", "scheme", "core", "memory", "speech"])
@@ -44,6 +44,12 @@ class TestPreflightList(unittest.TestCase):
         self.assertEqual(pf.CANON_MODULE_MAP, 168)
         self.assertEqual(pf.CANON_MODELS, 4_800_000)
         self.assertGreaterEqual(len(pf.LINE_PORTS), 15)
+
+    def test_quick_never_flies_or_mutates(self):
+        """Быстрый вход не пишет в базу: полёт (загрузка/удаление книги)
+        только в полном режиме."""
+        report = run_preflight(groups=["flight"], mode="quick", quiet=True)
+        self.assertEqual(report["checks"][0]["status"], SKIP)
 
     def test_quick_skips_heavy_presence(self):
         """Быстрый вход не поднимает4.8M моделей — присутствие в SKIP."""
