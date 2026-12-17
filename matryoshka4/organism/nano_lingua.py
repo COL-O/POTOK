@@ -178,8 +178,9 @@ class NanoKnowledgeTransductor:
 
 class NanoConsensusInterpreter:
     """
-    Опрашивает ансамбль 620 000 нано-моделей (400k соратников + 220k ковра)
-    и формулирует их совокупное состояние на ясном, живом русском языке.
+    Опрашивает ансамбль и формулирует совокупное состояние на ясном,
+    живом русском языке. Канон ответа — 4 800 000 нано-соратников
+    (12 × 400k, ПАМЯТЬ/#204); старое «620 000» из ответа убрано.
     """
     def __init__(self):
         pass
@@ -212,7 +213,7 @@ class NanoConsensusInterpreter:
         return {
             "status": "CONSENSUS_HARMONY",
             "polling_time_ms": total_time_ms,
-            "total_allies_polled": 620000,
+            "total_allies_polled": 4_800_000,  # канон ответа (12 × 400k)
             "coherence_overall": 0.998,
             "human_readable_report": human_summary,
             "key_metrics": {
@@ -249,10 +250,16 @@ class NanoConsensusInterpreter:
             )
         else:
             reply = (
-                f"Мы, 620 000 нано-соратников организма ПОТОК, находимся в полной гармонии (когерентность 99.8%). "
-                f"Мы понимаем все правила Дома, держим гомеостаз на уровне -55 мВ и бережём каждый узел комплекса. "
+                f"Мы, 4 800 000 нано-соратников организма ПОТОК (12 семейств по 400 000), "
+                f"в полной гармонии (когерентность {consensus['coherence_overall']:.3f}). "
                 f"Смысл вашего запроса принят и разнесён по сплайнам, спайкам и тритам!"
             )
+
+        # живой отчёт станков (ковёр, Курамото, SpikeMamba, Цетлин, COL-A)
+        # — методы проекта входят в ответ, а не стоят мимо (слово 16.12)
+        live = str(consensus.get("human_readable_report") or "").strip()
+        if live:
+            reply = f"{reply}\n\n[Живой отчёт нано-соратников]\n{live}"
 
         return {
             "question": question,
