@@ -681,12 +681,143 @@ def check_chats_distinct() -> Dict[str, Any]:
             "detail": "5 чатов, каждый своим источником (тексты различны)"}
 
 
+# ── инвентарь МЕТОДОВ обработки ответа (слово 16.12) ───────────────────
+# (метод, школа, модуль, где применяется в СБОРКЕ ответа чата;
+#  пусто = разработ стоит в проекте, но в ответ чата не попал)
+METHODS: List[Tuple[str, str, str, str]] = [
+    # ── в сборке ответа чата ──
+    ("Пморфология pymorphy3", "российская школа NLP", "book_parser.py",
+     "nano:лемматайзер"),
+    ("Изоморфизм Бонгарда", "советский (Бонгард, 1967)", "nature_bridge.py",
+     "nano:4D-мост"),
+    ("Сборка по Леонтьеву (образ → программа)", "советский (Леонтьев)",
+     "nature_bridge.synthesize_answer", "nano:синтез"),
+    ("Статусы Брусенцова (статус 0)", "советский (Брусенцов)",
+     "nature_bridge.py", "nano:статус"),
+    ("IDF-взвешивание лемм", "классика IR", "nature_bridge.find_quote",
+     "nano:цитата"),
+    ("Косинусная векторная близость", "современная семантика",
+     "nature_bridge.py", "nano:мост+цитата"),
+    ("Эпистемический иммунитет (правда знаний)", "проектный",
+     "belief_immune.py", "nano:иммунитет"),
+    ("Диалоговый контекст сессии", "проектный", "nature_bridge._SESSIONS",
+     "nano:контекст"),
+    ("4D-координаты Др-Ракон (Z, роль)", "проектный", "space4d/drakon4d",
+     "nano:мост"),
+    ("HDC-гипервекторы Канервы (паспорт 512)", "современная (Канерва)",
+     "hdc_semantic_space.py", "daisy:паспорт"),
+    ("Фрактальный маршрут ответа", "проектный", "daisy_chat.py",
+     "daisy:маршрут"),
+    ("Консенсус-вето Ж (протокол 16Б)", "проектный", "daisy_chat.py",
+     "daisy:консенсус"),
+    ("Правила (rule-based запасная цепочка)", "классика ИИ",
+     "nano_chat.answer", "daisy:запасная цепочка"),
+    ("Активный вывод Фристона (VFE/surprise)", "современная (Фристон)",
+     "cortex.py", "cortex:VFE"),
+    ("Нейро-союз neural_mesh", "проектный", "neural_mesh.py",
+     "allies:ответ"),
+    # ── СТОЯТ В ПРОЕКТЕ, В ОТВЕТ ЧАТА НЕ ПОПАЛИ ──
+    ("Машина Тетслина", "российско-финская (Тетслин)", "tsetlin_machine.py",
+     ""),
+    ("ГМДХ/МГУА Ивахненко", "советский (Ивахненко)", "gmdh_formula.py, mgua_exam.py",
+     ""),
+    ("Бинарные нейросети BNN + popcount", "современная", "bnn_layer.py, popcount_c.py",
+     ""),
+    ("Ковёр GoKAN/CfC/NCA", "современная", "nano_kan.py, nano_cfc.py, polyphonic_biocenosis.py",
+     ""),
+    ("Резервуарный компьютеринг", "современная", "reservoir_prc.py", ""),
+    ("WANN (weight-agnostic networks)", "современная",
+     "wann_ff_symbiosis.py", ""),
+    ("Тернарный/фрактальный HDC-движок", "современная",
+     "ternary_engine.py, fractal_matryoshka.py", ""),
+    ("Сон-консолидация памяти", "проектный (био-аналогия)",
+     "sleep_consolidator.py", ""),
+    ("Стиль-синтез и разворачивание речи", "проектный",
+     "style_synth.py, speech_unroll.py", ""),
+    ("Пчелиная навигация и внимание", "проектный (био)",
+     "bee_nav.py, bee_attention.py", ""),
+    ("Рой/стая (swarm, flock)", "проектный (био)",
+     "swarm_colony.py, flock_sim.py", ""),
+    ("Лексикон Шведовой–Жинкина", "российская семантика",
+     "cozo_shvedova_lexicon.py", ""),
+]
+METHODS_IN_CHAT = [m for m in METHODS if m[3]]
+METHODS_IDLE = [m for m in METHODS if not m[3]]
+
+
+def _methods_report(alive: Dict[str, bool]) -> Tuple[bool, str]:
+    """Чистая сверка полноты сборки: каждая группа методов, заявленная
+    в ответе чата, обязана быть живой. Умеет падать — на этом тесты."""
+    dead = [g for g, ok in alive.items() if not ok]
+    if dead:
+        names = []
+        for m in METHODS_IN_CHAT:
+            if m[3].split(":")[0] in dead:
+                names.append(m[0])
+        return False, (f"в сборке умерли группы {', '.join(dead)} — "
+                       f"вышли из ответа: {', '.join(names[:4])}")
+    return True, (f"в сборке {len(METHODS_IN_CHAT)}/{len(METHODS)} методов; "
+                  f"стоят мимо чата {len(METHODS_IDLE)}: "
+                  + ", ".join(m[0] for m in METHODS_IDLE[:4]) + "…")
+
+
+def check_answer_methods() -> Dict[str, Any]:
+    """Полёт.4: полнота сборки — сколько методов проекта (от советских
+    до современных) реально применяется в ответе чата; разработы, стоящие
+    мимо сборки, показываются явно (иначе ответ теста ущербный)."""
+    if _MODE["value"] != "full":
+        return {"status": SKIP,
+                "detail": "быстрый режим — инвентарь методов в полном"}
+    import uuid as _uuid
+    alive: Dict[str, bool] = {}
+    # nano-цепь: трасса сборки живёт → pymorphy/Бонгард/Леонтьев/Брусенцов/
+    # IDF/cosine/иммунитет/контекст/4D крутятся
+    try:
+        d = _http("http://127.0.0.1:8003/api/nano/chat",
+                  json.dumps({"message": "Что такое самоуправление?",
+                              "trace": True,
+                              "session_id": f"methods-{_uuid.uuid4().hex[:8]}"}
+                             ).encode(), timeout=25)
+        a = d.get("assembly") or {}
+        alive["nano"] = bool(a.get("links")) and (a.get("parts") or 0) >= 4
+    except Exception:  # noqa: BLE001
+        alive["nano"] = False
+    # daisy: HDC+фрактал+консенсус+правила-цепочка
+    try:
+        d = _http("http://127.0.0.1:8003/api/nano/chat/daisy",
+                  json.dumps({"message": "привет"}).encode(), timeout=25)
+        alive["daisy"] = bool(str(d.get("answer") or d.get("veto")
+                                  or d.get("status") or ""))
+    except Exception:  # noqa: BLE001
+        alive["daisy"] = False
+    # cortex: Фристон VFE
+    try:
+        d = _http("http://127.0.0.1:8003/api/organism/cortex/ask",
+                  json.dumps({"question": "предполёт"}).encode(), timeout=25)
+        alive["cortex"] = d.get("active_inference") is not None
+    except Exception:  # noqa: BLE001
+        alive["cortex"] = False
+    # allies: neural_mesh
+    try:
+        d = _http("http://127.0.0.1:8003/api/v1/allies/chat",
+                  json.dumps({"question": "привет"}).encode(), timeout=25)
+        alive["allies"] = bool(str(d.get("allies_verbal_response")
+                                   or d.get("answer") or ""))
+    except Exception:  # noqa: BLE001
+        alive["allies"] = False
+    ok, msg = _methods_report(alive)
+    if not ok:
+        return {"status": FAIL, "detail": msg}
+    return {"status": OK, "detail": msg}
+
+
 # ── реестр опросного листа ────────────────────────────────────────────
 GROUPS: Dict[str, List[tuple]] = {
     "flight": [  # ПОЛЁТ: система летит, а не деталь на складе
         ("Полёт.1", "Книга→база→чат→чистка", check_flight),
         ("Полёт.2", "Эталонная сборка ответа", check_answer_assembly),
         ("Полёт.3", "5 чатов — каждый своим", check_chats_distinct),
+        ("Полёт.4", "Полнота методов в сборке", check_answer_methods),
     ],
     "scheme": [  # КОНСТРУКТОР: схема и пробирник
         ("Схем.1", "Схема Д-РА-КОН 164/492", check_scheme),
