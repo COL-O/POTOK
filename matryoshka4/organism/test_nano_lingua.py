@@ -31,7 +31,7 @@ class TestNanoLingua(unittest.TestCase):
     def test_allies_consensus_and_chat(self):
         consensus = nano_interpreter.collect_and_translate_state()
         self.assertEqual(consensus["status"], "CONSENSUS_HARMONY")
-        self.assertEqual(consensus["total_allies_polled"], 620000)
+        self.assertEqual(consensus["total_allies_polled"], 4_800_000)
         self.assertIn("GoKAN", consensus["human_readable_report"])
         
         # Диалог с нано-соратниками

@@ -233,8 +233,7 @@ def _chat(name: str, url: str, payload: Dict[str, Any],
         return {"status": FAIL, "detail": f"{name}: пустой ответ {str(d)[:60]}"}
     if expect and not expect(d):
         return {"status": WARN, "detail": f"{name}: {note}"}
-    return {"status": OK, "detail": f"{name}: живой ответ"
-            + (f" ({note})" if note else "")}
+    return {"status": OK, "detail": f"{name}: живой ответ"}
 
 
 def check_cortex() -> Dict[str, Any]:
