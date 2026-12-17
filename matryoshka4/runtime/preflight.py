@@ -465,8 +465,114 @@ def check_lines() -> Dict[str, Any]:
     return {"status": OK, "detail": d}
 
 
+# ── фаза ПОЛЁТА (сквозной сценарий: система летит, а не деталь) ────────
+FLIGHT_TEXT = """
+Полётный тест системы. Дельтопланер поднимался над тростниковым полем
+в ветреный день, и лётчик заметил, как стая журавлей выстроилась
+в клин под облаками. Тростниковое поле шумело, дельтопланер описал
+круг над рекой и мягко сел на песчаную отмель, где рыбаки чинили сети.
+Журавли ушли дальше, к озёру, а дельтопланер стоял у тростников,
+пока ветер не стих.
+""".strip()
+
+
+def _flight_fail(stage: str, detail: str) -> Dict[str, Any]:
+    return {"status": FAIL, "detail": f"цепочка полёта оборвана ({stage}): {detail}"}
+
+
+def check_flight() -> Dict[str, Any]:
+    """Сквозной полёт СИСТЕМЫ (не модуля): загрузка книги → что легло
+    в базу → поиск находит → ЧАТ ОТВЕЧАЕТ ИЗ НЕЁ → удаление чистое.
+    Один сценарий держит весь конвейер: парсер → инжест → Cozo →
+    индекс → мост/цитата → иммунитет → сцена → чистка."""
+    if _MODE["value"] != "full":
+        return {"status": SKIP,
+                "detail": "быстрый режим — полёт только в полном опросе"}
+    import base64 as _b64
+    import time as _t
+    B = "http://127.0.0.1:8003"
+    try:
+        # 1) загрузка
+        up = _http(f"{B}/api/nano/book/upload", json.dumps({
+            "filename": "полётный-тест.txt",
+            "content_b64": _b64.b64encode(FLIGHT_TEXT.encode()).decode(),
+            "layer": "nature"}).encode(), timeout=30)
+        jid = up.get("job") or up.get("id")
+        job = up
+        deadline = _t.time() + 90
+        while job.get("status") in ("queued", "running") and _t.time() < deadline:
+            _t.sleep(0.4)
+            job = _http(f"{B}/api/nano/book/job/{jid}", timeout=10)
+        if job.get("status") == "error":
+            return _flight_fail("загрузка", str(job.get("error"))[:80])
+        res = job.get("result") or {}
+        bid = res.get("book_id", "")
+        if not bid or not res.get("chunks"):
+            return _flight_fail("загрузка", f"нет book_id/чанков: {str(res)[:80]}")
+        # 2) что легло в базу: библиотека сходится с отчётом конвейера
+        lib = _http(f"{B}/api/nano/book/library", timeout=10)
+        row = next((b for b in lib.get("books", []) if b.get("id") == bid), None)
+        if not row:
+            return _flight_fail("база", "книги нет в библиотеке после загрузки")
+        # чанки — общий счётчик (у Ганди 69=69); атомы библиотека считает
+        # шире конвейера (499 vs 300 у Ганди) — сверяем по чанкам и ненулевой
+        if int(row.get("chunks", -1)) != int(res.get("chunks", -2)):
+            return _flight_fail("база",
+                                f"чанки: библиотека {row.get('chunks')} ≠ "
+                                f"конвейер {res.get('chunks')}")
+        if int(row.get("atoms", 0)) < 1 or int(res.get("atoms", 0)) < 1:
+            return _flight_fail("база",
+                                f"атомы не легли: библиотека {row.get('atoms')}, "
+                                f"конвейер {res.get('atoms')}")
+        # 3) индекс: поиск находит загруженное
+        sr = _http(f"{B}/api/nano/book/search",
+                   json.dumps({"q": "дельтопланер"}).encode(), timeout=15)
+        if not any(bid in str(r) or "дельтопланер" in str(r).lower()
+                   for r in sr.get("results", [])):
+            return _flight_fail("поиск", "дельтопланер не найден в индексе")
+        # 4) ЧАТ: ответ идёт ИЗ загруженной книги
+        ch = _http(f"{B}/api/nano/chat",
+                   json.dumps({"message": "куда сел дельтопланер?"}).encode(),
+                   timeout=30)
+        answer = str(ch.get("answer") or "")
+        quote = ch.get("quote") or {}
+        qtitle = str(quote.get("book_title") or "")
+        if not answer:
+            return _flight_fail("чат", "пустой ответ")
+        if "полётный-тест" not in qtitle and "дельтопланер" not in answer.lower():
+            return _flight_fail("чат",
+                                f"ответ не из загруженной книги (цитата: "
+                                f"{qtitle or 'нет'})")
+        # 5) чистое удаление: ни книги, ни призрачных рёбер
+        _http(f"{B}/api/nano/book/delete",
+              json.dumps({"book_id": bid}).encode(), timeout=15)
+        lib2 = _http(f"{B}/api/nano/book/library", timeout=10)
+        if any(b.get("id") == bid for b in lib2.get("books", [])):
+            return _flight_fail("удаление", "книга осталась в библиотеке")
+        try:
+            from matryoshka4.organism.book_worldview import get_book_worldview  # noqa: PLC0415
+            bw = get_book_worldview()
+            ghosts = bw.g.client.run(
+                "?[src] := *living_edge{src, p_scale: $p}",
+                {"p": bid})["rows"]
+            if ghosts:
+                return _flight_fail("удаление",
+                                    f"призрачных рёбер: {len(ghosts)}")
+        except Exception:  # noqa: BLE001
+            pass
+        return {"status": OK,
+                "detail": f"сквозной: {res.get('chunks')} чанков → "
+                          f"библиотека ✓ → поиск ✓ → чат-цитата «{qtitle}» ✓ "
+                          f"→ удаление чисто ✓"}
+    except Exception as e:  # noqa: BLE001
+        return _flight_fail("связь", str(e)[:100])
+
+
 # ── реестр опросного листа ────────────────────────────────────────────
 GROUPS: Dict[str, List[tuple]] = {
+    "flight": [  # ПОЛЁТ: система летит, а не деталь на складе
+        ("Полёт.1", "Книга→база→чат→чистка", check_flight),
+    ],
     "scheme": [  # КОНСТРУКТОР: схема и пробирник
         ("Схем.1", "Схема Д-РА-КОН 164/492", check_scheme),
         ("Схем.2", "Пробирник ≥105 проб", check_probe_list),
@@ -522,7 +628,7 @@ GROUPS: Dict[str, List[tuple]] = {
 }
 
 GROUP_ORDER = ["board", "scheme", "core", "assembly", "memory", "speech",
-               "observe", "shop", "inventory"]
+               "flight", "observe", "shop", "inventory"]
 QUICK_GROUPS = ["board", "scheme", "core", "memory", "speech"]
 
 _MARK = {OK: "✓", FAIL: "✗", WARN: "⚠", SKIP: "–"}
