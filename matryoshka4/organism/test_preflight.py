@@ -17,7 +17,7 @@ if str(ROOT) not in sys.path:
 
 from matryoshka4.runtime.preflight import (  # noqa: E402
     GROUPS, QUICK_GROUPS, OK, FAIL, WARN, SKIP,
-    run_preflight, _port,
+    run_preflight, _port, _verify_assembly,
 )
 
 
@@ -50,6 +50,80 @@ class TestPreflightList(unittest.TestCase):
         только в полном режиме."""
         report = run_preflight(groups=["flight"], mode="quick", quiet=True)
         self.assertEqual(report["checks"][0]["status"], SKIP)
+
+    # ── трасса СБОРКИ ответа: тесты обязаны уметь падать ──────────────
+    def _good_assembly(self):
+        return {
+            "links": [
+                {"link": "лемматайзер", "ok": True, "detail": "4 лемм"},
+                {"link": "вектора нод книги", "ok": True, "detail": "ноды"},
+                {"link": "иммунитет (правда знаний)", "ok": True,
+                 "detail": "truth=1.00"},
+                {"link": "4D-мост", "ok": True,
+                 "detail": "изоморфизм 0.68, роль граница, Z=2"},
+                {"link": "цитата из книги", "ok": True,
+                 "detail": "score 0.6, «Хинд Сварадж»"},
+                {"link": "контекст сессии", "ok": False,
+                 "detail": "первый ход — контекста ещё нет"},
+            ],
+            "parts": 5, "expected": 6, "why": "закон", "status": "law"}
+
+    def test_verify_assembly_accepts_good_trace(self):
+        ok, msg = _verify_assembly(self._good_assembly(),
+                                   expect_book="Хинд")
+        self.assertTrue(ok, msg)
+
+    def test_verify_assembly_fails_when_link_dies(self):
+        """Модуль замолчал в сборке → тест ДОЛЖЕН упасть и назвать звено."""
+        a = self._good_assembly()
+        a["links"][3] = {"link": "4D-мост", "ok": False, "detail": "моста нет"}
+        a["links"][4] = {"link": "цитата из книги", "ok": False,
+                         "detail": "не набрала MIN_QUOTE"}
+        a["parts"] = 3
+        ok, msg = _verify_assembly(a, expect_book="Хинд")
+        self.assertFalse(ok)
+        self.assertIn("4D-мост", msg)
+
+    def test_verify_assembly_fails_on_silent_link(self):
+        """Не участвовало без причины → падаем (иначе «всё всегда хорошо»)."""
+        a = self._good_assembly()
+        a["links"][4] = {"link": "цитата из книги", "ok": False, "detail": ""}
+        a["parts"] = 4
+        ok, msg = _verify_assembly(a)
+        self.assertFalse(ok)
+        self.assertIn("БЕЗ причины", msg)
+
+    def test_verify_assembly_fails_when_not_etalon(self):
+        """Ответ не из эталонной книги → падаем: сборка не по канону."""
+        a = self._good_assembly()
+        a["links"][4]["detail"] = "score 0.4, «Притча о роще»"
+        ok, msg = _verify_assembly(a, expect_book="Хинд")
+        self.assertFalse(ok)
+        self.assertIn("эталон", msg)
+
+    def test_verify_assembly_fails_on_low_participation(self):
+        """Участвовало меньше половины звеньев → падаем."""
+        a = self._good_assembly()
+        for i in (1, 2, 3, 4, 5):
+            a["links"][i]["ok"] = False
+            a["links"][i]["detail"] = "причина"
+        a["parts"] = 1
+        ok, msg = _verify_assembly(a, min_parts=4)
+        self.assertFalse(ok)
+        self.assertIn("лишь 1/6", msg)
+
+    def test_build_assembly_marks_reasons(self):
+        """Живой построитель трассы: у молчащих звеньев есть причина."""
+        from matryoshka4.organism import nature_bridge as nb
+        a = nb.build_assembly("просто тест", "",
+                              {"status": "hypothesis"})
+        self.assertGreaterEqual(len(a["links"]), 5)
+        self.assertEqual(a["parts"],
+                         sum(1 for l in a["links"] if l["ok"]))
+        for l in a["links"]:
+            if not l["ok"]:
+                self.assertTrue(str(l["detail"]).strip(),
+                                f"звено {l['link']} молчит без причины")
 
     def test_quick_skips_heavy_presence(self):
         """Быстрый вход не поднимает4.8M моделей — присутствие в SKIP."""
