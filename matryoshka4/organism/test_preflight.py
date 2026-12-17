@@ -125,6 +125,38 @@ class TestPreflightList(unittest.TestCase):
                 self.assertTrue(str(l["detail"]).strip(),
                                 f"звено {l['link']} молчит без причины")
 
+    # ── инвентарь методов: полнота сборки ответа ──────────────────────
+    def test_methods_inventory_is_complete(self):
+        """Инвентарь: >20 методов, у каждого школа/модуль/флаг сборки;
+        стоящие мимо чата НЕ спрятаны (иначе тест врёт о полноте)."""
+        from matryoshka4.runtime.preflight import (  # noqa: PLC0415
+            METHODS, METHODS_IN_CHAT, METHODS_IDLE)
+        self.assertGreater(len(METHODS), 20, "обещано больше 20 методов")
+        for m in METHODS:
+            self.assertEqual(len(m), 4)
+            self.assertTrue(m[0] and m[1] and m[2], f"дыра в инвентаре: {m}")
+        self.assertEqual(len(METHODS_IN_CHAT) + len(METHODS_IDLE),
+                         len(METHODS))
+        self.assertGreaterEqual(len(METHODS_IN_CHAT), 10)
+        self.assertGreaterEqual(len(METHODS_IDLE), 5,
+                                "стоящие мимо должны быть видны")
+        # советская школа обязана быть представлена
+        soviet = [m for m in METHODS if "совет" in m[1]]
+        self.assertGreaterEqual(len(soviet), 4)
+
+    def test_methods_report_fails_when_group_dies(self):
+        """Умерла группа методов в сборке → тест падает с именами."""
+        from matryoshka4.runtime.preflight import _methods_report  # noqa: PLC0415
+        ok, msg = _methods_report({"nano": True, "daisy": True,
+                                   "cortex": True, "allies": True})
+        self.assertTrue(ok, msg)
+        self.assertIn("15/27", msg)
+        ok, msg = _methods_report({"nano": False, "daisy": True,
+                                   "cortex": True, "allies": True})
+        self.assertFalse(ok)
+        self.assertIn("nano", msg)
+        self.assertIn("Бонгард", msg)   # имя вышедшего метода
+
     def test_quick_skips_heavy_presence(self):
         """Быстрый вход не поднимает4.8M моделей — присутствие в SKIP."""
         report = run_preflight(groups=["assembly"], mode="quick", quiet=True)
