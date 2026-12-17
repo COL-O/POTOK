@@ -313,6 +313,84 @@ def synthesize_answer(question: str,
             "quote": quote, "candidates": cands[1:]}
 
 
+def build_assembly(question: str, ctx: str,
+                   out: Dict[str, Any]) -> Dict[str, Any]:
+    """Трасса СБОРКИ ответа (слово 16.12): какие звенья участвовали,
+    сколько модулей повлияло, что не участвовало и ПОЧЕМУ ответ такой.
+    Диагностика не меняет сам ответ — читает его поля и дешёвые
+    повторные срезы тех же источников."""
+    links: List[Dict[str, Any]] = []
+    # 1 лемматайзер
+    try:
+        lems = list(dict.fromkeys(lemmatize(question)))
+    except Exception:  # noqa: BLE001
+        lems = []
+    links.append({"link": "лемматайзер", "ok": bool(lems),
+                  "detail": f"{len(lems)} лемм" if lems
+                  else "леммы не выделились"})
+    # 2 вектора нод книги (или текстовый фолбэк)
+    node_vec = False
+    try:
+        bw = get_book_worldview()
+        for l in lems[:12]:
+            n = bw.g.get_node(f"n:{l}")
+            if n and n["image"].get("vec"):
+                node_vec = True
+                break
+    except Exception:  # noqa: BLE001
+        pass
+    links.append({"link": "вектора нод книги", "ok": True,
+                  "detail": "ноды по леммам" if node_vec
+                  else "текстовый вектор (фолбэк)"})
+    # 3 иммунитет — правда знаний лучшего кандидата
+    truth_detail = "не считался"
+    truth_ok = False
+    try:
+        immune = get_belief_immune()
+        atom_id = ((out.get("bridge") or {}).get("atom")
+                   or (out.get("quote") or {}).get("lemma"))
+        if atom_id:
+            tw = immune.truth_weight(atom_id)["weight"]
+            truth_detail, truth_ok = f"truth={tw:.2f}", True
+    except Exception:  # noqa: BLE001
+        pass
+    links.append({"link": "иммунитет (правда знаний)", "ok": truth_ok,
+                  "detail": truth_detail})
+    # 4 мост 4D
+    br = out.get("bridge")
+    if br:
+        links.append({"link": "4D-мост", "ok": True,
+                      "detail": f"изоморфизм {br.get('sim')}, роль "
+                                f"{br.get('role')}, Z={br.get('z')}"})
+    else:
+        links.append({"link": "4D-мост", "ok": False,
+                      "detail": "не найден: sim < MIN_SIM или нет "
+                                "природных атомов под вопрос"})
+    # 5 цитата
+    qt = out.get("quote")
+    if qt:
+        links.append({"link": "цитата из книги", "ok": True,
+                      "detail": f"score {qt.get('score')}, "
+                                f"«{qt.get('book_title')}»"})
+    else:
+        links.append({"link": "цитата из книги", "ok": False,
+                      "detail": f"не набрала MIN_QUOTE ({MIN_QUOTE}) "
+                                f"или книг нет"})
+    # 6 контекст сессии
+    links.append({"link": "контекст сессии", "ok": bool(ctx),
+                  "detail": f"{len(ctx)} симв. контекста" if ctx
+                  else "первый ход — контекста ещё нет"})
+    # 7 итоговый статус — почему ответ ИМЕННО такой
+    status = out.get("status", "?")
+    why = {"law": "ответ собран как закон: мост + цитата",
+           "quote": "моста нет — ответ из цитаты книги",
+           "hypothesis": "нет ни моста, ни цитаты — честный статус 0",
+           }.get(status, status)
+    parts = sum(1 for l in links if l["ok"])
+    return {"links": links, "parts": parts, "expected": len(links),
+            "why": why, "status": status}
+
+
 # ── REST ────────────────────────────────────────────────────────────────
 try:
     from .book_parser import book_bp  # noqa: E402
@@ -369,6 +447,9 @@ def _chat():
             ctx = " ".join(t["text"] for t in hist[-2:]
                            if t.get("role") == "user")
     out = synthesize_answer(msg, context=ctx)
+    if d.get("trace"):
+        # трасса сборки: что участвовало, сколько звеньев, почему такой ответ
+        out["assembly"] = build_assembly(msg, ctx, out)
     with _SESS_LOCK:
         hist.append({"role": "user", "text": msg})
         hist.append({"role": "bot", "text": out["answer"],

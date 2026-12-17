@@ -36,7 +36,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent.parent   # корень репо
 M4 = ROOT / "matryoshka4"
@@ -568,10 +568,125 @@ def check_flight() -> Dict[str, Any]:
         return _flight_fail("связь", str(e)[:100])
 
 
+def _verify_assembly(a: Optional[Dict[str, Any]],
+                     expect_book: str = "",
+                     min_parts: int = 4) -> Tuple[bool, str]:
+    """Чистая проверка ТРАССЫ СБОРКИ ответа (умеет падать — на этом
+    построены тесты): структура, участие, причины неучастия, эталон."""
+    if not a or not a.get("links"):
+        return False, "трасса сборки пуста — trace не поддержан"
+    links = a["links"]
+    for l in links:
+        if "link" not in l or "ok" not in l or "detail" not in l:
+            return False, f"звено без полей: {str(l)[:60]}"
+        if not l["ok"] and not str(l["detail"]).strip():
+            return False, f"звено «{l.get('link')}» не участвовало БЕЗ причины"
+    parts = sum(1 for l in links if l["ok"])
+    if parts != a.get("parts"):
+        return False, (f"счётчик участия врёт: parts={a.get('parts')} "
+                       f"по факту {parts}")
+    if parts < min_parts:
+        dead = [l["link"] for l in links if not l["ok"]]
+        return False, (f"в сборке участвовало лишь {parts}/{a.get('expected')} "
+                       f"звеньев, молчат: {', '.join(dead)}")
+    if expect_book:
+        qt = next((l for l in links if l["link"] == "цитата из книги"), None)
+        if not qt or not qt["ok"] or expect_book.lower() not in str(qt["detail"]).lower():
+            got = (qt or {}).get("detail", "звена цитаты нет")
+            return False, (f"ответ не из эталонной книги «{expect_book}» "
+                           f"(цитата: {got}) — сборка не по канону")
+    return True, f"{parts}/{a.get('expected')} звеньев, причины у всех молчащих"
+
+
+def check_answer_assembly() -> Dict[str, Any]:
+    """Полёт.2: ЭТАЛОННАЯ сборка ответа — трасса показывает, какие модули
+    повлияли, что не участвовало и почему; ответ обязан собраться из
+    эталонной книги (Хинд Сварадж, канон 69/499/371)."""
+    if _MODE["value"] != "full":
+        return {"status": SKIP,
+                "detail": "быстрый режим — эталонная сборка в полном"}
+    import re as _re
+    import uuid as _uuid
+    try:
+        d = _http("http://127.0.0.1:8003/api/nano/chat",
+                  json.dumps({"message": "Что такое самоуправление?",
+                              "trace": True,
+                              "session_id": f"etalon-{_uuid.uuid4().hex[:8]}"}
+                             ).encode(), timeout=25)
+    except Exception as e:  # noqa: BLE001
+        return {"status": FAIL, "detail": f"чата нет: {str(e)[:80]}"}
+    a = d.get("assembly")
+    ok, msg = _verify_assembly(a, expect_book="Хинд")
+    answer = str(d.get("answer") or "")
+    # ответ и трасса не должны расходиться: изоморфизм в ответе = в трассе
+    m = _re.search(r"изоморфизм ([0-9.]+)", answer)
+    if ok and m and a:
+        br = next((l for l in a["links"] if l["link"] == "4D-мост"), None)
+        mb = _re.search(r"изоморфизм ([0-9.]+)", str((br or {}).get("detail", "")))
+        if br and br["ok"] and mb:
+            va, vb = float(m.group(1)), float(mb.group(1))
+            if abs(va - vb) > 0.005:   # ответ округляет до 2 знаков
+                ok = False
+                msg = (f"ответ говорит изоморфизм {va}, трасса — {vb} "
+                       f"— сборка разошлась сама с собой")
+    if not ok:
+        return {"status": FAIL, "detail": msg}
+    why = (a or {}).get("why", "")
+    return {"status": OK,
+            "detail": f"эталонная сборка: {msg}; почему ответ такой: {why}"}
+
+
+def check_chats_distinct() -> Dict[str, Any]:
+    """Полёт.3: один вопрос — пять чатов. Каждый отвечает СВОИМ текстом;
+    одинаковые тексты = перепутан обработчик (урок /api/nano/chat)."""
+    if _MODE["value"] != "full":
+        return {"status": SKIP,
+                "detail": "быстрый режим — сверка чатов в полном"}
+    q = "Как устроена сборка ответа?"
+    targets = [
+        ("cortex", "http://127.0.0.1:8003/api/organism/cortex/ask",
+         {"question": q}),
+        ("nano", "http://127.0.0.1:8003/api/nano/chat", {"message": q}),
+        ("daisy", "http://127.0.0.1:8003/api/nano/chat/daisy",
+         {"message": q}),
+        ("self-help", "http://127.0.0.1:8003/api/self-help/assistant/ask",
+         {"text": q}),
+        ("allies", "http://127.0.0.1:8003/api/v1/allies/chat",
+         {"question": q}),
+    ]
+    texts: Dict[str, str] = {}
+    for name, url, payload in targets:
+        try:
+            d = _http(url, json.dumps(payload).encode(), timeout=25)
+        except Exception as e:  # noqa: BLE001
+            return {"status": FAIL,
+                    "detail": f"{name} не отвечает: {str(e)[:70]}"}
+        t = str(d.get("answer") or d.get("allies_verbal_response")
+                or d.get("reply") or "")
+        if not t and d.get("active_inference") is None:
+            return {"status": FAIL, "detail": f"{name}: пустой ответ"}
+        texts[name] = t
+    # одинаковый текст у двух чатов = перепутан обработчик
+    seen: Dict[str, str] = {}
+    for name, t in texts.items():
+        if not t:
+            continue  # cortex без текста — отвечает числами active_inference
+        key = " ".join(t.lower().split())[:200]
+        if key in seen:
+            return {"status": FAIL,
+                    "detail": f"{seen[key]} и {name} отвечают ОДИНАКОВЫМ "
+                              f"текстом — перепутан обработчик"}
+        seen[key] = name
+    return {"status": OK,
+            "detail": "5 чатов, каждый своим источником (тексты различны)"}
+
+
 # ── реестр опросного листа ────────────────────────────────────────────
 GROUPS: Dict[str, List[tuple]] = {
     "flight": [  # ПОЛЁТ: система летит, а не деталь на складе
         ("Полёт.1", "Книга→база→чат→чистка", check_flight),
+        ("Полёт.2", "Эталонная сборка ответа", check_answer_assembly),
+        ("Полёт.3", "5 чатов — каждый своим", check_chats_distinct),
     ],
     "scheme": [  # КОНСТРУКТОР: схема и пробирник
         ("Схем.1", "Схема Д-РА-КОН 164/492", check_scheme),
