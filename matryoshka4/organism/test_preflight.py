@@ -25,12 +25,31 @@ class TestPreflightList(unittest.TestCase):
     """Опросный лист: структура и фаза «Борт» (офлайн)."""
 
     def test_groups_cover_all_phases(self):
-        """Лист должен покрывать все фазы: борт, ядро, память, речь,
-        наблюдаемость, цех — как в опросе перед вылетом."""
-        expected = {"board", "core", "memory", "speech", "observe", "shop"}
+        """Лист должен покрывать весь корпус: борт, схема конструктора,
+        ядро, сборка (в корпусе vs на складе), память, речь,
+        наблюдаемость, цех, инвентарь записанных фактов."""
+        expected = {"board", "scheme", "core", "assembly", "memory",
+                    "speech", "observe", "shop", "inventory"}
         self.assertEqual(set(GROUPS), expected)
         self.assertEqual(QUICK_GROUPS,
-                         ["board", "core", "memory", "speech"])
+                         ["board", "scheme", "core", "memory", "speech"])
+
+    def test_constructor_canon_present(self):
+        """Канон сборки 15.12 (#29) зашит в лист дословно: без него
+        лист снова станет примитивом 20%."""
+        from matryoshka4.runtime import preflight as pf
+        self.assertEqual((pf.CANON_SCHEME_NODES, pf.CANON_SCHEME_EDGES),
+                         (164, 492))
+        self.assertEqual(pf.CANON_PROBES_MIN, 105)
+        self.assertEqual(pf.CANON_MODULE_MAP, 168)
+        self.assertEqual(pf.CANON_MODELS, 4_800_000)
+        self.assertGreaterEqual(len(pf.LINE_PORTS), 15)
+
+    def test_quick_skips_heavy_presence(self):
+        """Быстрый вход не поднимает4.8M моделей — присутствие в SKIP."""
+        report = run_preflight(groups=["assembly"], mode="quick", quiet=True)
+        pres = [c for c in report["checks"] if c["id"] == "Сбор.1"][0]
+        self.assertEqual(pres["status"], SKIP)
 
     def test_every_check_has_id_title_fn(self):
         for g, checks in GROUPS.items():

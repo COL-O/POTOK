@@ -52,6 +52,24 @@ CANON_CATALOG = 86           # module_catalog.json
 CANON_GANDI = {              # эталон книги Ганди (docs/КНИГА-ГАНДИ-…)
     "layer": "foundation", "chunks": 69, "atoms": 499, "edges": 371,
 }
+# ── канон конструктора: сборка 15.12, чат #29 (СООБЩЕНИЕ-34) ──────────
+CANON_SCHEME_NODES = 164     # схема Д-РА-КОН potok_project_map
+CANON_SCHEME_EDGES = 492
+CANON_PROBES_MIN = 105       # пробирник: 105 стыков записано, сейчас 113
+CANON_MODULE_MAP = 168       # таблица обогащения O2 (источник organ_docs)
+CANON_MODELS = 4_800_000     # нано-инвентарь: 12 × 400 000, записан фактом
+CANON_AGENT_BRAIN = (106, 305)   # засев из схемы: узлов/рёбер (min)
+# 19 живых линий (#29): явно перечисленные + чехольные
+LINE_PORTS = [
+    (8200, "хаб"), (8003, "организм"), (5080, "OpenObserve"), (8002, "Cozo"),
+    (9067, "COL-A"), (8081, "IOTA"), (3300, "tb-core"), (8001, "InvenTree"),
+    (8123, "ClickHouse"), (8428, "Victoria"), (8700, "TTS"), (8702, "STT"),
+    (8704, "Harmonizer"), (8085, "Go Core"), (8099, "рефлексы"),
+]
+OPTIONAL_PORTS = [(9000, "чехол :9000")]  # «под чехлом», не в каждом контуре
+
+# режим текущего прогона (для тяжёлых проверок: full vs quick)
+_MODE = {"value": "full"}
 
 OK, FAIL, WARN, SKIP = "OK", "FAIL", "WARN", "SKIP"
 
@@ -313,8 +331,155 @@ def check_cola() -> Dict[str, Any]:
     return _port_check("COL-A нотариус", 9067)
 
 
+# ── фаза схемы (конструктор: как составил, так и проверяем) ────────────
+def check_scheme() -> Dict[str, Any]:
+    d = _http("http://127.0.0.1:8003/api/drakon4d/schemes/potok_project_map",
+              timeout=8)
+    n, e = len(d.get("nodes", [])), len(d.get("edges", []))
+    if (n, e) == (CANON_SCHEME_NODES, CANON_SCHEME_EDGES):
+        return {"status": OK,
+                "detail": f"Д-РА-КОН: {n} узлов / {e} рёбер = канон"}
+    return {"status": FAIL,
+            "detail": f"схема {n}/{e} ≠ канон "
+                      f"{CANON_SCHEME_NODES}/{CANON_SCHEME_EDGES} — "
+                      f"конструкторский состав нарушен"}
+
+
+def check_probe_list() -> Dict[str, Any]:
+    d = _http("http://127.0.0.1:8003/api/nano/probe/list", timeout=8)
+    items = d.get("probes", [])
+    n = len(items)
+    if n >= CANON_PROBES_MIN:
+        return {"status": OK, "detail": f"пробирник: {n} проб "
+                f"(канон ≥ {CANON_PROBES_MIN})"}
+    return {"status": FAIL,
+            "detail": f"всего {n} проб < {CANON_PROBES_MIN} — "
+                      f"часть стыков не собрана"}
+
+
+# ── фаза сборки (в корпусе, а не на складе) ────────────────────────────
+def check_presence() -> Dict[str, Any]:
+    """Каждый модуль реестра: импортируется И имеет своё публичное API.
+    Это и есть разница «деталь в корпусе» vs «деталь на складе»."""
+    if _MODE["value"] != "full":
+        return {"status": SKIP,
+                "detail": "быстрый режим — присутствие считаем в полном"}
+    try:
+        from matryoshka4.organism import probe_harness as ph  # noqa: PLC0415
+        mods = [p for p in ph.PROBES if p.id.startswith("module-")]
+        bad = []
+        for p in mods:
+            try:
+                p.fn({})
+            except Exception as e:  # noqa: BLE001
+                bad.append(f"{p.id[7:]}: {str(e)[:40]}")
+        if bad:
+            return {"status": FAIL,
+                    "detail": f"на складе, не в корпусе: {len(bad)} — "
+                              + "; ".join(bad[:3])}
+        return {"status": OK,
+                "detail": f"все {len(mods)} модулей в корпусе "
+                          f"(импорт + своё API)"}
+    except Exception as e:  # noqa: BLE001
+        return {"status": SKIP, "detail": f"пробирник недоступен: {e}"}
+
+
+def check_enrichment() -> Dict[str, Any]:
+    """module_map O2: источник organ_docs (tech_domain). Канон #29 — 168."""
+    try:
+        from matryoshka4.organism.tech_domain import default_tech_db  # noqa: PLC0415
+        db = default_tech_db()
+        if not Path(db).exists():
+            return {"status": SKIP,
+                    "detail": "tech_domain.db нет в клоне (живёт на установке)"}
+        from pycozo import Client  # noqa: PLC0415
+        c = Client("rocksdb", db, dataframe=False)
+        n = len(c.run("?[module_id] := *organ_docs{module_id}")["rows"])
+        cat = json.loads((M4 / "core" / "hub" / "module_catalog.json")
+                         .read_text(encoding="utf-8"))
+        n_cat = len(cat) if isinstance(cat, list) else len(
+            cat.get("modules", []))
+        if n == CANON_MODULE_MAP:
+            return {"status": OK,
+                    "detail": f"обогащение {n} = канон {CANON_MODULE_MAP}"}
+        if n == n_cat:
+            return {"status": OK,
+                    "detail": f"обогащение {n} = каталог {n_cat} "
+                              f"(канон установки {CANON_MODULE_MAP})"}
+        return {"status": WARN,
+                "detail": f"обогащение {n} отстаёт от каталога {n_cat} "
+                          f"(канон {CANON_MODULE_MAP}) — перегенерировать "
+                          f"export_module_map"}
+    except Exception as e:  # noqa: BLE001
+        return {"status": SKIP, "detail": f"источник недоступен: {e}"}
+
+
+# ── фаза инвентаря (записанные факты #29) ──────────────────────────────
+def check_nano_inventory() -> Dict[str, Any]:
+    src = (M4 / "organism" / "autonomous_lifelong_pulse.py").read_text(
+        encoding="utf-8", errors="ignore")
+    if f'"total_models": {CANON_MODELS}' in src or \
+            f'"total_models": {CANON_MODELS:,}'.replace(",", " ") in src:
+        return {"status": OK,
+                "detail": f"нано-инвентарь {CANON_MODELS:,} записан в коде"}
+    return {"status": FAIL,
+            "detail": f"total_models ≠ {CANON_MODELS} — факт сборки стёрт"}
+
+
+def check_agent_brain() -> Dict[str, Any]:
+    db = M4 / "data" / "cozo" / "agent_brain.db"
+    if not db.exists():
+        return {"status": SKIP,
+                "detail": "agent_brain.db нет (seed на установке: "
+                          "161/341/13)"}
+    try:
+        from pycozo import Client  # noqa: PLC0415
+        c = Client("sqlite", str(db), dataframe=False)
+        try:
+            nodes = len(c.run("?[x] := *agent_node{x}")["rows"])
+        except Exception:  # noqa: BLE001
+            nodes = 0
+        if nodes == 0:
+            return {"status": WARN,
+                    "detail": "база агента не засеяна (канон: 161/341/13)"}
+        if nodes < CANON_AGENT_BRAIN[0]:
+            return {"status": FAIL,
+                    "detail": f"засев {nodes} < {CANON_AGENT_BRAIN[0]} узлов"}
+        return {"status": OK, "detail": f"засев {nodes} узлов "
+                f"(канон ≥ {CANON_AGENT_BRAIN[0]})"}
+    except Exception as e:  # noqa: BLE001
+        return {"status": SKIP, "detail": f"база недоступна: {e}"}
+
+
+def check_lines() -> Dict[str, Any]:
+    """19 живых линий сборки (#29): 15 явных + чехольные."""
+    down = [f":{p} {n}" for p, n in LINE_PORTS if not _port("127.0.0.1", p)]
+    opt_down = [f":{p} {n}" for p, n in OPTIONAL_PORTS
+                if not _port("127.0.0.1", p)]
+    if down:
+        return {"status": FAIL,
+                "detail": f"линии вниз: {', '.join(down[:5])}"}
+    d = f"{len(LINE_PORTS)} линий в строю"
+    if opt_down:
+        d += f"; опционально вниз: {', '.join(opt_down)}"
+    return {"status": OK, "detail": d}
+
+
 # ── реестр опросного листа ────────────────────────────────────────────
 GROUPS: Dict[str, List[tuple]] = {
+    "scheme": [  # КОНСТРУКТОР: схема и пробирник
+        ("Схем.1", "Схема Д-РА-КОН 164/492", check_scheme),
+        ("Схем.2", "Пробирник ≥105 проб", check_probe_list),
+    ],
+    "assembly": [  # СБОРКА: в корпусе, а не на складе
+        ("Сбор.1", "Присутствие всех модулей", check_presence),
+        ("Сбор.2", "Обогащение module_map", check_enrichment),
+    ],
+    "inventory": [  # ИНВЕНТАРЬ: записанные факты #29
+        ("Инв.1", "Нано-инвентарь 4.8M", check_nano_inventory),
+        ("Инв.2", "Засев agent_brain", check_agent_brain),
+        ("Инв.3", "Живые линии сборки", check_lines),
+    ],
     "board": [  # 0 БОРТ
         ("Борт.1", "Интерпретатор", check_interpreter),
         ("Борт.2", "venv проекта", check_venv),
@@ -356,7 +521,9 @@ GROUPS: Dict[str, List[tuple]] = {
     ],
 }
 
-QUICK_GROUPS = ["board", "core", "memory", "speech"]
+GROUP_ORDER = ["board", "scheme", "core", "assembly", "memory", "speech",
+               "observe", "shop", "inventory"]
+QUICK_GROUPS = ["board", "scheme", "core", "memory", "speech"]
 
 _MARK = {OK: "✓", FAIL: "✗", WARN: "⚠", SKIP: "–"}
 
@@ -365,7 +532,9 @@ def run_preflight(mode: str = "full",
                   groups: Optional[List[str]] = None,
                   quiet: bool = False) -> Dict[str, Any]:
     """Прогон опросного листа. Возвращает отчёт {…, checks[], summary}."""
-    names = groups or (QUICK_GROUPS if mode == "quick" else list(GROUPS))
+    _MODE["value"] = mode
+    names = groups or (QUICK_GROUPS if mode == "quick"
+                       else [g for g in GROUP_ORDER if g in GROUPS])
     checks: List[Dict[str, Any]] = []
     t0 = time.time()
     for g in names:
