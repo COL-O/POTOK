@@ -202,12 +202,53 @@ def check_ghost_books() -> Dict[str, Any]:
         ghosts = {p for (p,) in rows
                   if isinstance(p, str) and p.startswith("book:")
                   and p not in lib}
-        if ghosts:
+        # атомы моста: book不在 библиотеке. Настоящий призрак (на него
+        # никто живой не ссылается) = FAIL; общий атом с устаревшим полем
+        # book = WARN (живёт по цитатам живых книг, но источник в ответе
+        # может указать пусто) — разбор 18.12
+        import json as _json
+        ghost_atoms: Dict[str, int] = {}
+        stale_atoms: Dict[str, int] = {}
+        for nid, image in bw.g.client.run(
+                "?[id, image] := *living_node{id, image}")["rows"]:
+            try:
+                img = (_json.loads(image) if isinstance(image, str)
+                       else image)
+            except Exception:  # noqa: BLE001
+                continue
+            b = str(img.get("book") or "")
+            if not (b and b not in lib and int(img.get("z", 9)) <= 2):
+                continue
+            citing = {r[0] for r in bw.g.client.run(
+                "?[book_id] := *provenance{subject: $s, book_id}",
+                {"s": nid})["rows"]}
+            if citing & lib:
+                stale_atoms[b] = stale_atoms.get(b, 0) + 1
+            else:
+                ghost_atoms[b] = ghost_atoms.get(b, 0) + 1
+        if ghosts or ghost_atoms:
+            parts = []
+            if ghosts:
+                parts.append(f"призрачные рёбра: {sorted(ghosts)[:3]}")
+            if ghost_atoms:
+                parts.append("призрачные атомы моста (никто не цитирует): "
+                             + ", ".join(f"{k} ({v} узлов)"
+                                         for k, v in
+                                         sorted(ghost_atoms.items())[:4]))
             return {"status": FAIL,
-                    "detail": f"призрачные рёбра: {sorted(ghosts)[:3]} — "
-                              f"delete_book не почистил"}
+                    "detail": " — ".join(parts)
+                              + " — delete_book не чистит граф"}
+        if stale_atoms:
+            return {"status": WARN,
+                    "detail": "атомы живы по цитатам, но поле book "
+                              "указывает на удалённые книги: "
+                             + ", ".join(f"{k} ({v})"
+                                         for k, v in
+                                         sorted(stale_atoms.items())[:4])
+                              + " — источник в ответе может быть пустым"}
         return {"status": OK,
-                "detail": f"призраков нет (книг в библиотеке: {len(lib)})"}
+                "detail": f"призраков нет (книг: {len(lib)}, "
+                          f"атомы моста чисты)"}
     except Exception as e:  # noqa: BLE001
         return {"status": SKIP, "detail": f"граф недоступен: {e}"}
 
