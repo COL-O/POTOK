@@ -27,6 +27,45 @@ def _verified_constants() -> dict:
     }
 
 
+# -- словарные ресурсы проекта (данные Colab — «чтобы не забывали») -------
+_DICT_ASSETS: dict = {}
+
+
+def _dict_assets() -> dict:
+    """Живой инвентарь словарных данных: считается один раз на процесс."""
+    global _DICT_ASSETS
+    if _DICT_ASSETS:
+        return _DICT_ASSETS
+    from pathlib import Path
+    base = Path(__file__).resolve().parent.parent / "data" / "dict"
+
+    def _rows(p: Path) -> int:
+        try:
+            with open(p, "rb") as fh:
+                return max(0, sum(1 for _ in fh) - 1)
+        except Exception:  # noqa: BLE001
+            return 0
+
+    rd = base / "russian-dictionary"
+    _DICT_ASSETS = {
+        "notebook": "matryoshka4/notebooks/dict_pipeline.ipynb "
+                    "(сборка ~300 000 статей с толкованиями)",
+        "merged_dictionary_rows": _rows(base / "hdc" / "merged_dictionary.csv"),
+        "wiktionary_rows": _rows(base / "wiktionary_ru.csv"),
+        "russian_dictionary_rows": (
+            sum(_rows(f) for f in sorted(rd.glob("*.csv")))
+            if rd.exists() else 0),
+        "wired_into_answers": "nature_bridge.dict_meaning → блок [Словарь] "
+                              "в ответе + звено «словарь толкований» в трассе",
+        "wired_into_vectors": "hdc_semantic_space.ensure_data "
+                              "(рёбра/синсеты/толкования для HDC)",
+        "probes": "probe_harness: _p_dict_hdc, _p_dict_book (make probe)",
+        "handover": "docs/ПЕРЕДАЧА-СБОРЩИКУ.md — Release «Данные проб», "
+                    "scripts/fetch-probe-data.sh; в git НЕ входят",
+    }
+    return _DICT_ASSETS
+
+
 # -- реестр архитектур ------------------------------------------------------
 # status2026 — по тексту 21: готово (продакшен) / внедряется / лаборатория
 ARCHITECTURES = [
@@ -147,6 +186,7 @@ def run_all(seed=0):
         "unified": UNIFIED,
         "nano_rule": NANO_RULE,
         "verified_constants": consts,
+        "dictionaries": _dict_assets(),
         "blocks": "А–Х (20 текстов, блоки А–Х в программе)",
     }
 
