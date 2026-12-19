@@ -241,6 +241,62 @@ def find_quote(text: str) -> Optional[Dict[str, Any]]:
     return None
 
 
+# ── словари Colab (data/dict/hdc) в поиске и сборке ответа ──────────────
+# Слово 19.12: merged_dictionary.csv (~87 тыс. статей с толкованиями,
+# Ожегов/Викисловарь) лежал рядом, но не участвовал в ответе организмом —
+# ставим: поиск толкования по леммам вопроса + блок «[Словарь]» в ответе.
+_DICT_PATH = (__import__("pathlib").Path(__file__).resolve().parent.parent
+              / "data" / "dict" / "hdc" / "merged_dictionary.csv")
+_DICT_CACHE: Optional[Dict[str, Dict[str, str]]] = None
+
+
+def _load_dict() -> Dict[str, Dict[str, str]]:
+    """Ленивая загрузка толкований: {lemma: {definition, sources}}."""
+    global _DICT_CACHE
+    if _DICT_CACHE is not None:
+        return _DICT_CACHE
+    table: Dict[str, Dict[str, str]] = {}
+    try:
+        import csv as _csv
+        with open(_DICT_PATH, newline="", encoding="utf-8") as fh:
+            for row in _csv.DictReader(fh):
+                lem = (row.get("lemma") or "").strip().lower()
+                defs = (row.get("definitions") or "").strip()
+                if lem and defs and lem not in table:
+                    table[lem] = {
+                        "definition": defs.split(" ||| ")[0].strip()[:400],
+                        "sources": (row.get("sources") or "").strip()[:60]}
+    except Exception:  # noqa: BLE001 — словарь молчит, ответ не ломаем
+        pass
+    _DICT_CACHE = table
+    return table
+
+
+# служебные леммы-вопросшики: толкование «ЧТО» не отвечает на вопрос
+_DICT_STOP = {
+    "что", "кто", "как", "где", "когда", "почему", "зачем", "чего",
+    "чем", "этот", "это", "тот", "та", "те", "те", "весь", "все",
+    "мой", "твой", "наш", "ваш", "его", "её", "их", "он", "она",
+    "оно", "они", "я", "ты", "мы", "вы", "бы", "ли", "не", "ни",
+    "а", "и", "или", "но", "да", "нет", "по", "к", "у", "о", "в",
+    "на", "с", "для", "до", "от", "из", "за", "до", "при", "об",
+}
+
+
+def dict_meaning(lems: List[str]) -> Optional[Dict[str, str]]:
+    """Поиск по словарю: толкование содержательной леммы вопроса
+    (служебные вопросшики в топ не ставим — «ЧТО» не отвечает)."""
+    table = _load_dict()
+    lowered = [str(l).strip().lower() for l in lems if str(l).strip()]
+    ordered = ([l for l in lowered if l not in _DICT_STOP]
+               + [l for l in lowered if l in _DICT_STOP])
+    for lem in ordered:
+        hit = table.get(lem)
+        if hit:
+            return {"lemma": lem, **hit}
+    return None
+
+
 def synthesize_answer(question: str,
                       context: str = "") -> Dict[str, Any]:
     """Сборка ответа (Леонтьев: образ → программа высказывания).
@@ -254,6 +310,16 @@ def synthesize_answer(question: str,
     # при пустом результате пробуем с контекстом («А деревья?» → тема)
     quote = find_quote(question) or (find_quote(search_q) if context else None)
     growth = get_self_growth()
+    # словарь Colab: толкование лемм вопроса (поиск + блок в ответе)
+    try:
+        q_lems = list(dict.fromkeys(lemmatize(question)))
+    except Exception:  # noqa: BLE001
+        q_lems = []
+    dm = dict_meaning(q_lems)
+    dict_block = ""
+    if dm:
+        dict_block = (f"\n[Словарь | «{dm['lemma']}» | {dm['sources']}]\n"
+                      f"{dm['definition']}")
 
     if not bridge and not quote:
         growth.record(0.0, False)
@@ -261,8 +327,9 @@ def synthesize_answer(question: str,
             "status": "hypothesis",
             "answer": ("Статус 0 (Брусенцов): в библиотеке пока нет "
                        "подтверждённых природных аналогов и цитат — "
-                       "загрузите книгу и повторите."),
+                       "загрузите книгу и повторите." + dict_block),
             "bridge": None, "quote": None, "candidates": [],
+            "dict": dm,
         }
 
     # ── ответ-цитата (книга-источник: философия, основания, худ. и т.д.)
@@ -281,8 +348,9 @@ def synthesize_answer(question: str,
             f"Ваш вопрос: «{question}».\n{quote_block}\n"
             f"Вывод: источник — сам текст книги; цитата приведена с "
             f"указанием главы (прозрачность, без счётчика толпы).")
-        return {"status": "quote", "answer": answer, "bridge": None,
-                "quote": quote, "candidates": cands}
+        return {"status": "quote", "answer": answer + dict_block,
+                "bridge": None, "quote": quote, "candidates": cands,
+                "dict": dm}
 
     info = _source_info(bridge)
     lemma = bridge["id"][2:]
@@ -305,12 +373,12 @@ def synthesize_answer(question: str,
         f"повторяющих голосов."
     )
     growth.record(bridge["sim"], True)
-    return {"status": "law", "answer": answer + quote_block,
+    return {"status": "law", "answer": answer + quote_block + dict_block,
             "bridge": {"atom": bridge["id"], "sim": bridge["sim"],
                        "role": role, "z": z, "book": bridge["book"],
                        "book_title": book_title, "chapter": chapter,
                        "coords": coords},
-            "quote": quote, "candidates": cands[1:]}
+            "quote": quote, "candidates": cands[1:], "dict": dm}
 
 
 def build_assembly(question: str, ctx: str,
@@ -376,6 +444,12 @@ def build_assembly(question: str, ctx: str,
         links.append({"link": "цитата из книги", "ok": False,
                       "detail": f"не набрала MIN_QUOTE ({MIN_QUOTE}) "
                                 f"или книг нет"})
+    # 5б словарь толкований (Colab data/dict/hdc — слово 19.12)
+    dm = out.get("dict")
+    links.append({"link": "словарь толкований", "ok": bool(dm),
+                  "detail": (f"«{dm.get('lemma')}» — {dm.get('sources')}"
+                             if dm
+                             else "леммы не найдены в merged_dictionary")})
     # 6 контекст сессии
     links.append({"link": "контекст сессии", "ok": bool(ctx),
                   "detail": f"{len(ctx)} симв. контекста" if ctx
