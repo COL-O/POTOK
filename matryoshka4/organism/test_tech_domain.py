@@ -154,7 +154,9 @@ class TestModuleSurvey(unittest.TestCase):
             ingest_module_docs, learn_modules, survey_modules)
         tmp = str(Path(tempfile.mkdtemp(prefix="docs_")) / "tech")
         ing = ingest_module_docs(db_path=tmp, survey=survey_modules())
-        self.assertEqual(ing["ingested"], 84)
+        # живые документы модулей пополняются (было84 на19.12,86 на
+        # 22.12) — система должна переваривать НЕ МЕНЬШЕ прежнего минимума
+        self.assertGreaterEqual(ing["ingested"], 84)
         found = learn_modules("4800000 соратники холобионт", db_path=tmp)
         self.assertTrue(found)
         self.assertEqual(found[0]["module_id"], "polyphonic_biocenosis")
@@ -162,10 +164,12 @@ class TestModuleSurvey(unittest.TestCase):
                                db_path=tmp)
         self.assertEqual(found2[0]["module_id"], "speech_unroll")
         # идемпотентно: повторное вливание не удваивает строки
+        # (сравниваем с ПЕРВЫМ вливанием этого же теста, а не с
+        # магическим84 — документы модулей пополняются, №141)
         ingest_module_docs(db_path=tmp, survey=survey_modules())
         u = tech_universe(tmp)
         n = u.client.run("?[count(module_id)] := *organ_docs{module_id}")
-        self.assertEqual(int(n["rows"][0][0]), 84)
+        self.assertEqual(int(n["rows"][0][0]), ing["ingested"])
 
     def test_holobiont_gap_reported(self):
         """Аудит стыковки: Холобионт-семейство — честный отчёт о разрыве."""

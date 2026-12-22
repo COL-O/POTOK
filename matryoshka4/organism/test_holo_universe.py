@@ -179,13 +179,25 @@ class TestLattice(unittest.TestCase):
         self.assertNotIn("micro", neighbors)  # микро-сдвиг отфильтрован
 
     def test_batch_limit(self):
+        # №141: >порога больше не ошибка — один :put ≤LATTICE_PUT_MAX
+        # (A2), а вызов режется на подбатчи; большая книга (Ганди,
+        #258 чанков) должна записаться целиком. Порог занижаем, чтобы
+        # тест не гнал тысячy строк через медленный HNSW-индекс.
+        import matryoshka4.organism.holo_universe as hu
         u = _universe()
         u.ensure_schema()
         rows = [{"parent_id": "ROOT", "node_id": f"n{i}",
                  "prop_name": "х", "dx": 0.0, "dy": 0.0, "dz": 0.0,
-                 "level_z": 0} for i in range(2001)]
-        with self.assertRaises(ValueError):
-            u.put_lattice_batch(rows)
+                 "level_z": 0} for i in range(120)]
+        old = hu.LATTICE_PUT_MAX
+        hu.LATTICE_PUT_MAX = 50
+        try:
+            written = u.put_lattice_batch(rows)
+        finally:
+            hu.LATTICE_PUT_MAX = old
+        self.assertEqual(written, 120)
+        n = u.client.run("?[count(node_id)] := *coord_lattice{node_id}")
+        self.assertEqual(int(n["rows"][0][0]), 120)
 
 
 class TestUnion(unittest.TestCase):

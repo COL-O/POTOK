@@ -76,13 +76,33 @@ def _nature_atoms(bw) -> List[Dict[str, Any]]:
     return out
 
 
+# Стоп-набор вопроса (слово 20.12, №141): служебные слова не участвуют
+# в мосте/цитате/словаре — в базе есть узлы n:что, n:или, n:почему
+# с координатами, они ловили случайные «пересечения смыслов».
+_QUESTION_STOP = {
+    "что", "это", "как", "но", "или", "для", "при", "из", "по",
+    "к", "о", "об", "от", "до", "же", "бы", "ли", "не", "ни",
+    "вы", "мы", "они", "он", "она", "оно", "я", "ты", "в", "на", "с",
+    "у", "и", "е", "их", "мне", "мой", "твой", "свой",
+    "этот", "тот", "весь", "все", "можно", "надо",
+    "уже", "еще", "ещё", "быть", "есть", "тут", "там", "здесь",
+    "теперь", "потом", "когда", "где", "куда", "чтобы", "если",
+    "чем", "такой", "почему", "зачем", "откуда", "каков", "какой",
+    "чей", "всегда", "никогда", "часто", "иногда", "сейчас",
+    "снова", "очень", "слишком", "тоже", "пока", "ведь", "вот",
+    "тогда", "чем",
+}
+
+
 def find_bridge(question: str,
                 top_k: int = 5) -> Tuple[Optional[Dict[str, Any]],
                                          List[Dict[str, Any]]]:
     """Вопрос → (лучший природный мост, кандидаты)."""
     bw = get_book_worldview()
-    q_lemmas = set(lemmatize(question))
-    # скелет вопроса: либо vec узлов базы по леммам, либо маркеры текста
+    q_lemmas = {l for l in lemmatize(question)
+                if l not in _QUESTION_STOP}
+    # мост — только по содержательной лемме, совпавшей с узлом базы
+    # (4D-координаты); без совпадения — честно без моста, не «грех»
     vecs: List[List[float]] = []
     matched: List[str] = []
     for lem in q_lemmas:
@@ -91,13 +111,18 @@ def find_bridge(question: str,
             vecs.append(node["image"]["vec"])
             matched.append(lem)
     if not vecs:
-        vecs = [_vec_from_text(question)]
+        return None, []
 
     immune = get_belief_immune()
     scored: List[Dict[str, Any]] = []
     for atom in _nature_atoms(bw):
         sim = max(_cos(v, atom["vec"]) for v in vecs)
         bonus = 0.2 if atom["role"] == "ингрессия_мост" else 0.0
+        # точная лемма вопроса в атоме — главный приоритет (слово
+        # 20.12: координаты атомов одной сцены совпадают, «друг»
+        # выигрывал на всём; «корень» должен побеждать по слову)
+        if atom["id"][2:] in q_lemmas:
+            bonus += 0.6
         truth = immune.truth_weight(atom["id"])["weight"]
         score = sim + bonus + 0.1 * max(0.0, truth)
         if sim >= MIN_SIM:
@@ -169,16 +194,9 @@ def find_quote(text: str) -> Optional[Dict[str, Any]]:
     """
     bw = get_book_worldview()
     # служебные слова не могут быть предметом цитаты («что» из оглавления
-    # не должно побеждать содержательную лемму)
-    stop = {"что", "это", "как", "но", "или", "для", "при", "из", "по",
-            "к", "о", "об", "от", "до", "же", "бы", "ли", "не", "ни",
-            "вы", "мы", "они", "он", "она", "оно", "я", "ты", "в", "на",
-            "с", "у", "и", "е", "их", "мне", "мой", "твой", "свой",
-            "этот", "тот", "такой", "весь", "все", "можно", "надо",
-            "уже", "еще", "ещё", "быть", "есть", "тут", "там", "здесь",
-            "теперь", "потом", "когда", "где", "куда", "чтобы", "если"}
+    # не должно побеждать содержательную лемму); набор общий — _QUESTION_STOP
     q_lemmas = [l for l in dict.fromkeys(lemmatize(text))
-                if len(l) > 2 and l not in stop][:25]
+                if len(l) > 2 and l not in _QUESTION_STOP][:25]
     if not q_lemmas:
         return None
     rows_by_lem: Dict[str, List[Tuple[str, int, int]]] = {}
@@ -227,6 +245,14 @@ def find_quote(text: str) -> Optional[Dict[str, Any]]:
         except Exception:  # noqa: BLE001
             continue
         cos = max(0.0, _cos(qv, _vec_from_text(chunk_text)))
+        # одна случайная лемма не делает цитату (слово 20.12: Ганди
+        # ловился на «ночью темно»): одиночка проходит только если она
+        # ЕДИНСТВЕННАЯ тема вопроса (покрытие ≥0.8); «в чём суть
+        # ненасилия» (лемма одна) — проходит, «ночь» при «темно» — нет
+        if len(hm) < 1:
+            continue
+        if len(hm) < 2 and wcover < 0.8:
+            continue
         # IDF-покрытие вопроса + масса попаданий + 4D-близость
         score = 0.6 * wcover + 0.4 * cos
         if best is None or score > best["score"]:
@@ -297,6 +323,27 @@ def dict_meaning(lems: List[str]) -> Optional[Dict[str, str]]:
     return None
 
 
+def _unroll_phrase(lemma: str) -> str:
+    """ОТВЕТ-4 (слово 20.12, №141): живая фраза пропагатора по узлу
+    coord_lattice — та же сборка, что в control_shot («Роща окажет
+    помощь корню»). Пусто, если узла нет — тогда без фразы."""
+    global _UNROLL_U
+    try:
+        if _UNROLL_U is None:
+            from pathlib import Path as _P
+            from .holo_universe import HoloUniverse
+            _UNROLL_U = HoloUniverse(str(
+                _P(__file__).resolve().parent.parent
+                / "data" / "cozo" / "living.db"))
+        from .speech_unroll import unroll_speech
+        return str(unroll_speech(_UNROLL_U, lemma).get("phrase") or "")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+_UNROLL_U = None
+
+
 def synthesize_answer(question: str,
                       context: str = "") -> Dict[str, Any]:
     """Сборка ответа (Леонтьев: образ → программа высказывания).
@@ -305,14 +352,20 @@ def synthesize_answer(question: str,
     отвечаем на текущий вопрос).
     """
     search_q = (f"{context} {question}").strip() if context else question
-    bridge, cands = find_bridge(search_q)
+    # мост — по САМОМУ вопросу; контекст только если по вопросу моста
+    # нет («А деревья?»), иначе история прошлых тем врёт пересечение
+    bridge, cands = find_bridge(question)
+    if bridge is None and context:
+        bridge, cands = find_bridge(search_q)
     # цитата — по сути текущего вопроса (контекст разбавил бы покрытие);
     # при пустом результате пробуем с контекстом («А деревья?» → тема)
     quote = find_quote(question) or (find_quote(search_q) if context else None)
     growth = get_self_growth()
-    # словарь Colab: толкование лемм вопроса (поиск + блок в ответе)
+    # словарь Colab: толкование СОДЕРЖАТЕЛЬНЫХ лемм вопроса (иначе
+    # «можно ли любить…» толкуется как «МОЖНО, см. мога» — №141)
     try:
-        q_lems = list(dict.fromkeys(lemmatize(question)))
+        q_lems = [l for l in dict.fromkeys(lemmatize(question))
+                  if l not in _QUESTION_STOP]
     except Exception:  # noqa: BLE001
         q_lems = []
     dm = dict_meaning(q_lems)
@@ -320,9 +373,39 @@ def synthesize_answer(question: str,
     if dm:
         dict_block = (f"\n[Словарь | «{dm['lemma']}» | {dm['sources']}]\n"
                       f"{dm['definition']}")
+    # определительный вопрос — словарь ГОЛОВА ответа (слово 20.12,
+    # №141): «что такое дружба» → толкование первым, книги дополнением
+    is_defn = bool(re.search(
+        r"что такое|кто такой|что значит|что означает|в чём смысл",
+        question, re.I))
+    if is_defn:
+        # предмет — слово ПОСЛЕ «что такое», иначе словарь отвечает
+        # на «такой» («Употр. для усиления…» — слово 20.12, №141)
+        m_subj = re.search(
+            r"(?:что такое|кто такой|что значит|что означает|в чём смысл)"
+            r"\s+([а-яёA-Za-z][а-яёA-Za-z0-9\- ]{1,40})",
+            question, re.I)
+        if m_subj:
+            subj_first = m_subj.group(1).split()[0].strip(".,!?;:")
+            dm_subj = dict_meaning(list(dict.fromkeys(lemmatize(subj_first))))
+            if dm_subj:
+                dm = dm_subj
+                dict_block = (f"\n[Словарь | «{dm['lemma']}» | "
+                              f"{dm['sources']}]\n{dm['definition']}")
+    defn_head = (f"[Определение | «{dm['lemma']}» | {dm['sources']}]\n"
+                 f"{dm['definition']}\n" if (dm and is_defn) else "")
 
     if not bridge and not quote:
         growth.record(0.0, False)
+        if defn_head:
+            return {
+                "status": "dict",
+                "answer": (f"Ваш вопрос: «{question}».\n{defn_head}\n"
+                           "Прямых цитат и природных аналогов в базе пока "
+                           "нет — толкование дано по словарю (данные Colab)."),
+                "bridge": None, "quote": None, "candidates": [],
+                "dict": dm,
+            }
         return {
             "status": "hypothesis",
             "answer": ("Статус 0 (Брусенцов): в библиотеке пока нет "
@@ -343,6 +426,14 @@ def synthesize_answer(question: str,
 
     if not bridge:
         growth.record(quote["score"], True)
+        if defn_head:
+            return {"status": "dict",
+                    "answer": (f"Ваш вопрос: «{question}».\n{defn_head}\n"
+                               f"[Дополнение из книг]\n{quote_block}\n"
+                               "Вывод: определение — из словаря, цитата — "
+                               "из книги; прозрачно, со ссылкой на главу."),
+                    "bridge": None, "quote": quote, "candidates": cands,
+                    "dict": dm}
         answer = (
             f"[Ответ найден в книгах | совпадение {quote['score']}]\n"
             f"Ваш вопрос: «{question}».\n{quote_block}\n"
@@ -361,24 +452,30 @@ def synthesize_answer(question: str,
     book_title = info.get("book_title", "") or "»"
     chapter = info.get("chapter", "")
 
-    answer = (
+    # ОТВЕТ-4: живая фраза пропагатора по узлу-мосту (слово 20.12, №141)
+    phrase = _unroll_phrase(lemma)
+    growth.record(bridge["sim"], True)
+    law_text = (
         f"[Найдено пересечение смыслов | изоморфизм {bridge['sim']:.2f} | "
         f"роль: {role} | этаж Z={z}]\n"
         f"Ваш вопрос: «{question}».\n"
         f"Природный прототип (этаж Z≤2): «{lemma}» — {chapter}, "
         f"«{book_title}».\n"
         f"«{excerpt}»\n"
-        f"Вывод: та же структура работает и в вашей ситуации — "
+        + (f"Фраза (ОТВЕТ-4): {phrase}\n" if phrase else "")
+        + f"Вывод: та же структура работает и в вашей ситуации — "
         f"мощность связи подтверждена самой природой, а не числом "
-        f"повторяющих голосов."
-    )
-    growth.record(bridge["sim"], True)
-    return {"status": "law", "answer": answer + quote_block + dict_block,
+        f"повторяющих голосов.")
+    answer = (f"Ваш вопрос: «{question}».\n{defn_head}\n{law_text}"
+              if defn_head else law_text + dict_block)
+    return {"status": "dict" if defn_head else "law",
+            "answer": answer + quote_block,
             "bridge": {"atom": bridge["id"], "sim": bridge["sim"],
                        "role": role, "z": z, "book": bridge["book"],
                        "book_title": book_title, "chapter": chapter,
                        "coords": coords},
-            "quote": quote, "candidates": cands[1:], "dict": dm}
+            "quote": quote, "candidates": cands[1:], "dict": dm,
+            "phrase": phrase}
 
 
 def build_assembly(question: str, ctx: str,
@@ -450,6 +547,11 @@ def build_assembly(question: str, ctx: str,
                   "detail": (f"«{dm.get('lemma')}» — {dm.get('sources')}"
                              if dm
                              else "леммы не найдены в merged_dictionary")})
+    # 5в фраза ОТВЕТ-4 — живая пропагаторная сборка (слово 20.12)
+    ph = out.get("phrase")
+    links.append({"link": "фраза ОТВЕТ-4", "ok": bool(ph),
+                  "detail": f"«{ph}»" if ph
+                  else "нет узла моста в coord_lattice"})
     # 6 контекст сессии
     links.append({"link": "контекст сессии", "ok": bool(ctx),
                   "detail": f"{len(ctx)} симв. контекста" if ctx
@@ -458,7 +560,9 @@ def build_assembly(question: str, ctx: str,
     status = out.get("status", "?")
     why = {"law": "ответ собран как закон: мост + цитата",
            "quote": "моста нет — ответ из цитаты книги",
+           "dict": "определение из словаря — голова ответа (Colab)",
            "hypothesis": "нет ни моста, ни цитаты — честный статус 0",
+           "rules": "команда/статус — правила nano_chat",
            }.get(status, status)
     parts = sum(1 for l in links if l["ok"])
     return {"links": links, "parts": parts, "expected": len(links),
@@ -510,6 +614,17 @@ def _chat():
     msg = str(d.get("message", "")).strip()
     if not msg:
         return jsonify({"error": "нужен message"}), 400
+    # Правила первыми (слово 20.12, №141): команды/статус/помощь — из
+    # nano_chat (правила), остальное — книжный контур со СБОРКОЙ
+    try:
+        from . import nano_chat as _nc
+        pre = _nc.answer(msg)
+        if pre and pre.get("source") == "rules":
+            return jsonify({"ok": True, "answer": pre["answer"],
+                            "source": "rules", "status": "rules",
+                            "session_id": str(sid)})
+    except Exception:  # noqa: BLE001
+        pass
     with _SESS_LOCK:
         hist = _SESSIONS.setdefault(sid, [])
         if isinstance(sess_in, list):

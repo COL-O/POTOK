@@ -32,6 +32,9 @@ from matryoshka4.organism.hdc_semantic_space import hv_int8  # noqa: E402
 
 # Пакетная запись (решение специалиста: батчи500–2000 строк одним :put)
 BATCH_SIZE = 1000
+# A2: один :put не больше2000 строк; большие книги режутся на подбатчи
+# (константа отдельно — тест проверяет сплит на малом пороге, №141)
+LATTICE_PUT_MAX = 2000
 AXIS_MOD = 10_000
 _LEVEL_MIN, _LEVEL_MAX = 0, 5  # A6: Z=0..5
 _LEGACY_LEVEL = -1  # level_z не назначен (существующие рёбра)
@@ -473,8 +476,13 @@ class HoloUniverse:
         Для ROOT-строк dx/dy/dz — абсолютные координаты (и local_vec = им),
         для вложенных — относительные (HNSW их не индексирует: фильтр).
         """
-        if len(rows) > 2000:
-            raise ValueError("батч не больше 2000 строк (рекомендация A2)")
+        if len(rows) > LATTICE_PUT_MAX:
+            # A2-рекомендация ограничивает один :put, а не весь вызов:
+            # большие книги (Ганди,258 чанков) режем на подбатчи (№141)
+            total = 0
+            for i in range(0, len(rows), LATTICE_PUT_MAX):
+                total += self.put_lattice_batch(rows[i:i + LATTICE_PUT_MAX])
+            return total
         out: List[List[Any]] = []
         for row in rows:
             axis = self.get_axis(row["prop_name"])
