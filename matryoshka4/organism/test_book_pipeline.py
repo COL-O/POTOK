@@ -342,7 +342,9 @@ class TestQuote(unittest.TestCase):
         self.assertGreaterEqual(q["score"], 0.30)
         self.assertTrue(q["chapter"])
         self.assertIn("Цитата", out["answer"])
-        self.assertIn(out["status"], ("quote", "law"))
+        # 20.12 (№141): «что такое…» → определение словаря — голова
+        # (status dict), цитата/мост остаются дополнением
+        self.assertIn(out["status"], ("quote", "law", "dict"))
 
     def test_no_quote_no_bridge_honest_zero(self):
         out = synthesize_answer("Абракадабра дзынь мурчащая ложка")
