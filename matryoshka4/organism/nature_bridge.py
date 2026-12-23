@@ -90,7 +90,7 @@ _QUESTION_STOP = {
     "чем", "такой", "почему", "зачем", "откуда", "каков", "какой",
     "чей", "всегда", "никогда", "часто", "иногда", "сейчас",
     "снова", "очень", "слишком", "тоже", "пока", "ведь", "вот",
-    "тогда", "чем",
+    "тогда", "чем", "суть", "сколько", "который", "самый",
 }
 
 
@@ -368,13 +368,42 @@ def _best_sentence(chunk_text: str, lems, w: Dict[str, float]) -> str:
     return best_s[:600]
 
 
+# содержательные части речи (теги pymorphy3): предлоги/местоимения
+# («вместо», «наш») не участвуют — у них нет строк в корпусе, и они
+# убивали факты нулевой проверкой (№144)
+_CONTENT_POS = {"NOUN", "VERB", "ADJF", "ADJS", "ADV", "COMP", "GRND"}
+
+
+def content_lemmas(text: str) -> List[str]:
+    """Содержательные леммы вопроса по части речи (pymorphy3)."""
+    try:
+        from .book_parser import _morph  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        from book_parser import _morph  # noqa: PLC0415
+    morph = _morph()
+    out: List[str] = []
+    seen = set()
+    for w in re.findall(r"[а-яёa-z]{3,}", text.lower()):
+        try:
+            p = morph.parse(w)[0]
+        except Exception:  # noqa: BLE001
+            continue
+        if p.tag.POS not in _CONTENT_POS:
+            continue
+        lem = p.normal_form
+        if lem in seen or lem in _QUESTION_STOP or len(lem) < 3:
+            continue
+        seen.add(lem)
+        out.append(lem)
+    return out[:25]
+
+
 def find_answer_sentences(text: str, max_sentences: int = 3) -> List[Dict[str, Any]]:
     """Фактические предложения корпуса под вопрос (слово 22.12, №143):
     ответ должен СОДЕРЖАТЬ ответ, а не обрывок чанка. Ключ — самая
     редкая лемма вопроса; ранг — IDF-вес предложения."""
     bw = get_book_worldview()
-    q_lemmas = [l for l in dict.fromkeys(lemmatize(text))
-                if len(l) > 2 and l not in _QUESTION_STOP][:25]
+    q_lemmas = content_lemmas(text)
     if not q_lemmas:
         return []
     rows_by_lem: Dict[str, List[Tuple[str, int]]] = {}
@@ -405,7 +434,22 @@ def find_answer_sentences(text: str, max_sentences: int = 3) -> List[Dict[str, A
            for lem, rows in rows_by_lem.items() if rows}
     if not idf:
         return []
-    rarest = min(idf, key=lambda l: len(rows_by_lem[l]))
+    # ключ-редкость — среди СУЩЕСТВИТЕЛЬНЫХ (сущностей): «поехать»
+    # редок, но не предмет вопроса «почему поехал в Африку» (№144)
+    try:
+        from .book_parser import _morph  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        from book_parser import _morph  # noqa: PLC0415
+    nouns = set()
+    for w in re.findall(r"[а-яёa-z]{3,}", text.lower()):
+        try:
+            pp = _morph().parse(w)[0]
+        except Exception:  # noqa: BLE001
+            continue
+        if pp.tag.POS == "NOUN":
+            nouns.add(pp.normal_form)
+    key_pool = {l: idf[l] for l in idf if l in nouns} or idf
+    rarest = min(key_pool, key=lambda l: len(rows_by_lem[l]))
     cand = sorted(hits.items(),
                   key=lambda kv: (-sum(idf.get(l, 0.0) for l in kv[1]),
                                   -len(kv[1])))[:8]
@@ -454,6 +498,46 @@ def find_answer_sentences(text: str, max_sentences: int = 3) -> List[Dict[str, A
                         "lemmas": sorted(l for l in s_lems if l in idf)})
     out.sort(key=lambda s: -s["score"])
     return out[:max_sentences]
+
+
+def find_answer_partial(text: str) -> List[Dict[str, Any]]:
+    """Частичные факты (№144): полный набор молчит («паровоз» вне
+    корпуса), но ЕСТЬ существительные с строками («телеграф», «религия»)
+    — отвечаем ими, а не законом-шаблоном. Пусто, если ни одного."""
+    bw = get_book_worldview()
+    q_all = content_lemmas(text)
+    if not q_all:
+        return []
+    nouns = []
+    try:
+        from .book_parser import _morph  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        from book_parser import _morph  # noqa: PLC0415
+    morph = _morph()
+    seen = set()
+    for w in re.findall(r"[а-яёa-z]{3,}", text.lower()):
+        try:
+            pp = morph.parse(w)[0]
+        except Exception:  # noqa: BLE001
+            continue
+        if pp.tag.POS == "NOUN" and pp.normal_form not in seen:
+            seen.add(pp.normal_form)
+            nouns.append(pp.normal_form)
+    present = []
+    for l in nouns:
+        try:
+            rows = bw.g.client.run(
+                "?[book_id, idx] := *chunk_word{lemma: $l, book_id, idx}",
+                {"l": l})["rows"]
+        except Exception:  # noqa: BLE001
+            rows = []
+        if rows:
+            present.append(l)
+    if not present:
+        return []
+    # ключ — самое редкое из имеющихся существительных
+    fake = " ".join(present)
+    return find_answer_sentences(fake)
 
 
 def find_link(question: str) -> Optional[Dict[str, Any]]:
@@ -525,6 +609,17 @@ def find_link(question: str) -> Optional[Dict[str, Any]]:
     return {"a": a, "b": b, "both": both, "edge": bool(edge)}
 
 
+def _has_rows(lem: str) -> bool:
+    """Есть ли строки леммы в корпусе (покрытие темы, №144)."""
+    try:
+        bw = get_book_worldview()
+        return bool(bw.g.client.run(
+            "?[book_id, idx] := *chunk_word{lemma: $l, book_id, idx}",
+            {"l": lem})["rows"])
+    except Exception:  # noqa: BLE001
+        return True  # при сомнении закон не гасим
+
+
 def synthesize_answer(question: str,
                       context: str = "") -> Dict[str, Any]:
     """Сборка ответа (Леонтьев: образ → программа высказывания).
@@ -545,8 +640,7 @@ def synthesize_answer(question: str,
     growth = get_self_growth()
     # словарь Colab: толкование СОДЕРЖАТЕЛЬНЫХ лемм вопроса (№141)
     try:
-        q_lems = [l for l in dict.fromkeys(lemmatize(question))
-                  if l not in _QUESTION_STOP]
+        q_lems = content_lemmas(question)
     except Exception:  # noqa: BLE001
         q_lems = []
     dm = dict_meaning(q_lems)
@@ -565,7 +659,7 @@ def synthesize_answer(question: str,
             question, re.I)
         if m_subj:
             subj_first = m_subj.group(1).split()[0].strip(".,!?;:")
-            dm_subj = dict_meaning(list(dict.fromkeys(lemmatize(subj_first))))
+            dm_subj = dict_meaning(content_lemmas(subj_first))
             if dm_subj:
                 dm = dm_subj
                 dict_block = (f"\n[Словарь | «{dm['lemma']}» | "
@@ -687,6 +781,76 @@ def synthesize_answer(question: str,
                     "dict": dm}
     except Exception:  # noqa: BLE001
         pass
+
+    # ── 3б. частичные факты: полный набор молчит, но существительные
+    #        темы есть в корпусе («паровоз» → «телеграф», №144) ──────
+    pfacts = find_answer_partial(question) or (
+        find_answer_partial(search_q) if context else [])
+    if pfacts:
+        growth.record(pfacts[0]["score"], True)
+        phead = f"Ваш вопрос: «{question}».\n"
+        pbody = (f"[Ответ из книг | {len(pfacts)} предложений "
+                 f"(частичное покрытие темы)]\n"
+                 + "\n".join(f"«{s['text']}»\n— «{s['book_title']}», "
+                              f"{s['chapter']}." for s in pfacts))
+        if bridge:
+            info = _source_info(bridge)
+            lemma = bridge["id"][2:]
+            coords = info.get("coords") or {}
+            z = coords.get("z", bridge.get("z", 2))
+            role = coords.get("role", bridge.get("role", "граница"))
+            phrase = _unroll_phrase(lemma)
+            law_text = (
+                f"[Найдено пересечение смыслов | изоморфизм "
+                f"{bridge['sim']:.2f} | роль: {role} | этаж Z={z}]\n"
+                f"Природный прототип (этаж Z≤2): «{lemma}» — "
+                f"{info.get('chapter', '')}, «{info.get('book_title', '')}».\n"
+                f"«{info.get('excerpt', '')}»\n"
+                + (f"Фраза (ОТВЕТ-4): {phrase}\n" if phrase else "")
+                + "Вывод: та же структура работает и в вашей ситуации.")
+            return {"status": "law",
+                    "answer": phead + pbody + "\n" + law_text + dict_block,
+                    "bridge": {"atom": bridge["id"], "sim": bridge["sim"],
+                               "role": role, "z": z, "book": bridge["book"],
+                               "book_title": info.get("book_title", ""),
+                               "chapter": info.get("chapter", ""),
+                               "coords": coords},
+                    "quote": quote, "candidates": cands, "dict": dm,
+                    "facts": pfacts, "phrase": phrase}
+        return {"status": "quote",
+                "answer": phead + pbody
+                + (("\n" + dict_block) if dict_block else ""),
+                "bridge": None, "quote": quote, "candidates": cands,
+                "dict": dm, "facts": pfacts}
+
+    # ── 4. прежний канон: мост/цитата/статус0 ───────────────────────
+    # закон-шаблон только при связи с вопросом/корпусом (№144):
+    # иначе «Кто основал Рим» получал мост «друг» вместо честного нуля
+    cov_nouns = False
+    try:
+        # покрытие — только по СУЩЕСТВИТЕЛЬНЫМ темы: «основал» есть в
+        # корпусе, а «рим» нет — закон не должен спасаться глаголом
+        from .book_parser import _morph  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        from book_parser import _morph  # noqa: PLC0415
+    try:
+        morph = _morph()
+        for w in re.findall(r"[а-яёa-z]{3,}", question.lower()):
+            try:
+                pp = morph.parse(w)[0]
+            except Exception:  # noqa: BLE001
+                continue
+            if (pp.tag.POS == "NOUN"
+                    and pp.normal_form not in _QUESTION_STOP
+                    and _has_rows(pp.normal_form)):
+                cov_nouns = True
+                break
+    except Exception:  # noqa: BLE001
+        cov_nouns = True
+    if bridge and not (quote or cov_nouns
+                       or bridge["id"][2:] in content_lemmas(question)):
+        bridge = None
+        cands = []
 
     # ── 4. прежний канон: мост/цитата/статус0 ───────────────────────
     if not bridge and not quote:
