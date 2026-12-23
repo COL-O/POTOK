@@ -90,7 +90,7 @@ _QUESTION_STOP = {
     "чем", "такой", "почему", "зачем", "откуда", "каков", "какой",
     "чей", "всегда", "никогда", "часто", "иногда", "сейчас",
     "снова", "очень", "слишком", "тоже", "пока", "ведь", "вот",
-    "тогда", "чем",
+    "тогда", "чем", "суть", "сколько", "который", "самый",
 }
 
 
@@ -351,7 +351,7 @@ def _best_sentence(chunk_text: str, lems, w: Dict[str, float]) -> str:
     """Предложение чанка с самой весомой леммой (слово 22.12, №143):
     окно вокруг совпадения вместо обрезки [:320] с начала чанка."""
     best_s, best_sc = "", -1.0
-    for sent in re.split(r"(?<=[.!?…])\s+", chunk_text):
+    for sent in _sent_split(chunk_text):
         sent = sent.strip()
         if len(sent) < 25:
             continue
@@ -368,13 +368,52 @@ def _best_sentence(chunk_text: str, lems, w: Dict[str, float]) -> str:
     return best_s[:600]
 
 
+# содержательные части речи (теги pymorphy3): предлоги/местоимения
+# («вместо», «наш») не участвуют — у них нет строк в корпусе, и они
+# убивали факты нулевой проверкой (№144)
+_CONTENT_POS = {"NOUN", "VERB", "ADJF", "ADJS", "ADV", "COMP", "GRND"}
+
+
+def content_lemmas(text: str) -> List[str]:
+    """Содержательные леммы вопроса по части речи (pymorphy3)."""
+    try:
+        from .book_parser import _morph  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        from book_parser import _morph  # noqa: PLC0415
+    morph = _morph()
+    out: List[str] = []
+    seen = set()
+    for w in re.findall(r"[а-яёa-z]{3,}", text.lower()):
+        try:
+            p = morph.parse(w)[0]
+        except Exception:  # noqa: BLE001
+            continue
+        if p.tag.POS not in _CONTENT_POS:
+            continue
+        lem = p.normal_form
+        if lem in seen or lem in _QUESTION_STOP or len(lem) < 3:
+            continue
+        seen.add(lem)
+        out.append(lem)
+    return out[:25]
+
+
+def _sent_split(chunk_text: str) -> List[str]:
+    """Разбивка на предложения: razdel (докачан №145) корректно режет
+    «1893 г.», «т.д.»; фолбэк — прежний regex."""
+    try:
+        from razdel import sentenize  # noqa: PLC0415
+        return [s.text for s in sentenize(chunk_text)]
+    except Exception:  # noqa: BLE001
+        return re.split(r"(?<=[.!?…])\s+", chunk_text)
+
+
 def find_answer_sentences(text: str, max_sentences: int = 3) -> List[Dict[str, Any]]:
     """Фактические предложения корпуса под вопрос (слово 22.12, №143):
     ответ должен СОДЕРЖАТЬ ответ, а не обрывок чанка. Ключ — самая
     редкая лемма вопроса; ранг — IDF-вес предложения."""
     bw = get_book_worldview()
-    q_lemmas = [l for l in dict.fromkeys(lemmatize(text))
-                if len(l) > 2 and l not in _QUESTION_STOP][:25]
+    q_lemmas = content_lemmas(text)
     if not q_lemmas:
         return []
     rows_by_lem: Dict[str, List[Tuple[str, int]]] = {}
@@ -405,7 +444,22 @@ def find_answer_sentences(text: str, max_sentences: int = 3) -> List[Dict[str, A
            for lem, rows in rows_by_lem.items() if rows}
     if not idf:
         return []
-    rarest = min(idf, key=lambda l: len(rows_by_lem[l]))
+    # ключ-редкость — среди СУЩЕСТВИТЕЛЬНЫХ (сущностей): «поехать»
+    # редок, но не предмет вопроса «почему поехал в Африку» (№144)
+    try:
+        from .book_parser import _morph  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        from book_parser import _morph  # noqa: PLC0415
+    nouns = set()
+    for w in re.findall(r"[а-яёa-z]{3,}", text.lower()):
+        try:
+            pp = _morph().parse(w)[0]
+        except Exception:  # noqa: BLE001
+            continue
+        if pp.tag.POS == "NOUN":
+            nouns.add(pp.normal_form)
+    key_pool = {l: idf[l] for l in idf if l in nouns} or idf
+    rarest = min(key_pool, key=lambda l: len(rows_by_lem[l]))
     cand = sorted(hits.items(),
                   key=lambda kv: (-sum(idf.get(l, 0.0) for l in kv[1]),
                                   -len(kv[1])))[:8]
@@ -433,7 +487,7 @@ def find_answer_sentences(text: str, max_sentences: int = 3) -> List[Dict[str, A
             title = str(bt["rows"][0][0]) if bt["rows"] else b
         except Exception:  # noqa: BLE001
             title = b
-        for sent in re.split(r"(?<=[.!?…])\s+", chunk_text):
+        for sent in _sent_split(chunk_text):
             sent = sent.strip()
             if not (30 <= len(sent) <= 600):
                 continue
@@ -452,8 +506,54 @@ def find_answer_sentences(text: str, max_sentences: int = 3) -> List[Dict[str, A
             out.append({"text": sent, "score": round(sc, 3),
                         "book_title": title, "chapter": chapter,
                         "lemmas": sorted(l for l in s_lems if l in idf)})
-    out.sort(key=lambda s: -s["score"])
+    # лид — самый релевантный вопросу, а не просто самый редкий (№145):
+    # «почему поехал в Африку» → факт про Африку впереди
+    try:
+        ql = set(content_lemmas(text))
+    except Exception:  # noqa: BLE001
+        ql = set()
+    out.sort(key=lambda s: (-len(ql & set(s["lemmas"])), -s["score"]))
     return out[:max_sentences]
+
+
+def find_answer_partial(text: str) -> List[Dict[str, Any]]:
+    """Частичные факты (№144): полный набор молчит («паровоз» вне
+    корпуса), но ЕСТЬ существительные с строками («телеграф», «религия»)
+    — отвечаем ими, а не законом-шаблоном. Пусто, если ни одного."""
+    bw = get_book_worldview()
+    q_all = content_lemmas(text)
+    if not q_all:
+        return []
+    nouns = []
+    try:
+        from .book_parser import _morph  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        from book_parser import _morph  # noqa: PLC0415
+    morph = _morph()
+    seen = set()
+    for w in re.findall(r"[а-яёa-z]{3,}", text.lower()):
+        try:
+            pp = morph.parse(w)[0]
+        except Exception:  # noqa: BLE001
+            continue
+        if pp.tag.POS == "NOUN" and pp.normal_form not in seen:
+            seen.add(pp.normal_form)
+            nouns.append(pp.normal_form)
+    present = []
+    for l in nouns:
+        try:
+            rows = bw.g.client.run(
+                "?[book_id, idx] := *chunk_word{lemma: $l, book_id, idx}",
+                {"l": l})["rows"]
+        except Exception:  # noqa: BLE001
+            rows = []
+        if rows:
+            present.append(l)
+    if not present:
+        return []
+    # ключ — самое редкое из имеющихся существительных
+    fake = " ".join(present)
+    return find_answer_sentences(fake)
 
 
 def find_link(question: str) -> Optional[Dict[str, Any]]:
@@ -525,7 +625,18 @@ def find_link(question: str) -> Optional[Dict[str, Any]]:
     return {"a": a, "b": b, "both": both, "edge": bool(edge)}
 
 
-def synthesize_answer(question: str,
+def _has_rows(lem: str) -> bool:
+    """Есть ли строки леммы в корпусе (покрытие темы, №144)."""
+    try:
+        bw = get_book_worldview()
+        return bool(bw.g.client.run(
+            "?[book_id, idx] := *chunk_word{lemma: $l, book_id, idx}",
+            {"l": lem})["rows"])
+    except Exception:  # noqa: BLE001
+        return True  # при сомнении закон не гасим
+
+
+def _synthesize_core(question: str,
                       context: str = "") -> Dict[str, Any]:
     """Сборка ответа (Леонтьев: образ → программа высказывания).
 
@@ -545,8 +656,7 @@ def synthesize_answer(question: str,
     growth = get_self_growth()
     # словарь Colab: толкование СОДЕРЖАТЕЛЬНЫХ лемм вопроса (№141)
     try:
-        q_lems = [l for l in dict.fromkeys(lemmatize(question))
-                  if l not in _QUESTION_STOP]
+        q_lems = content_lemmas(question)
     except Exception:  # noqa: BLE001
         q_lems = []
     dm = dict_meaning(q_lems)
@@ -565,13 +675,34 @@ def synthesize_answer(question: str,
             question, re.I)
         if m_subj:
             subj_first = m_subj.group(1).split()[0].strip(".,!?;:")
-            dm_subj = dict_meaning(list(dict.fromkeys(lemmatize(subj_first))))
+            dm_subj = dict_meaning(content_lemmas(subj_first))
             if dm_subj:
                 dm = dm_subj
                 dict_block = (f"\n[Словарь | «{dm['lemma']}» | "
                               f"{dm['sources']}]\n{dm['definition']}")
     defn_head = (f"[Определение | «{dm['lemma']}» | {dm['sources']}]\n"
                  f"{dm['definition']}\n" if (dm and is_defn) else "")
+
+    # словарный хвост — только по СУЩЕСТВИТЕЛЬНЫМ темы: «поехать»
+    # (разг. «начать говорить») не должен портить ответ про Африку (№145)
+    _qnouns = set()
+    if dm:
+        try:
+            from .book_parser import _morph as _m2  # noqa: PLC0415
+        except ImportError:  # pragma: no cover
+            from book_parser import _morph as _m2  # noqa: PLC0415
+        try:
+            _morph2 = _m2()
+            for _w in re.findall(r"[а-яёa-z]{3,}", question.lower()):
+                try:
+                    _pp = _morph2.parse(_w)[0]
+                except Exception:  # noqa: BLE001
+                    continue
+                if _pp.tag.POS == "NOUN":
+                    _qnouns.add(_pp.normal_form)
+        except Exception:  # noqa: BLE001
+            _qnouns = set()
+    dict_q = dict_block if (not dm or dm["lemma"] in _qnouns) else ""
 
     # ── факт-извлечение и связь сущностей (слово 22.12, №143) ──────
     facts = find_answer_sentences(question) or (
@@ -620,17 +751,40 @@ def synthesize_answer(question: str,
                 "bridge": None, "quote": None, "candidates": [],
                 "dict": dm}
 
+    # ── 1б. инвентарь: вопрос о составе/технологиях проекта ─────────
+    # (правило жило только в HTTP-ветке №143; офлайн-сборка тоже
+    # должна отвечать по существу, а не честным нулём, №145)
+    if re.search(r"что в проекте|что стоит|какие технологии|из чего "
+                 r"состоит|что установлено|что уже работает|из модулей",
+                 question, re.I):
+        try:
+            from .nano_chat import _inventory_digest  # noqa: PLC0415
+        except ImportError:  # pragma: no cover
+            from nano_chat import _inventory_digest  # noqa: PLC0415
+        try:
+            digest = _inventory_digest()
+        except Exception:  # noqa: BLE001
+            digest = ""
+        if digest:
+            growth.record(0.6, True)
+            return {"status": "inventory",
+                    "answer": ("Ответ из живого инвентаря проекта "
+                               "(стоящее, не доки):\n" + digest),
+                    "bridge": None, "quote": None, "candidates": [],
+                    "dict": dm}
+
     # ── 2. СВЯЗЬ/ФАКТ — голова ответа (не мост!) ───────────────────
     if link or facts:
         growth.record(facts[0]["score"] if facts else 0.5, True)
         head = f"Ваш вопрос: «{question}».\n"
-        body = "\n".join(x for x in (link_block, facts_block) if x)
+        body = "\n".join(x for x in (facts_block, link_block)
+                          if x)
         if link:
             # тема — отношения сущностей: природный мост не подмешиваем;
             # цитата книги остаётся (маркер [Цитата] — контракт проб)
             return {"status": "quote",
                     "answer": head + body + quote_block
-                    + (("\n" + dict_block) if dict_block else ""),
+                    + (("\n" + dict_q) if dict_q else ""),
                     "bridge": None, "quote": quote, "candidates": cands,
                     "dict": dm, "facts": facts, "link": link}
         if bridge:
@@ -656,7 +810,7 @@ def synthesize_answer(question: str,
                 f"мощность связи подтверждена самой природой.")
             return {"status": "law",
                     "answer": (head + body + "\n" + law_text
-                               + dict_block),
+                               + dict_q),
                     "bridge": {"atom": bridge["id"], "sim": bridge["sim"],
                                "role": role, "z": z, "book": bridge["book"],
                                "book_title": book_title,
@@ -665,7 +819,7 @@ def synthesize_answer(question: str,
                     "facts": facts, "phrase": phrase}
         return {"status": "quote",
                 "answer": head + body + quote_block
-                + (("\n" + dict_block) if dict_block else ""),
+                + (("\n" + dict_q) if dict_q else ""),
                 "bridge": None, "quote": quote, "candidates": cands,
                 "dict": dm, "facts": facts}
 
@@ -688,6 +842,78 @@ def synthesize_answer(question: str,
     except Exception:  # noqa: BLE001
         pass
 
+    # ── 3б. частичные факты: полный набор молчит, но существительные
+    #        темы есть в корпусе («паровоз» → «телеграф», №144) ──────
+    pfacts = find_answer_partial(question) or (
+        find_answer_partial(search_q) if context else [])
+    if pfacts:
+        growth.record(pfacts[0]["score"], True)
+        phead = f"Ваш вопрос: «{question}».\n"
+        pbody = (f"[Ответ из книг | {len(pfacts)} предложений "
+                 f"(частичное покрытие темы)]\n"
+                 + "\n".join(f"«{s['text']}»\n— «{s['book_title']}», "
+                              f"{s['chapter']}." for s in pfacts))
+        # NOTE №145: гейт «прототип по теме» откатил — контракт
+        # test_bridge_found_with_source требует law для «стартапа»
+        if bridge:
+            info = _source_info(bridge)
+            lemma = bridge["id"][2:]
+            coords = info.get("coords") or {}
+            z = coords.get("z", bridge.get("z", 2))
+            role = coords.get("role", bridge.get("role", "граница"))
+            phrase = _unroll_phrase(lemma)
+            law_text = (
+                f"[Найдено пересечение смыслов | изоморфизм "
+                f"{bridge['sim']:.2f} | роль: {role} | этаж Z={z}]\n"
+                f"Природный прототип (этаж Z≤2): «{lemma}» — "
+                f"{info.get('chapter', '')}, «{info.get('book_title', '')}».\n"
+                f"«{info.get('excerpt', '')}»\n"
+                + (f"Фраза (ОТВЕТ-4): {phrase}\n" if phrase else "")
+                + "Вывод: та же структура работает и в вашей ситуации.")
+            return {"status": "law",
+                    "answer": phead + pbody + "\n" + law_text + dict_q,
+                    "bridge": {"atom": bridge["id"], "sim": bridge["sim"],
+                               "role": role, "z": z, "book": bridge["book"],
+                               "book_title": info.get("book_title", ""),
+                               "chapter": info.get("chapter", ""),
+                               "coords": coords},
+                    "quote": quote, "candidates": cands, "dict": dm,
+                    "facts": pfacts, "phrase": phrase}
+        return {"status": "quote",
+                "answer": phead + pbody
+                + (("\n" + dict_q) if dict_q else ""),
+                "bridge": None, "quote": quote, "candidates": cands,
+                "dict": dm, "facts": pfacts}
+
+    # ── 4. прежний канон: мост/цитата/статус0 ───────────────────────
+    # закон-шаблон только при связи с вопросом/корпусом (№144):
+    # иначе «Кто основал Рим» получал мост «друг» вместо честного нуля
+    cov_nouns = False
+    try:
+        # покрытие — только по СУЩЕСТВИТЕЛЬНЫМ темы: «основал» есть в
+        # корпусе, а «рим» нет — закон не должен спасаться глаголом
+        from .book_parser import _morph  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        from book_parser import _morph  # noqa: PLC0415
+    try:
+        morph = _morph()
+        for w in re.findall(r"[а-яёa-z]{3,}", question.lower()):
+            try:
+                pp = morph.parse(w)[0]
+            except Exception:  # noqa: BLE001
+                continue
+            if (pp.tag.POS == "NOUN"
+                    and pp.normal_form not in _QUESTION_STOP
+                    and _has_rows(pp.normal_form)):
+                cov_nouns = True
+                break
+    except Exception:  # noqa: BLE001
+        cov_nouns = True
+    if bridge and not (quote or cov_nouns
+                       or bridge["id"][2:] in content_lemmas(question)):
+        bridge = None
+        cands = []
+
     # ── 4. прежний канон: мост/цитата/статус0 ───────────────────────
     if not bridge and not quote:
         growth.record(0.0, False)
@@ -707,7 +933,7 @@ def synthesize_answer(question: str,
             f"Ваш вопрос: «{question}».\n{quote_block}\n"
             f"Вывод: источник — сам текст книги; цитата приведена с "
             f"указанием главы (прозрачность, без счётчика толпы).")
-        return {"status": "quote", "answer": answer + dict_block,
+        return {"status": "quote", "answer": answer + dict_q,
                 "bridge": None, "quote": quote, "candidates": cands,
                 "dict": dm}
 
@@ -735,13 +961,120 @@ def synthesize_answer(question: str,
         f"мощность связи подтверждена самой природой, а не числом "
         f"повторяющих голосов.")
     return {"status": "law",
-            "answer": law_text + dict_block + quote_block,
+            "answer": law_text + dict_q + quote_block,
             "bridge": {"atom": bridge["id"], "sim": bridge["sim"],
                        "role": role, "z": z, "book": bridge["book"],
                        "book_title": book_title, "chapter": chapter,
                        "coords": coords},
             "quote": quote, "candidates": cands[1:], "dict": dm,
             "phrase": phrase}
+
+
+_RE_ECHO = re.compile(r"^Ваш вопрос: «.*»\.$")
+_RE_META_TAIL = re.compile(
+    r"^Вывод: (определение — из словаря|источник — сам текст книги)")
+
+
+def humanize_answer(text: str, question: str = "") -> str:
+    """Осмысленная подача ответа (№145: «составляй, как отвечал бы живой»).
+
+    R1 эхо «Ваш вопрос…» убираем — ответ первым;
+    R2 служебные скобки переводим в короткую прозу;
+    R3 мета-выводы («прозрачно, со ссылкой…») читателю не несём;
+    R4 тег интента кортика — после текста, не перед ним.
+    """
+    raw = [ln.rstrip() for ln in (text or "").split("\n")]
+    # проход 0: шапка «Ответ найден в книгах» дублируется «Цитатой» —
+    # оставляем одну
+    cleaned = []
+    for i, ln in enumerate(raw):
+        s = ln.strip()
+        if s.startswith("[Ответ найден в книгах"):
+            nxt = ""
+            for j in range(i + 1, len(raw)):
+                if raw[j].strip():
+                    nxt = raw[j].strip()
+                    break
+            if nxt.startswith("[Цитата "):
+                continue
+        cleaned.append(ln)
+    out: List[str] = []
+    pending = ""
+    for ln in cleaned:
+        s = ln.strip()
+        if not s:
+            if out and out[-1] != "":
+                out.append("")
+            continue
+        if _RE_ECHO.match(s) or _RE_META_TAIL.match(s):
+            continue
+        m = re.match(
+            r"^\[Ответ из книг \| \d+ предложений"
+            r"(?: \(частичное покрытие темы\))?\]$", s)
+        if m:
+            note = (" (частично по теме)" if "частич" in s else "")
+            out.append(f"Ответ из книг{note}:")
+            continue
+        m = re.match(
+            r"^\[Ответ найден в книгах \| совпадение ([0-9.]+)\]$", s)
+        if m:
+            out.append(f"Ответ найден в книгах (совпадение {m.group(1)}):")
+            continue
+        m = re.match(
+            r"^\[Цитата \| совпадение ([0-9.]+) \| «(.+?)»\]$", s)
+        if m:
+            out.append(f"Цитата (совпадение {m.group(1)}, «{m.group(2)}»):")
+            continue
+        m = re.match(
+            r"^\[Связь \| граф: (.+?)(?: \| чанков с обеими: (\d+))?\]$",
+            s)
+        if m:
+            tail = (f" — {m.group(2)} чанков содержат оба понятия"
+                    if m.group(2) else "")
+            out.append(f"Связь понятий: {m.group(1)}{tail}.")
+            continue
+        m = re.match(r"^\[Определение \| «(.+?)» \| (.+?)\]$", s)
+        if m:
+            out.append(f"Определение («{m.group(1)}», {m.group(2)}):")
+            continue
+        m = re.match(r"^\[Словарь \| «(.+?)» \| (.+?)\]$", s)
+        if m:
+            out.append(f"Словарь («{m.group(1)}», {m.group(2)}):")
+            continue
+        if s == "[Дополнение из книг]":
+            out.append("Дополнение из книг:")
+            continue
+        m = re.match(
+            r"^\[Найдено пересечение смыслов \| изоморфизм ([0-9.]+)"
+            r" \| роль: (.+?) \| этаж (Z=\d+)\]$", s)
+        if m:
+            out.append("Пересечение смыслов "
+                       f"(изоморфизм {m.group(1)}, роль: {m.group(2)}, "
+                       f"{m.group(3)}):")
+            continue
+        m = re.match(r"^\[([A-Z][A-Z0-9_]{2,})\]$", s)
+        if m:
+            pending = f"(интент кортика: {m.group(1)})"
+            continue
+        out.append(s)
+        if pending:
+            out.append(pending)
+            pending = ""
+    res = "\n".join(out)
+    res = re.sub(r"\n{3,}", "\n\n", res)
+    return res.strip()
+
+
+def synthesize_answer(question: str,
+                      context: str = "") -> Dict[str, Any]:
+    """Публичная сборка: ядро + человекочитаемая подача (№145)."""
+    out = _synthesize_core(question, context)
+    try:
+        out["answer"] = humanize_answer(str(out.get("answer") or ""),
+                                        question)
+    except Exception:  # noqa: BLE001
+        pass
+    return out
 
 
 def build_assembly(question: str, ctx: str,
