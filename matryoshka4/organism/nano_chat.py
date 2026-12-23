@@ -126,10 +126,53 @@ def _port_status(timeout: float = 0.25) -> str:
     )
 
 
+def _inventory_digest() -> str:
+    """Живой инвентарь стоящего (слово 22.12, №143): считает из ORGANS
+    и шпаргалки, а не из объяснительных доков."""
+    try:
+        from organism.project_memory import ORGANS
+    except ImportError:  # pragma: no cover
+        from matryoshka4.organism.project_memory import ORGANS
+    fams: Dict[str, int] = {}
+    for o in ORGANS:
+        f = str(o.get("family", "?"))
+        fams[f] = fams.get(f, 0) + 1
+    top = sorted(fams.items(), key=lambda kv: -kv[1])[:6]
+    fam_txt = ", ".join(f"{k} {v}" for k, v in top)
+    extra = ""
+    try:
+        try:
+            from organism.cheatsheet import run_all
+        except ImportError:  # pragma: no cover
+            from matryoshka4.cheatsheet import run_all
+        res = run_all()
+        sc = res.get("status_counts", {})
+        arch = res.get("architectures") or []
+        d = res.get("dictionaries") or {}
+        d_txt = ", ".join(f"{k} {v}" for k, v in list(d.items())[:3])
+        extra = (f" | Архитектуры: {len(arch)} (готово {sc.get('готово', 0)}, "
+                 f"внедряется {sc.get('внедряется', 0)}, "
+                 f"лаборатория {sc.get('лаборатория', 0)})")
+        if d_txt:
+            extra += f" | Словари: {d_txt}"
+    except Exception:  # noqa: BLE001
+        pass
+    return (
+        f"Инвентарь проекта (живой счёт): {len(ORGANS)} органов в "
+        f"{len(fams)} семействах — {fam_txt}.{extra} "
+        "Полная шпаргалка — GET /api/nano/cheatsheet; "
+        "методы — docs/ИНВЕНТАРЬ-МЕТОДОВ-ОБРАБОТКИ.md, "
+        "данные — docs/ИНВЕНТАРЬ-ДАННЫХ-ПРОЕКТА.md."
+    )
+
+
 def _rule_answer(message: str) -> Optional[str]:
     low = message.lower()
     if re.search(r"(статус|порты|здоровь|пульс|жив|отвечают)", low):
         return _port_status()
+    if re.search(r"(что в проекте|какие модули|какие технологии|что за проект"
+                 r"|обзор проекта|инвентарь|что стоит в проекте)", low):
+        return _inventory_digest()
     for pattern, reply in _RULES:
         if re.search(pattern, low):
             return reply
