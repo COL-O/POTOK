@@ -730,6 +730,29 @@ def _synthesize_core(question: str,
                          if link.get("both") else "")
                       + "]")
 
+    # ── 1а. инвентарь: вопрос о составе/технологиях проекта ─────────
+    # (правило жило только в HTTP-ветке №143; офлайн-сборка тоже
+    # должна отвечать по существу, а не честным нулём, №145)
+    if re.search(r"что в проекте|что стоит|какие технологии|из чего "
+                 r"состоит|что установлено|что уже работает|из модулей"
+                 r"|матрёшк|сколько[^?]{0,40}в проекте",
+                 question, re.I):
+        try:
+            from .nano_chat import _inventory_digest  # noqa: PLC0415
+        except ImportError:  # pragma: no cover
+            from nano_chat import _inventory_digest  # noqa: PLC0415
+        try:
+            digest = _inventory_digest()
+        except Exception:  # noqa: BLE001
+            digest = ""
+        if digest:
+            growth.record(0.6, True)
+            return {"status": "inventory",
+                    "answer": ("Ответ из живого инвентаря проекта "
+                               "(стоящее, не доки):\n" + digest),
+                    "bridge": None, "quote": None, "candidates": [],
+                    "dict": dm}
+
     # ── 1. определение — голова ответа ──────────────────────────────
     if defn_head:
         growth.record(facts[0]["score"] if facts else 0.4, True)
@@ -750,28 +773,6 @@ def _synthesize_core(question: str,
                            "Colab)."),
                 "bridge": None, "quote": None, "candidates": [],
                 "dict": dm}
-
-    # ── 1б. инвентарь: вопрос о составе/технологиях проекта ─────────
-    # (правило жило только в HTTP-ветке №143; офлайн-сборка тоже
-    # должна отвечать по существу, а не честным нулём, №145)
-    if re.search(r"что в проекте|что стоит|какие технологии|из чего "
-                 r"состоит|что установлено|что уже работает|из модулей",
-                 question, re.I):
-        try:
-            from .nano_chat import _inventory_digest  # noqa: PLC0415
-        except ImportError:  # pragma: no cover
-            from nano_chat import _inventory_digest  # noqa: PLC0415
-        try:
-            digest = _inventory_digest()
-        except Exception:  # noqa: BLE001
-            digest = ""
-        if digest:
-            growth.record(0.6, True)
-            return {"status": "inventory",
-                    "answer": ("Ответ из живого инвентаря проекта "
-                               "(стоящее, не доки):\n" + digest),
-                    "bridge": None, "quote": None, "candidates": [],
-                    "dict": dm}
 
     # ── 2. СВЯЗЬ/ФАКТ — голова ответа (не мост!) ───────────────────
     if link or facts:
@@ -834,6 +835,32 @@ def _synthesize_core(question: str,
         ctext = str(res.get("answer") or "")
         if ctext and intent and intent != "GENERAL_COGNITIVE_REPLY":
             growth.record(0.5, True)
+            # provenance tier1 (№151): существительные сгенерированного
+            # текста — в корпусе или словаре, иначе честная пометка
+            unconf = []
+            try:
+                from .book_parser import _morph as _m3  # noqa: PLC0415
+            except ImportError:  # pragma: no cover
+                from book_parser import _morph as _m3  # noqa: PLC0415
+            try:
+                _mo = _m3()
+                for _w in re.findall(r"[а-яёa-z]{3,}", ctext.lower()):
+                    try:
+                        _pp = _mo.parse(_w)[0]
+                    except Exception:  # noqa: BLE001
+                        continue
+                    if _pp.tag.POS != "NOUN":
+                        continue
+                    _lf = _pp.normal_form
+                    if _lf in _QUESTION_STOP or _lf in unconf:
+                        continue
+                    if not _has_rows(_lf) and not dict_meaning([_lf]):
+                        unconf.append(_lf)
+            except Exception:  # noqa: BLE001
+                unconf = []
+            if unconf:
+                ctext += ("\n⚠ не подтверждено корпусом: "
+                          + ", ".join(unconf[:6]))
             return {"status": "cortex",
                     "answer": (f"Ваш вопрос: «{question}».\n"
                                f"[{intent}]\n{ctext}"),
@@ -1065,13 +1092,88 @@ def humanize_answer(text: str, question: str = "") -> str:
     return res.strip()
 
 
+_PRON_STOP = {"вы", "ваш", "ваша", "ваше", "ваши", "мы", "наш", "наша",
+              "ты", "твой", "мой", "моя", "он", "она", "оно", "они",
+              "я", "ему", "ему", "нам", "вам"}
+
+
+def _new_names(question: str, body: str) -> list:
+    """Именованные сущности ответа, которых нет в вопросе (№151).
+    Строки-атрибуции (— «книга») и начала предложений не считаются."""
+    lines = [l for l in body.split("\n") if not l.startswith("— «")]
+    cleaned = "\n".join(lines)
+    q_names = {w.lower() for w in re.findall(r"[А-ЯЁ][а-яё]{2,}",
+                                             question)}
+    try:
+        from .book_parser import _morph  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        from book_parser import _morph  # noqa: PLC0415
+    morph = _morph()
+    names = []
+    for m in re.finditer(r"[А-ЯЁ][а-яё]{2,}", cleaned):
+        prev = cleaned[:m.start()].rstrip().rstrip("»\"'”")
+        if not prev or prev[-1] in ".!?…:«(":
+            continue  # начало предложения/реплики — не имя
+        w = m.group(0)
+        wl = w.lower()
+        if wl in q_names or wl in names or wl in _PRON_STOP:
+            continue
+        try:
+            pp = morph.parse(w)[0]
+        except Exception:  # noqa: BLE001
+            continue
+        # только существительные: прилагательные («Трансваальской»),
+        # наречия («Очевидно»), глаголы — не имена (№151)
+        if pp.tag.POS != "NOUN":
+            continue
+        names.append(wl)
+    return names
+
+
+def _intent_gate(out: Dict[str, Any], question: str) -> None:
+    """Интент-маркеры против ложного content (№151, C-precision):
+    «кто» → именованная сущность; «сколько»/«когда» → цифра.
+    Нет подходящего — честный ноль с материалом по теме, не подмена."""
+    st = out.get("status")
+    if st not in ("quote", "law", "cortex", "dict"):
+        return
+    q = question.strip().lower()
+    body = str(out.get("answer") or "")
+    need, why = "", ""
+    if re.match(r"^кто\b", q) and not re.search(
+            r"кто такой|кто это|кто же такой", q):
+        # «кто написал/основал/создал…» — ждём нового имени в ответе
+        if not _new_names(question, body):
+            need, why = "имя", "с ответной именованной сущностью"
+    elif re.search(r"^сколько\b|\bсколько же\b", q):
+        if not re.search(r"\d", body):
+            need, why = "цифра", "с цифрой"
+    elif re.match(r"^когда\b", q):
+        if not re.search(r"\d", body):
+            need, why = "дата", "с датой/годом"
+    if not need:
+        return
+    # определения («кто такой X») гейт не трогает — само определение
+    # и есть ответ; словарь/инвентарь уже содержат предмет вопроса
+    out["status"] = "hypothesis"
+    out["answer"] = (
+        f"Честный ответ: на вопрос «{question.strip()}» в корпусе нет "
+        f"подтверждённого ответа ({why}) — не подменяю цитатой мимо "
+        f"темы.\n\nМатериал по теме (не ответ):\n{body}")
+
+
 def synthesize_answer(question: str,
                       context: str = "") -> Dict[str, Any]:
-    """Публичная сборка: ядро + человекочитаемая подача (№145)."""
+    """Публичная сборка: ядро + человекочитаемая подача (№145)
+    + интент-гейт честности (№151)."""
     out = _synthesize_core(question, context)
     try:
         out["answer"] = humanize_answer(str(out.get("answer") or ""),
                                         question)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        _intent_gate(out, question)
     except Exception:  # noqa: BLE001
         pass
     return out
