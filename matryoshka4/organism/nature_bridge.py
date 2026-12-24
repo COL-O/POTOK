@@ -1162,6 +1162,40 @@ def _intent_gate(out: Dict[str, Any], question: str) -> None:
         f"темы.\n\nМатериал по теме (не ответ):\n{body}")
 
 
+def _cands_lemmas(text: str) -> list:
+    """Леммы содержательных слов ответа (для согласия источников)."""
+    try:
+        from .quote_verifier import _content_lemmas
+        return _content_lemmas(text)
+    except Exception:  # noqa: BLE001
+        try:
+            return list(dict.fromkeys(lemmatize(text)))
+        except Exception:  # noqa: BLE001
+            return []
+
+
+def _dict_support(question: str, lems_ans: set) -> float:
+    """Доля лемм ответа, подтверждённых словарями проекта (0..1)."""
+    nouns = []
+    try:
+        for l in list(lems_ans)[:12]:
+            if l not in _PRON_STOP:
+                nouns.append(l)
+    except Exception:  # noqa: BLE001
+        nouns = list(lems_ans)[:12]
+    if not nouns:
+        return 0.0
+    hits = 0
+    for l in nouns[:8]:
+        try:
+            d = _dict_lookup(l)
+            if d.get("definition") or d.get("lemma"):
+                hits += 1
+        except Exception:  # noqa: BLE001
+            continue
+    return hits / max(1, min(8, len(nouns)))
+
+
 def synthesize_answer(question: str,
                       context: str = "") -> Dict[str, Any]:
     """Публичная сборка: ядро + человекочитаемая подача (№145)
@@ -1198,6 +1232,73 @@ def synthesize_answer(question: str,
         }
     except Exception:  # noqa: BLE001
         pass
+
+    # ── №155: недоделки C3/C5 + tier1 citesure-adapted ────────────────
+    # C3 оператор по роли: HDC → вопросы связи/сравнения (дёшево, 0.01s).
+    try:
+        kt_now = out.get("knowledge_type") or "fact"
+        if kt_now in ("relation", "comparison"):
+            from .hdc_semantic_space import similarity as _hdc_sim
+            head = str(out.get("answer") or "")[:300]
+            out["operator"] = {
+                "name": "hdc", "called": True,
+                "score": round(float(_hdc_sim(question, head)), 4),
+                "role": "символьное связывание для типа знания relation/comparison",
+            }
+        elif kt_now == "time":
+            out["operator"] = {
+                "name": "cfc", "called": False,
+                "score": None,
+                "role": "непрерывное время — ансамбль тяжёлый, этап (C3)",
+            }
+        else:
+            out["operator"] = None
+    except Exception:  # noqa: BLE001
+        out["operator"] = None
+
+    # C5/tier1: верификация ответа против контекста-источника
+    # (citesure-adapted: их пороги, наши леммы, чанки вместо URL).
+    verdict = None
+    try:
+        ctx = str(context or "").strip()
+        if ctx and out.get("status") in ("quote", "cortex"):
+            from .quote_verifier import verify_against_chunks, marker_for
+            head = str(out.get("answer") or "")[:600]
+            verdict = verify_against_chunks(head, [ctx])
+            out["provenance_tier1"] = verdict
+            mk = marker_for(verdict)
+            if mk and mk not in str(out.get("answer") or ""):
+                out["answer"] = str(out.get("answer") or "") + "\n" + mk
+    except Exception:  # noqa: BLE001
+        pass
+
+    # C5: согласие независимых оценок одного ответа → энтропия
+    # (field_metrics из daisy_chat — та же шкала, что в veto Ромашки).
+    try:
+        from .daisy_chat import field_metrics as _fm
+        cands = []
+        if verdict is not None:
+            cands.append({"cluster_id": "tier1-chunk",
+                          "jaccard": float(verdict.get("score", 0.0))})
+        try:
+            from .hdc_semantic_space import similarity as _hdc_sim2
+            cands.append({"cluster_id": "hdc-role",
+                          "jaccard": float(_hdc_sim2(
+                              question, str(out.get("answer") or "")[:300]))})
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            lems_ans = set(_cands_lemmas(str(out.get("answer") or "")))
+            if lems_ans:
+                cands.append({"cluster_id": "lemma-support",
+                              "jaccard": _dict_support(question, lems_ans)})
+        except Exception:  # noqa: BLE001
+            pass
+        if len(cands) >= 2:
+            out["agreement"] = _fm(cands)
+    except Exception:  # noqa: BLE001
+        pass
+
     return out
 
 
