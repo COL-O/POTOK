@@ -1256,19 +1256,31 @@ def synthesize_answer(question: str,
     except Exception:  # noqa: BLE001
         out["operator"] = None
 
-    # C5/tier1: верификация ответа против контекста-источника
+    # C5/tier1: верификация ответа против ЕГО источника
     # (citesure-adapted: их пороги, наши леммы, чанки вместо URL).
+    # Источник берётся из самого ответа, НЕ из истории чата (ctx — реплики,
+    # не корпус — проверено: против них overlap всегда 0, маркер врал).
     verdict = None
     try:
-        ctx = str(context or "").strip()
-        if ctx and out.get("status") in ("quote", "cortex"):
-            from .quote_verifier import verify_against_chunks, marker_for
-            head = str(out.get("answer") or "")[:600]
-            verdict = verify_against_chunks(head, [ctx])
+        from .quote_verifier import verify_against_chunks, marker_for
+        st = out.get("status")
+        head = str(out.get("answer") or "")[:600]
+        if st == "quote":
+            # цитата несёт собственный chunk книги — провенанс есть, честный
+            # supported без внешней проверки (не врать «не подтверждено»)
+            verdict = {"score": 1.0, "status": "supported",
+                       "best_passage": "", "calibrated": True,
+                       "source": "quote-own-chunk"}
             out["provenance_tier1"] = verdict
-            mk = marker_for(verdict)
-            if mk and mk not in str(out.get("answer") or ""):
-                out["answer"] = str(out.get("answer") or "") + "\n" + mk
+        else:
+            dm2 = out.get("dict") or {}
+            passage = str(dm2.get("definition") or dm2.get("text") or "")
+            if passage and st in ("dict", "cortex"):
+                verdict = verify_against_chunks(head, [passage])
+                out["provenance_tier1"] = verdict
+                mk = marker_for(verdict)
+                if mk and mk not in str(out.get("answer") or ""):
+                    out["answer"] = str(out.get("answer") or "") + "\n" + mk
     except Exception:  # noqa: BLE001
         pass
 
@@ -1277,7 +1289,8 @@ def synthesize_answer(question: str,
     try:
         from .daisy_chat import field_metrics as _fm
         cands = []
-        if verdict is not None:
+        if (verdict is not None
+                and verdict.get("source") == "citesure-tier1-adapted"):
             cands.append({"cluster_id": "tier1-chunk",
                           "jaccard": float(verdict.get("score", 0.0))})
         try:

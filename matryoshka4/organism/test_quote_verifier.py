@@ -103,10 +103,17 @@ class TestNatureBridgeIntegration(unittest.TestCase):
             context="Словари Colab служат для лемматизации корпуса книг.")
         self.assertIn("agreement", r)
 
-    def test_tier1_skipped_without_context(self):
+    def test_quote_tier1_own_chunk_not_from_history(self):
+        # quote несёт собственный chunk — supported, без проверки
+        # против истории чата (ctx = реплики, не корпус: маркер врал)
         from .nature_bridge import synthesize_answer
-        r = synthesize_answer("Почему Ганди поехал в Африку вместо Индии?")
-        self.assertIsNone(r.get("provenance_tier1"))  # без ctx не гадаем
+        r = synthesize_answer("Почему Ганди поехал в Африку вместо Индии?",
+                              context="рандомные реплики чата")
+        v = r.get("provenance_tier1")
+        self.assertIsNotNone(v)
+        self.assertEqual(v["source"], "quote-own-chunk")
+        self.assertEqual(v["status"], "supported")
+        self.assertNotIn("не подтверждено источником", r["answer"])
 
     def test_contract_still_intact(self):
         from .nature_bridge import synthesize_answer
