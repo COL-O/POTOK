@@ -80,6 +80,16 @@ class CozoOrganismMemory:
         except Exception:
             pass
 
+        # 8. Согласие индексов (№154 C9): НЕ resonance_patterns — имя
+        # занято fractal_matryoshka.last_resonance_score (см. note71).
+        try:
+            self.client.run(
+                ":create cross_index_consensus {object_id: String => "
+                "characteristics: String, confidence: Float, "
+                "provenance: String}")
+        except Exception:
+            pass
+
         # Заполнение базы знаний
         self._populate_identity()
         self._populate_plans()
@@ -251,6 +261,36 @@ class CozoOrganismMemory:
             # Прямой поиск в случае отсутствия расширения списков
             res = self.client.run("?[from_c, to_c, rel] := *concept_link{from_concept: from_c, to_concept: to_c, relation_type: rel}, from_c == $start", {"start": start_concept})
             return [[r[0], r[1]] for r in res.get("rows", [])]
+
+    # ── №154 C9: согласие нано-смещённых сеток индексов ──────────────
+    def put_consensus(self, object_id: str, characteristics: str,
+                      confidence: float = 0.0,
+                      provenance: str = "") -> Dict[str, Any]:
+        """Запись резонанса индексов: несколько признаков указали
+        на один объект — запись видна всем агентам без повторного поиска."""
+        try:
+            self.client.run(
+                "?[object_id, characteristics, confidence, provenance] "
+                "<- $data :put cross_index_consensus {object_id, "
+                "characteristics, confidence, provenance}",
+                {"data": [[str(object_id), str(characteristics),
+                           float(confidence), str(provenance)]]})
+            return {"status": "OK", "object_id": str(object_id)}
+        except Exception as e:  # noqa: BLE001
+            return {"status": "ERROR", "error": str(e)}
+
+    def get_consensus(self, object_id: str) -> Dict[str, Any]:
+        """Чтение согласия по объекту (все агенты видят общий слой)."""
+        try:
+            res = self.client.run(
+                "?[object_id, characteristics, confidence, provenance] := "
+                "*cross_index_consensus{object_id: object_id, "
+                "characteristics: characteristics, confidence: confidence, "
+                "provenance: provenance}, object_id == $o",
+                {"o": str(object_id)})
+            return {"status": "OK", "rows": res.get("rows", [])}
+        except Exception as e:  # noqa: BLE001
+            return {"status": "ERROR", "error": str(e)}
 
     def run_datalog_query(self, query_str: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Выполнение произвольного Datalog скрипта к памяти сознания."""

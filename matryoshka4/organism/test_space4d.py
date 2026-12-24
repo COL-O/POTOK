@@ -9,7 +9,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from flask import Flask
 
-from space4d import space4d_bp, RANGE, DRAKON_FACTOR, _OBJECTS
+from space4d import (space4d_bp, RANGE, DRAKON_FACTOR, _OBJECTS,
+                     NANO_EPS, nano_offset, nano_lattice,
+                     is_nano_close)
 
 
 class TestSpace4d(unittest.TestCase):
@@ -92,6 +94,49 @@ class TestSpace4d(unittest.TestCase):
         self.assertEqual(d["near_count"], 1)
         r404 = self.client.get("/api/space4d/beacon?id=нет_такого")
         self.assertEqual(r404.status_code, 404)
+
+
+
+
+class TestNanoLattice(unittest.TestCase):
+    """№154: все координатные сетки — смещение 1 нано от основной сетки."""
+
+    def test_offset_moves_one_axis_only(self):
+        base = {"x": 1.0, "y": 2.0, "z": 3.0, "t": 0.0}
+        c = nano_offset(base, "x")
+        self.assertAlmostEqual(c["x"] - base["x"], NANO_EPS)
+        self.assertEqual(c["y"], base["y"])
+        self.assertEqual(c["z"], base["z"])
+
+    def test_base_unchanged(self):
+        base = {"x": 1.0, "y": 2.0, "z": 3.0, "t": 0.0}
+        nano_offset(base, "y")
+        self.assertEqual(base["y"], 2.0)
+
+    def test_lattice_all_axes(self):
+        base = {"x": 0.0, "y": 0.0, "z": 0.0, "t": 0.0}
+        lat = nano_lattice(base)
+        self.assertEqual(set(lat), {"x", "y", "z", "t"})
+        for axis, coord in lat.items():
+            self.assertAlmostEqual(coord[axis] - base[axis], NANO_EPS)
+
+    def test_grids_do_not_collide(self):
+        base = {"x": 0.0, "y": 0.0, "z": 0.0, "t": 0.0}
+        lat = nano_lattice(base)
+        coords = list(lat.values())
+        for i in range(len(coords)):
+            for j in range(i + 1, len(coords)):
+                # коллизия = ПОЛНАЯ идентичность; «нано-близость» (≤eps)
+                # разных сеток — это и есть соседство без слияния
+                self.assertNotEqual(coords[i], coords[j],
+                                    f"сетки {i} и {j} слились")
+                self.assertTrue(is_nano_close(coords[i], coords[j]))
+
+    def test_nano_close_true_for_same_point(self):
+        a = {"x": 1.0, "y": 1.0}
+        b = nano_offset(a, "x")
+        self.assertTrue(is_nano_close(a, b))
+        self.assertFalse(is_nano_close(a, {"x": 5.0, "y": 1.0}))
 
 
 if __name__ == "__main__":

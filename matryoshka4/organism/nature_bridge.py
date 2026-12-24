@@ -1176,6 +1176,28 @@ def synthesize_answer(question: str,
         _intent_gate(out, question)
     except Exception:  # noqa: BLE001
         pass
+    # №154 (C2/C4): второй ярлык «тип знания» + контракт выхода.
+    # Таблицы — в method_registry; поведение ответа НЕ меняется.
+    try:
+        from .method_registry import knowledge_type, route as route_knowledge
+    except ImportError:  # pragma: no cover
+        from method_registry import knowledge_type, route as route_knowledge
+    try:
+        rt = route_knowledge(question)
+        out["knowledge_type"] = knowledge_type(question)
+        out["route"] = {"methods": rt["methods"], "facets": rt["facets"]}
+        conf = out.get("quote_confidence")
+        if conf is None:
+            conf = 1.0 if out.get("status") in ("quote", "cortex", "inventory",
+                                                "consensus") else 0.0
+        out["contract"] = {
+            "answer": bool(str(out.get("answer") or "").strip()),
+            "provenance": str(out.get("chunk_id") or out.get("source") or ""),
+            "confidence": float(conf),
+            "status": out.get("status"),
+        }
+    except Exception:  # noqa: BLE001
+        pass
     return out
 
 
