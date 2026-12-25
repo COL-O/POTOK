@@ -1312,6 +1312,24 @@ def synthesize_answer(question: str,
     except Exception:  # noqa: BLE001
         pass
 
+    # №158: LLM-шаг только после честного нуля (hypothesis → llm).
+    # Без env M4_LLM_HYP_URL — выключен, поведение не меняется.
+    try:
+        from .llm_fallback import llm_hypothesis_fallback
+    except ImportError:  # pragma: no cover
+        from llm_fallback import llm_hypothesis_fallback
+    try:
+        before = out.get("status")
+        out = llm_hypothesis_fallback(question, out)
+        if out.get("status") == "llm" and before != "llm":
+            # контракт считался до llm-шага — синхронизируем его
+            c = out.get("contract")
+            if isinstance(c, dict):
+                c["status"] = "llm"
+                c["answer"] = bool(str(out.get("answer") or "").strip())
+    except Exception:  # noqa: BLE001
+        pass
+
     return out
 
 
