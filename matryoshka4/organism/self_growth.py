@@ -62,6 +62,14 @@ class SelfGrowth:
     # ── наблюдения ──────────────────────────────────────────────────────
     def record(self, sim: float, ok: bool) -> Dict[str, Any]:
         """Один ответ системы. ok=False — ошибка (нет ответа/провал)."""
+        if not ok:
+            # №151: ошибка ответа = неожиданность → очередь сна
+            try:
+                from .sleep_consolidator import push_surprise  # noqa: PLC0415
+                push_surprise({"kind": "answer_error",
+                               "sim": float(sim)})
+            except Exception:  # noqa: BLE001
+                pass
         with self._lock:
             self._obs.append((float(sim if ok else 0.0), bool(ok)))
             stats = self._stats_locked()

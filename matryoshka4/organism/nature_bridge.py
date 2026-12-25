@@ -730,6 +730,29 @@ def _synthesize_core(question: str,
                          if link.get("both") else "")
                       + "]")
 
+    # ── 1а. инвентарь: вопрос о составе/технологиях проекта ─────────
+    # (правило жило только в HTTP-ветке №143; офлайн-сборка тоже
+    # должна отвечать по существу, а не честным нулём, №145)
+    if re.search(r"что в проекте|что стоит|какие технологии|из чего "
+                 r"состоит|что установлено|что уже работает|из модулей"
+                 r"|матрёшк|сколько[^?]{0,40}в проекте",
+                 question, re.I):
+        try:
+            from .nano_chat import _inventory_digest  # noqa: PLC0415
+        except ImportError:  # pragma: no cover
+            from nano_chat import _inventory_digest  # noqa: PLC0415
+        try:
+            digest = _inventory_digest()
+        except Exception:  # noqa: BLE001
+            digest = ""
+        if digest:
+            growth.record(0.6, True)
+            return {"status": "inventory",
+                    "answer": ("Ответ из живого инвентаря проекта "
+                               "(стоящее, не доки):\n" + digest),
+                    "bridge": None, "quote": None, "candidates": [],
+                    "dict": dm}
+
     # ── 1. определение — голова ответа ──────────────────────────────
     if defn_head:
         growth.record(facts[0]["score"] if facts else 0.4, True)
@@ -750,28 +773,6 @@ def _synthesize_core(question: str,
                            "Colab)."),
                 "bridge": None, "quote": None, "candidates": [],
                 "dict": dm}
-
-    # ── 1б. инвентарь: вопрос о составе/технологиях проекта ─────────
-    # (правило жило только в HTTP-ветке №143; офлайн-сборка тоже
-    # должна отвечать по существу, а не честным нулём, №145)
-    if re.search(r"что в проекте|что стоит|какие технологии|из чего "
-                 r"состоит|что установлено|что уже работает|из модулей",
-                 question, re.I):
-        try:
-            from .nano_chat import _inventory_digest  # noqa: PLC0415
-        except ImportError:  # pragma: no cover
-            from nano_chat import _inventory_digest  # noqa: PLC0415
-        try:
-            digest = _inventory_digest()
-        except Exception:  # noqa: BLE001
-            digest = ""
-        if digest:
-            growth.record(0.6, True)
-            return {"status": "inventory",
-                    "answer": ("Ответ из живого инвентаря проекта "
-                               "(стоящее, не доки):\n" + digest),
-                    "bridge": None, "quote": None, "candidates": [],
-                    "dict": dm}
 
     # ── 2. СВЯЗЬ/ФАКТ — голова ответа (не мост!) ───────────────────
     if link or facts:
@@ -834,6 +835,32 @@ def _synthesize_core(question: str,
         ctext = str(res.get("answer") or "")
         if ctext and intent and intent != "GENERAL_COGNITIVE_REPLY":
             growth.record(0.5, True)
+            # provenance tier1 (№151): существительные сгенерированного
+            # текста — в корпусе или словаре, иначе честная пометка
+            unconf = []
+            try:
+                from .book_parser import _morph as _m3  # noqa: PLC0415
+            except ImportError:  # pragma: no cover
+                from book_parser import _morph as _m3  # noqa: PLC0415
+            try:
+                _mo = _m3()
+                for _w in re.findall(r"[а-яёa-z]{3,}", ctext.lower()):
+                    try:
+                        _pp = _mo.parse(_w)[0]
+                    except Exception:  # noqa: BLE001
+                        continue
+                    if _pp.tag.POS != "NOUN":
+                        continue
+                    _lf = _pp.normal_form
+                    if _lf in _QUESTION_STOP or _lf in unconf:
+                        continue
+                    if not _has_rows(_lf) and not dict_meaning([_lf]):
+                        unconf.append(_lf)
+            except Exception:  # noqa: BLE001
+                unconf = []
+            if unconf:
+                ctext += ("\n⚠ не подтверждено корпусом: "
+                          + ", ".join(unconf[:6]))
             return {"status": "cortex",
                     "answer": (f"Ваш вопрос: «{question}».\n"
                                f"[{intent}]\n{ctext}"),
@@ -1065,15 +1092,244 @@ def humanize_answer(text: str, question: str = "") -> str:
     return res.strip()
 
 
+_PRON_STOP = {"вы", "ваш", "ваша", "ваше", "ваши", "мы", "наш", "наша",
+              "ты", "твой", "мой", "моя", "он", "она", "оно", "они",
+              "я", "ему", "ему", "нам", "вам"}
+
+
+def _new_names(question: str, body: str) -> list:
+    """Именованные сущности ответа, которых нет в вопросе (№151).
+    Строки-атрибуции (— «книга») и начала предложений не считаются."""
+    lines = [l for l in body.split("\n") if not l.startswith("— «")]
+    cleaned = "\n".join(lines)
+    q_names = {w.lower() for w in re.findall(r"[А-ЯЁ][а-яё]{2,}",
+                                             question)}
+    try:
+        from .book_parser import _morph  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        from book_parser import _morph  # noqa: PLC0415
+    morph = _morph()
+    names = []
+    for m in re.finditer(r"[А-ЯЁ][а-яё]{2,}", cleaned):
+        prev = cleaned[:m.start()].rstrip().rstrip("»\"'”")
+        if not prev or prev[-1] in ".!?…:«(":
+            continue  # начало предложения/реплики — не имя
+        w = m.group(0)
+        wl = w.lower()
+        if wl in q_names or wl in names or wl in _PRON_STOP:
+            continue
+        try:
+            pp = morph.parse(w)[0]
+        except Exception:  # noqa: BLE001
+            continue
+        # только существительные: прилагательные («Трансваальской»),
+        # наречия («Очевидно»), глаголы — не имена (№151)
+        if pp.tag.POS != "NOUN":
+            continue
+        names.append(wl)
+    return names
+
+
+def _intent_gate(out: Dict[str, Any], question: str) -> None:
+    """Интент-маркеры против ложного content (№151, C-precision):
+    «кто» → именованная сущность; «сколько»/«когда» → цифра.
+    Нет подходящего — честный ноль с материалом по теме, не подмена."""
+    st = out.get("status")
+    if st not in ("quote", "law", "cortex", "dict"):
+        return
+    q = question.strip().lower()
+    body = str(out.get("answer") or "")
+    need, why = "", ""
+    if re.match(r"^кто\b", q) and not re.search(
+            r"кто такой|кто это|кто же такой", q):
+        # «кто написал/основал/создал…» — ждём нового имени в ответе
+        if not _new_names(question, body):
+            need, why = "имя", "с ответной именованной сущностью"
+    elif re.search(r"^сколько\b|\bсколько же\b", q):
+        if not re.search(r"\d", body):
+            need, why = "цифра", "с цифрой"
+    elif re.match(r"^когда\b", q):
+        if not re.search(r"\d", body):
+            need, why = "дата", "с датой/годом"
+    if not need:
+        return
+    # определения («кто такой X») гейт не трогает — само определение
+    # и есть ответ; словарь/инвентарь уже содержат предмет вопроса
+    out["status"] = "hypothesis"
+    out["answer"] = (
+        f"Честный ответ: на вопрос «{question.strip()}» в корпусе нет "
+        f"подтверждённого ответа ({why}) — не подменяю цитатой мимо "
+        f"темы.\n\nМатериал по теме (не ответ):\n{body}")
+
+
+def _cands_lemmas(text: str) -> list:
+    """Леммы содержательных слов ответа (для согласия источников)."""
+    try:
+        from .quote_verifier import _content_lemmas
+        return _content_lemmas(text)
+    except Exception:  # noqa: BLE001
+        try:
+            return list(dict.fromkeys(lemmatize(text)))
+        except Exception:  # noqa: BLE001
+            return []
+
+
+def _dict_support(question: str, lems_ans: set) -> float:
+    """Доля лемм ответа, подтверждённых словарями проекта (0..1)."""
+    nouns = []
+    try:
+        for l in list(lems_ans)[:12]:
+            if l not in _PRON_STOP:
+                nouns.append(l)
+    except Exception:  # noqa: BLE001
+        nouns = list(lems_ans)[:12]
+    if not nouns:
+        return 0.0
+    hits = 0
+    for l in nouns[:8]:
+        try:
+            d = _dict_lookup(l)
+            if d.get("definition") or d.get("lemma"):
+                hits += 1
+        except Exception:  # noqa: BLE001
+            continue
+    return hits / max(1, min(8, len(nouns)))
+
+
 def synthesize_answer(question: str,
                       context: str = "") -> Dict[str, Any]:
-    """Публичная сборка: ядро + человекочитаемая подача (№145)."""
+    """Публичная сборка: ядро + человекочитаемая подача (№145)
+    + интент-гейт честности (№151)."""
     out = _synthesize_core(question, context)
     try:
         out["answer"] = humanize_answer(str(out.get("answer") or ""),
                                         question)
     except Exception:  # noqa: BLE001
         pass
+    try:
+        _intent_gate(out, question)
+    except Exception:  # noqa: BLE001
+        pass
+    # №154 (C2/C4): второй ярлык «тип знания» + контракт выхода.
+    # Таблицы — в method_registry; поведение ответа НЕ меняется.
+    try:
+        from .method_registry import knowledge_type, route as route_knowledge
+    except ImportError:  # pragma: no cover
+        from method_registry import knowledge_type, route as route_knowledge
+    try:
+        rt = route_knowledge(question)
+        out["knowledge_type"] = knowledge_type(question)
+        out["route"] = {"methods": rt["methods"], "facets": rt["facets"]}
+        conf = out.get("quote_confidence")
+        if conf is None:
+            conf = 1.0 if out.get("status") in ("quote", "cortex", "inventory",
+                                                "consensus") else 0.0
+        out["contract"] = {
+            "answer": bool(str(out.get("answer") or "").strip()),
+            "provenance": str(out.get("chunk_id") or out.get("source") or ""),
+            "confidence": float(conf),
+            "status": out.get("status"),
+        }
+    except Exception:  # noqa: BLE001
+        pass
+
+    # ── №155: недоделки C3/C5 + tier1 citesure-adapted ────────────────
+    # C3 оператор по роли: HDC → вопросы связи/сравнения (дёшево, 0.01s).
+    try:
+        kt_now = out.get("knowledge_type") or "fact"
+        if kt_now in ("relation", "comparison"):
+            from .hdc_semantic_space import similarity as _hdc_sim
+            head = str(out.get("answer") or "")[:300]
+            out["operator"] = {
+                "name": "hdc", "called": True,
+                "score": round(float(_hdc_sim(question, head)), 4),
+                "role": "символьное связывание для типа знания relation/comparison",
+            }
+        elif kt_now == "time":
+            out["operator"] = {
+                "name": "cfc", "called": False,
+                "score": None,
+                "role": "непрерывное время — ансамбль тяжёлый, этап (C3)",
+            }
+        else:
+            out["operator"] = None
+    except Exception:  # noqa: BLE001
+        out["operator"] = None
+
+    # C5/tier1: верификация ответа против ЕГО источника
+    # (citesure-adapted: их пороги, наши леммы, чанки вместо URL).
+    # Источник берётся из самого ответа, НЕ из истории чата (ctx — реплики,
+    # не корпус — проверено: против них overlap всегда 0, маркер врал).
+    verdict = None
+    try:
+        from .quote_verifier import verify_against_chunks, marker_for
+        st = out.get("status")
+        head = str(out.get("answer") or "")[:600]
+        if st == "quote":
+            # цитата несёт собственный chunk книги — провенанс есть, честный
+            # supported без внешней проверки (не врать «не подтверждено»)
+            verdict = {"score": 1.0, "status": "supported",
+                       "best_passage": "", "calibrated": True,
+                       "source": "quote-own-chunk"}
+            out["provenance_tier1"] = verdict
+        else:
+            dm2 = out.get("dict") or {}
+            passage = str(dm2.get("definition") or dm2.get("text") or "")
+            if passage and st in ("dict", "cortex"):
+                verdict = verify_against_chunks(head, [passage])
+                out["provenance_tier1"] = verdict
+                mk = marker_for(verdict)
+                if mk and mk not in str(out.get("answer") or ""):
+                    out["answer"] = str(out.get("answer") or "") + "\n" + mk
+    except Exception:  # noqa: BLE001
+        pass
+
+    # C5: согласие независимых оценок одного ответа → энтропия
+    # (field_metrics из daisy_chat — та же шкала, что в veto Ромашки).
+    try:
+        from .daisy_chat import field_metrics as _fm
+        cands = []
+        if (verdict is not None
+                and verdict.get("source") == "citesure-tier1-adapted"):
+            cands.append({"cluster_id": "tier1-chunk",
+                          "jaccard": float(verdict.get("score", 0.0))})
+        try:
+            from .hdc_semantic_space import similarity as _hdc_sim2
+            cands.append({"cluster_id": "hdc-role",
+                          "jaccard": float(_hdc_sim2(
+                              question, str(out.get("answer") or "")[:300]))})
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            lems_ans = set(_cands_lemmas(str(out.get("answer") or "")))
+            if lems_ans:
+                cands.append({"cluster_id": "lemma-support",
+                              "jaccard": _dict_support(question, lems_ans)})
+        except Exception:  # noqa: BLE001
+            pass
+        if len(cands) >= 2:
+            out["agreement"] = _fm(cands)
+    except Exception:  # noqa: BLE001
+        pass
+
+    # №158: LLM-шаг только после честного нуля (hypothesis → llm).
+    # Без env M4_LLM_HYP_URL — выключен, поведение не меняется.
+    try:
+        from .llm_fallback import llm_hypothesis_fallback
+    except ImportError:  # pragma: no cover
+        from llm_fallback import llm_hypothesis_fallback
+    try:
+        before = out.get("status")
+        out = llm_hypothesis_fallback(question, out)
+        if out.get("status") == "llm" and before != "llm":
+            # контракт считался до llm-шага — синхронизируем его
+            c = out.get("contract")
+            if isinstance(c, dict):
+                c["status"] = "llm"
+                c["answer"] = bool(str(out.get("answer") or "").strip())
+    except Exception:  # noqa: BLE001
+        pass
+
     return out
 
 
