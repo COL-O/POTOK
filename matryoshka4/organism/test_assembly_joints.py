@@ -164,6 +164,23 @@ class TestConductor(unittest.TestCase):
         return {m.strip().replace(".py", "") for m in row["модуль"].split(",")
                 if m.strip() and "." not in m}
 
+    def test_committed_doc_matches_code(self):
+        """Лежащий в git док-дирижёр обязан совпадать с кодом (№160).
+
+        Иначе сборщик строит организм по устаревшей карте — ровно та
+        претензия, из-за которой таблица и переехала в код.
+        """
+        sys.path.insert(0, str(ROOT / "matryoshka4" / "runtime"))
+        import gen_conductor_doc as g
+        doc = g.DOC.read_text(encoding="utf-8")
+        a, b = doc.find(g.MARK_A), doc.find(g.MARK_B)
+        self.assertGreater(a, 0, "нет маркера начала генерации")
+        self.assertGreater(b, a, "нет маркера конца генерации")
+        self.assertEqual(doc[a:b + len(g.MARK_B)].strip(),
+                         g.generated_block().strip(),
+                         "docs/ДИРИЖЁР-СБОРКИ.md устарел: "
+                         "python3 matryoshka4/runtime/gen_conductor_doc.py")
+
     def test_vacuum_modules_really_are_unimported(self):
         """Строка «вакуум» лжёт, если модуль зовёт что-то живое.
 
