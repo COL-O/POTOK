@@ -114,6 +114,27 @@ class TestCognitiveCortex(unittest.TestCase):
             self.assertEqual(out["multiplications"], 0)
             self.assertLess(out["response_time_ms"], 50.0, f"Ответ должен быть быстрее 50 мс, получено {out['response_time_ms']}")
 
+    def test_08_project_matryoshka_uses_real_hierarchy(self):
+        """Описание проектной «матрёшки» читается из класса, не из легенды."""
+        from organism.fractal_matryoshka import FractalMatryoshkaHierarchy
+
+        out = self.cortex.think_and_answer("Что такое матрёшка в проекте?")
+        body = out["answer"]
+        levels = FractalMatryoshkaHierarchy().levels
+        self.assertEqual(out["intent"], "FRACTAL_MATRYOSHKA_HIERARCHY")
+        self.assertIn(f"{len(levels)} вложенных уровней", body)
+        self.assertIn(levels[0].name, body)
+        self.assertIn(levels[-1].name, body)
+        self.assertIn("fractal_matryoshka.py", body)
+        self.assertNotIn("100%", body)
+        self.assertNotIn("0.14 мс", body)
+
+        m10 = self.cortex.think_and_answer(
+            "Сколько матрёшек в проекте и что означает M10?")
+        self.assertIn(levels[-1].purpose, m10["answer"])
+        self.assertIn(str(levels[-1].scale), m10["answer"])
+        self.assertNotIn("Инвентарь проекта", m10["answer"])
+
     def test_07_deliberate_action_circuit(self):
         """Проверка прямого вызова исполнительного контура из кортекса"""
         action_res = self.cortex.deliberate_action(

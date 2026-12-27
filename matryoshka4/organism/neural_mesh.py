@@ -578,9 +578,24 @@ def cortex_ask():
     через HDC-гипервекторы, рой кортикальных колонок и пучок Лапласиана.
     """
     data = request.get_json(silent=True) or {}
-    query = data.get("query", "Каково текущее состояние завода?")
+    # preflight и внешние клиенты используют question; query — старый
+    # контракт. Не оставляем молчаливый default, из-за которого вопрос
+    # вообще не доходил до кортекса.
+    query = (data.get("query") or data.get("question")
+             or "Каково текущее состояние завода?")
     cortex = get_cortex()
     res = cortex.think_and_answer(query)
+    # №161: голос кортекса не имеет права заглушать мысль организма
+    try:
+        from organism.answer_grounding import grounded as _ground
+        g = _ground("cortex", query, str(res.get("answer") or ""))
+        res["answer"] = g["answer"]
+        res["grounding"] = g.get("grounding")
+        if g.get("contract"):
+            res["contract"] = g["contract"]
+    except Exception as _e:  # noqa: BLE001
+        res["grounding"] = {"voice": "cortex", "стык": False,
+                            "error": str(_e)[:80]}
     stream_of_consciousness.append({
         "time": time.strftime("%H:%M:%S"),
         "speaker": "Когнитивный Кортекс (HDC+Sheaf)",
@@ -1182,6 +1197,19 @@ def api_allies_chat():
     req_data = request.get_json(silent=True) or {}
     question = req_data.get("question", req_data.get("text", "Как обстановка в цеху?"))
     res = nano_interpreter.answer_human_question(question)
+    # №161: отчёт соратников о себе — не ответ про Ганди
+    try:
+        from organism.answer_grounding import grounded as _ground
+        key = ("allies_verbal_response" if "allies_verbal_response" in res
+               else "answer")
+        g = _ground("allies", question, str(res.get(key) or ""))
+        res[key] = g["answer"]
+        res["grounding"] = g.get("grounding")
+        if g.get("contract"):
+            res["contract"] = g["contract"]
+    except Exception as _e:  # noqa: BLE001
+        res["grounding"] = {"voice": "allies", "стык": False,
+                            "error": str(_e)[:80]}
     return jsonify(res)
 
 

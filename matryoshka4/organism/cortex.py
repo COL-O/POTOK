@@ -464,7 +464,7 @@ class CognitiveOrganism:
             )
             intent = "STATUS_REPORT"
 
-        elif "lifetrac" in q_lower or "трактор" in q_lower or "сборк" in q_lower:
+        elif "lifetrac" in q_lower or "трактор" in q_lower:
             filler_sub, conf_sub = self.hdc.query_filler(self.fact_weld, "ROLE_SUBJECT")
             filler_act, conf_act = self.hdc.query_filler(self.fact_weld, "ROLE_ACTION")
             ans_text = (
@@ -524,16 +524,18 @@ class CognitiveOrganism:
             )
             intent = "FRACTAL_SURFACE_ANALYSIS"
 
-        elif any(k in q_lower for k in ["матрёшк", "вложенност", "10 матрёшек", "малое и большое", "фрактал вычислен", "самоподоби"]):
-            ans_text = (
-                f"В проекте реализована концепция «Матрёшка в матрёшке — Фрактальность Вычислений»: "
-                f"10 вложенных уровней самоподобия со степенями тройки lambda_k = 3^(k-1) от кванта смысла (M1) до КОНа Единства (M10). "
-                f"По смыслу все 10 матрёшек — одно целое, как в живой природе: "
-                f"M1 (Квант смысла/трит) in M2 (Трайт/T-HDC) in M3 (GoKAN сплайн) in M4 (Моторный привод) in M5 (Робо-ячейка CozoDB) in "
-                f"M6 (Маршрут ДРАКОН-4D) in M7 (Трактор LifeTrac) in M8 (Фабрика/Артель LETS) in M9 (Биоценоз Вернадского) in M10 (КОН Единства). "
-                f"Сверху вниз транслируется Смысл и целеполагание, снизу вверх поднимается Факт без искажения. "
-                f"Фрактальный резонанс целого: 100% (трит +1, время прогона 0.14 мс)."
-            )
+        elif any(k in q_lower for k in ["матрёшк", "матрёшек", "вложенност", "10 матрёшек", "малое и большое", "фрактал вычислен", "самоподоби"]):
+            # Описание — не статичная легенда и не результат фиктивного
+            # прогона: читаем живые уровни того же класса, который собирает
+            # общий ответ организма (№161). Отсюда и одна провенанс-строка.
+            try:
+                from .nature_bridge import _project_matryoshka_answer
+            except ImportError:  # noqa: PLC0415
+                from nature_bridge import _project_matryoshka_answer  # noqa: PLC0415
+            project = _project_matryoshka_answer(query)
+            ans_text = str(project.get("answer") or (
+                "Статус 0: не удалось прочитать FractalMatryoshkaHierarchy, "
+                "поэтому описание проектной «матрёшки» не даём."))
             intent = "FRACTAL_MATRYOSHKA_HIERARCHY"
 
         elif any(k in q_lower for k in ["живой организм", "общее достояние", "commons", "любопытств", "соратник", "p2p", "блокчейн", "помощ", "развивающ", "самодостаточн", "богданов", "левин", "остром"]):

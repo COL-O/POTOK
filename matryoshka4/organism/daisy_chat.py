@@ -141,6 +141,28 @@ def _wrap(question: str, answer_text: str, source: str, t0: float,
     }
 
 
+def _ground_result(question: str, result: Dict[str, Any],
+                   use_brain: bool) -> Dict[str, Any]:
+    """Один стык «Ромашки → сборка» для всех трёх веток ответа.
+
+    В режиме ``brain=false`` сборка не запускается.
+    """
+    if not use_brain:
+        return result
+    try:
+        from organism.answer_grounding import grounded as _ground
+        g = _ground("daisy", question, str(result.get("answer") or ""))
+        result["answer"] = g["answer"]
+        meta = result.setdefault("daisy", {})
+        meta["grounding"] = g.get("grounding")
+        if g.get("contract"):
+            meta["contract"] = g["contract"]
+    except Exception as _e:  # noqa: BLE001
+        result.setdefault("daisy", {})["grounding"] = {
+            "voice": "daisy", "стык": False, "error": str(_e)[:80]}
+    return result
+
+
 def daisy_answer(message: str, use_brain: bool = True,
                  store=None) -> Dict[str, Any]:
     """Чат через Ромашки: маршрут → консенсус / вето / абстиненция."""
@@ -192,8 +214,9 @@ def daisy_answer(message: str, use_brain: bool = True,
         winners = [c["cluster_id"] for c in cands if c["jaccard"] >= 0.40][:3]
         _bump(st, winners, j1)
         meta["decision"] = "consensus"
-        return _wrap(msg, inner["answer"],
-                     f"daisy:{inner['source']}", t0, meta)
+        return _ground_result(msg, _wrap(
+            msg, inner["answer"], f"daisy:{inner['source']}", t0, meta),
+            use_brain)
 
     if cands and j1 >= 0.34:
         # консенсус-вето: вопрос при энтропии — вместо догадки уточнение
@@ -214,7 +237,9 @@ def daisy_answer(message: str, use_brain: bool = True,
         text = (f"Консенсус-вето: Ромашки не уверены — лучший Ж={j1:.2f} "
                 f"(порог 0.40), энтропия {met['entropy']:.2f}. {hint}")
         meta["decision"] = "veto"
-        return _wrap(msg, text, "daisy_veto", t0, meta)
+        # №161: общий стык применяется и к вето, и к остальным веткам.
+        return _ground_result(msg, _wrap(msg, text, "daisy_veto", t0, meta),
+                              use_brain)
 
     # абстиненция: поле молчит честно — отвечает общая цепочка;
     # Н3 «Гипотезник»: если в живом графе есть аналоги — ДСМ добавляет
@@ -231,7 +256,8 @@ def daisy_answer(message: str, use_brain: bool = True,
         hyp = ""
     text = (f"Ромашки молчат (лучший Ж={j1:.2f} < 0.34) — темы нет в поле. "
             f"{inner['answer']}" + (f" {hyp}" if hyp else ""))
-    return _wrap(msg, text, f"daisy_abstain:{inner['source']}", t0, meta)
+    return _ground_result(msg, _wrap(
+        msg, text, f"daisy_abstain:{inner['source']}", t0, meta), use_brain)
 
 
 # ── HTTP ────────────────────────────────────────────────────────────────

@@ -92,7 +92,8 @@ class TestOutputContract(unittest.TestCase):
         cases = {
             "Почему Ганди поехал в Африку вместо Индии?": "книга",
             "Что такое дружба?": "словари",
-            "Сколько матрёшек в проекте?": "живой счёт",
+            # не общий инвентарь, а живой класс иерархии
+            "Сколько матрёшек в проекте?": "код проекта",
             "Как устроен пчелиный рой в проекте?": "тех-слой",
         }
         for q, want in cases.items():
@@ -122,6 +123,123 @@ class TestOutputContract(unittest.TestCase):
         src = (ORG / "nature_bridge.py").read_text(encoding="utf-8")
         self.assertEqual(src.count('out.get("quote_confidence")'), 0)
         self.assertEqual(src.count('out.get("quote_verdict")'), 0)
+
+
+class TestMeaningfulDirections(unittest.TestCase):
+    """Слово №161: ответ обязан быть про вопрос, а не про свой статус."""
+
+    def test_project_definition_uses_project_module(self):
+        r = synthesize_answer("Что такое матрёшка в проекте?")
+        body = str(r.get("answer") or "")
+        self.assertEqual(r.get("status"), "cortex", body[:180])
+        self.assertIn("10 вложенных уровней", body.lower(), body[:300])
+        self.assertIn("fractal_matryoshka.py", body, body[:400])
+        self.assertNotIn("полая", body.lower(), body[:300])
+        self.assertNotIn("Инвентарь проекта", body)
+        self.assertIn("код проекта",
+                      str((r.get("contract") or {}).get("provenance")))
+
+    def test_project_matryoshka_variants_do_not_fall_into_dictionary(self):
+        for question in ("Что такое матрёшка-фрактальность вычислений?",
+                         "Что такое проектная матрёшка?"):
+            r = synthesize_answer(question)
+            body = str(r.get("answer") or "")
+            self.assertEqual(r.get("status"), "cortex", question)
+            self.assertIn("FractalMatryoshkaHierarchy", body, question)
+            self.assertIn("fractal_matryoshka.py", body, question)
+            self.assertNotIn("НЕ определение термина", body, question)
+            self.assertEqual(r.get("project_source"),
+                             "matryoshka4/organism/fractal_matryoshka.py")
+
+    def test_m10_question_reads_the_selected_real_level(self):
+        from organism.fractal_matryoshka import FractalMatryoshkaHierarchy
+
+        question = "Сколько матрёшек в проекте и что означает M10?"
+        r = synthesize_answer(question)
+        body = str(r.get("answer") or "")
+        last = FractalMatryoshkaHierarchy().levels[-1]
+        self.assertEqual(r.get("status"), "cortex", body[:250])
+        self.assertIn("10 вложенных уровней", body.lower())
+        self.assertEqual((r.get("project_level") or {}).get("level"), 10)
+        self.assertIn(last.name, body)
+        self.assertIn(last.purpose, body)
+        self.assertIn(str(last.scale), body)
+        self.assertNotIn("Инвентарь проекта", body)
+        contract = r.get("contract") or {}
+        self.assertIn("FractalMatryoshkaHierarchy",
+                      str(contract.get("confidence_basis")))
+        self.assertIn("код проекта", str(contract.get("provenance")))
+
+    def test_answer_assembly_procedure_is_not_tractor(self):
+        r = synthesize_answer("Как устроена сборка ответа?")
+        body = str(r.get("answer") or "")
+        self.assertNotIn("LifeTrac", body, body[:250])
+        self.assertIn("сборк", body.lower(), body[:250])
+        self.assertTrue(any(x in body.lower() for x in
+                            ("словар", "книг", "источник", "провер")),
+                        body[:400])
+
+    def test_relation_without_both_entities_is_honest_zero(self):
+        for question in ("Как связаны труд и капитал?",
+                         "Как связаны рой и матрёшка?"):
+            r = synthesize_answer(question)
+            body = str(r.get("answer") or "")
+            self.assertEqual(r.get("status"), "hypothesis", body[:250])
+            self.assertIn("Статус 0", body, body[:250])
+
+    def test_relation_with_shared_source_is_not_a_random_bridge(self):
+        r = synthesize_answer("Как связаны любовь и правда в учении Ганди?")
+        body = str(r.get("answer") or "")
+        self.assertEqual(r.get("status"), "quote", body[:250])
+        self.assertIn("любви и правды", body.lower(), body[:400])
+        self.assertNotIn("роща", body.lower(), body[:400])
+
+    def test_comparison_without_both_sides_is_honest_zero(self):
+        r = synthesize_answer("Чем ненасилие отличается от пассивности?")
+        body = str(r.get("answer") or "")
+        self.assertEqual(r.get("status"), "hypothesis", body[:250])
+        self.assertIn("Статус 0", body, body[:250])
+        self.assertNotIn("Ответ из книг", body, body[:400])
+
+    def test_comparison_with_both_sides_in_one_source_is_answered(self):
+        cases = {
+            "Чем ненасилие отличается от слабости?": (
+                "ненасилие", "не слабость"),
+            "Чем ненасилие отличается от насилия?": (
+                "ненасилие", "от насилия"),
+            "Чем роща отличается от одинокого дерева?": (
+                "роща", "одинокое дерево"),
+        }
+        for question, sides in cases.items():
+            r = synthesize_answer(question)
+            body = str(r.get("answer") or "").lower()
+            self.assertEqual(r.get("status"), "quote", question)
+            self.assertTrue(all(side in body for side in sides),
+                            (question, body[:400]))
+            self.assertNotIn("природный прототип", body, question)
+            self.assertTrue((r.get("contract") or {}).get("provenance"),
+                            question)
+
+    def test_new_question_does_not_inherit_previous_topic(self):
+        r = synthesize_answer(
+            "Во сколько открыто?",
+            context="Почему Ганди поехал в Африку вместо Индии?")
+        body = str(r.get("answer") or "")
+        self.assertNotIn("Ганди", body, body[:300])
+        self.assertEqual(r.get("status"), "hypothesis", body[:250])
+
+    def test_time_question_requires_date_in_answer_not_source_title(self):
+        r = synthesize_answer("Когда Ганди вернулся в Индию?")
+        body = str(r.get("answer") or "")
+        self.assertEqual(r.get("status"), "hypothesis", body[:250])
+        self.assertTrue("Статус 0" in body or "Честный" in body, body[:250])
+
+    def test_refusal_question_does_not_pass_off_partial_quote(self):
+        r = synthesize_answer("Есть ли противоречие в источниках про Ганди?")
+        body = str(r.get("answer") or "")
+        self.assertEqual(r.get("status"), "hypothesis", body[:250])
+        self.assertIn("противореч", body.lower(), body[:300])
+        self.assertTrue("Статус 0" in body or "Честный" in body, body[:250])
 
 
 class TestConductor(unittest.TestCase):

@@ -1256,4 +1256,15 @@ def api_assistant_ask():
         return jsonify({"status": "ERROR", "error": "Текст вопроса обязателен"}), 400
 
     ans = self_healing_engine.ask_assistant(text)
+    # №161: отделение знает про порты, а не про книги — уступаем сборке
+    try:
+        from organism.answer_grounding import grounded as _ground
+        g = _ground("self-help", text, str(ans.get("answer") or ""))
+        ans["answer"] = g["answer"]
+        ans["grounding"] = g.get("grounding")
+        if g.get("contract"):
+            ans["contract"] = g["contract"]
+    except Exception as _e:  # noqa: BLE001
+        ans["grounding"] = {"voice": "self-help", "стык": False,
+                            "error": str(_e)[:80]}
     return jsonify(ans)
