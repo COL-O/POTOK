@@ -636,6 +636,52 @@ def _has_rows(lem: str) -> bool:
         return True  # при сомнении закон не гасим
 
 
+_CLOCK_RE = re.compile(
+    r"который час|сколько (?:сейчас |уже )?времени|какое сейчас время"
+    r"|(?:какое|какая|какие) (?:сейчас |сегодня )?(?:дата|число|время)"
+    r"|сейчас которое|сколько нам часов", re.I)
+
+_WD_RU = ("воскресенье", "понедельник", "вторник", "среда", "четверг",
+          "пятница", "суббота")
+
+
+def _clock_answer(question: str) -> Dict[str, Any]:
+    """Часы (слово 25.12, №160): «Который час?» — системное значение.
+
+    Прежний провал: вопрос шёл как fact и выдавал цитаты Ганди со словом
+    «часов». Часы — не корпус: отвечаем показанием среды и честно это
+    помечаем; CFC (непрерывное время) остаётся этапом сборки.
+    """
+    from datetime import datetime, timezone
+    nl = datetime.now()
+    nu = datetime.now(timezone.utc)
+    same = nl.strftime("%H:%M") == nu.strftime("%H:%M")
+    hhmm = nl.strftime("%H:%M")
+    when = (f"{hhmm} UTC, " if same else
+            f"{nl.strftime('%H:%M')} локальное / {nu.strftime('%H:%M')} UTC, ")
+    date = f"{_WD_RU[nl.weekday()]} {nl.day}.{nl.month:02d}.{nl.year}"
+    body = (f"Сейчас {when}{date}.\n\n"
+            "Показание системных часов организма: в книгах ответа на "
+            "«который час» нет и быть не может — подставлять туда цитату "
+            "не буду. Непрерывное время (CFC) в сборку ещё не вшито, "
+            "это этап.")
+    return {
+        "status": "fact",
+        "answer": body,
+        "bridge": None,
+        "quote": None,
+        "candidates": [],
+        "dict": None,
+        "clock": {"local": nl.isoformat(timespec="minutes"),
+                  "utc": nu.isoformat(timespec="minutes"),
+                  "weekday": _WD_RU[nl.weekday()],
+                  "tz_uniform": bool(same)},
+        "operator": {"name": "system_clock", "called": True, "score": None,
+                     "role": "показание системных часов; CFC — этап сборки"},
+        "ms": 0.0,
+    }
+
+
 def _synthesize_core(question: str,
                       context: str = "") -> Dict[str, Any]:
     """Сборка ответа (Леонтьев: образ → программа высказывания).
@@ -646,6 +692,9 @@ def _synthesize_core(question: str,
     context — предыдущие реплики диалога.
     """
     search_q = (f"{context} {question}").strip() if context else question
+    # часы ловим до всего остального (№160): «Который час?» — не про книги
+    if _CLOCK_RE.search(question or ""):
+        return _clock_answer(question)
     # мост — по САМОМУ вопросу; контекст только если по вопросу моста
     # нет («А деревья?»), иначе история прошлых тем врёт пересечение
     bridge, cands = find_bridge(question)
@@ -664,6 +713,7 @@ def _synthesize_core(question: str,
     if dm:
         dict_block = (f"\n[Словарь | «{dm['lemma']}» | {dm['sources']}]\n"
                       f"{dm['definition']}")
+    fidelity = {"term": "", "matched": "", "exact": False, "verdict": ""}
     # определительный вопрос — словарь ГОЛОВА ответа (№141)
     is_defn = bool(re.search(
         r"что такое|кто такой|что значит|что означает|в чём смысл",
@@ -674,14 +724,38 @@ def _synthesize_core(question: str,
             r"\s+([а-яёA-Za-z][а-яёA-Za-z0-9\- ]{1,40})",
             question, re.I)
         if m_subj:
-            subj_first = m_subj.group(1).split()[0].strip(".,!?;:")
-            dm_subj = dict_meaning(content_lemmas(subj_first))
-            if dm_subj:
-                dm = dm_subj
+            # термин целиком (№160): «чёрная дыра» ≠ «дыра». Сначала ищем
+            # точную фразу в словарях, только потом — отдельные слова.
+            term = m_subj.group(1).strip().strip(".,!?;:«»").lower()
+            tbl = _load_dict()
+            exact = tbl.get(term) or tbl.get(term.replace("ё", "е"))
+            if exact:
+                dm = {"lemma": term, **exact}
                 dict_block = (f"\n[Словарь | «{dm['lemma']}» | "
                               f"{dm['sources']}]\n{dm['definition']}")
-    defn_head = (f"[Определение | «{dm['lemma']}» | {dm['sources']}]\n"
-                 f"{dm['definition']}\n" if (dm and is_defn) else "")
+                fidelity["exact"] = True
+            else:
+                subj_first = term.split()[0].strip(".,!?;:")
+                dm_subj = dict_meaning(content_lemmas(subj_first))
+                if dm_subj:
+                    dm = dm_subj
+                    dict_block = (f"\n[Словарь | «{dm['lemma']}» | "
+                                  f"{dm['sources']}]\n{dm['definition']}")
+            if term and len(term.split()) > 1:
+                fidelity["term"] = term
+                fidelity["matched"] = str((dm or {}).get("lemma") or "")
+    partial = (is_defn and dm is not None and bool(fidelity["term"])
+               and not fidelity["exact"])
+    fidelity["verdict"] = ("точный термин" if fidelity["exact"]
+                           else ("частично: словарь-cover только по слову «"
+                                 + fidelity["matched"] + "»" if partial
+                                 else "нет словарной записи"))
+    defn_head = (
+        (f"Термина «{fidelity['term']}» в словарях проекта нет — ниже "
+         f"справочно дано слово «{dm['lemma']}» ({dm['sources']}), "
+         f"это НЕ определение термина.\n" if partial else "")
+        + (f"[Определение | «{dm['lemma']}» | {dm['sources']}]\n"
+           f"{dm['definition']}\n" if (dm and is_defn) else ""))
 
     # словарный хвост — только по СУЩЕСТВИТЕЛЬНЫМ темы: «поехать»
     # (разг. «начать говорить») не должен портить ответ про Африку (№145)
@@ -1196,6 +1270,153 @@ def _dict_support(question: str, lems_ans: set) -> float:
     return hits / max(1, min(8, len(nouns)))
 
 
+_DEFN_TERM = re.compile(
+    r"(?:что такое|кто такой|что значит|что означает|в чём смысл)"
+    r"\s+([а-яёA-Za-z][а-яёA-Za-z0-9\- ]{1,40})", re.I)
+
+
+def _term_fidelity(question: str, out: Dict[str, Any]) -> Dict[str, Any]:
+    """Насколько словарь ответил на ТЕРМИН, а не на его хвост (№160).
+
+    «Что такое чёрная дыра?» → словарь даёт «дыра» (Даль): это частично,
+    а не определение термина. Поле идёт в contract.verification.
+    """
+    m = _DEFN_TERM.search(question or "")
+    term = m.group(1).strip().strip(".,!?;:«»").lower() if m else ""
+    matched = str((out.get("dict") or {}).get("lemma") or "")
+    exact = False
+    if term:
+        try:
+            tbl = _load_dict()
+            exact = bool(tbl.get(term) or tbl.get(term.replace("ё", "е")))
+        except Exception:  # noqa: BLE001
+            exact = False
+    multi = bool(term) and len(term.split()) > 1
+    if not term:
+        verdict = "—"
+    elif exact:
+        verdict = "точный термин"
+    elif multi:
+        verdict = (f"частично: словарь даёт только «{matched}»"
+                   if matched else "термина нет в словарях")
+    else:
+        verdict = "слово целиком" if matched else "нет словарной записи"
+    return {"term": term, "matched": matched, "exact": exact,
+            "multiword": multi, "verdict": verdict}
+
+
+def _confidence_of(out: Dict[str, Any]) -> Tuple[float, str]:
+    """Уверенность по реальным сигналам (№160).
+
+    Прежний код брал out["quote_confidence"] — такой ключ не выставляет
+    ни один модуль проекта, значит число всегда было из грубого фолбэка
+    по статусу. Здесь у числа есть источник, и он назван.
+    """
+    st = str(out.get("status") or "")
+    if st in ("hypothesis", "llm"):
+        return 0.0, "источника нет (честный ноль)"
+    t1 = out.get("provenance_tier1") or {}
+    q = out.get("quote") or {}
+    topical = float(q.get("score") or 0.0) if isinstance(q, dict) else 0.0
+    agree = float(t1.get("score") or 0.0) if isinstance(t1, dict) else 0.0
+    if topical or agree:
+        parts = []
+        if topical:
+            parts.append(f"цитата/вопрос {topical:.2f}")
+        if agree:
+            parts.append("ответ/источник {:.2f} ({})".format(
+                agree, t1.get("status")))
+        return round(min(1.0, max(topical, agree)), 4), \
+            "максимум из: " + ", ".join(parts)
+    if out.get("clock"):
+        return 1.0, "показание системных часов — корпуса не требует"
+    if st == "inventory":
+        return 1.0, "живой счёт кода проекта — корпуса не требует"
+    if st == "dict":
+        fid = out.get("dict_fidelity") or {}
+        if fid.get("exact"):
+            return 0.7, "толкование точного термина (словарь, один источник)"
+        return 0.3, "словарь дал только часть термина"
+    if st == "cortex":
+        return 0.5, "пересказ тех-слоя, цитаты нет"
+    if st in ("quote", "law", "fact"):
+        return 0.6, "текст из книг, точечная сходимость не измерена"
+    return 0.0, "нет сигнала"
+
+
+def _verify_verdict(out: Dict[str, Any]) -> str:
+    """Одна честная строка «насколько ответ держится» (№160).
+
+    Поле agreement по шкале Ромашек (порог Ж>=0.40) на разнородных
+    сигналах даёт ноль почти всегда — это не согласие модулей, а следствие
+    неприменимой шкалы; говорим прямо.
+    """
+    st = str(out.get("status") or "")
+    t1 = out.get("provenance_tier1") or {}
+    sig = out.get("verify_signals") or []
+    best = max([float(x.get("близость") or 0.0) for x in sig], default=0.0)
+    if st == "hypothesis":
+        return "источника нет — честный ноль"
+    if out.get("clock"):
+        return "показание приборов организма"
+    if st == "inventory":
+        return "счёт по коду проекта"
+    fid = out.get("dict_fidelity") or {}
+    if str(t1.get("status")) == "supported":
+        if st == "dict" and fid and not fid.get("exact"):
+            return ("подтверждён против своего источника, но "
+                    + str(fid.get("verdict")))
+        return "подтверждён против своего источника"
+    if st == "dict" and fid and not fid.get("exact"):
+        return "словарь частично: {}".format(fid.get("verdict"))
+    if best >= 0.40:
+        return f"сходимость сигналов {best:.2f} (порог 0.40 взят)"
+    return (f"сигналы ниже шкалы Ромашек (лучший {best:.2f} < 0.40) — "
+            "шкала 16Б к разнородным сигналам неприменима")
+
+
+def _provenance_of(out: Dict[str, Any]) -> str:
+    """Отвеченный кусок — откуда он (слово 25.12, №160).
+
+    Прежний дефект: contract.provenance был пустой у ВСЕХ ответов, даже
+    когда книга и глава известны. Собираем из того, что реально есть
+    в сборке: цитата → книга (+глава), словарь → имя словаря и лемма,
+    инвентарь → живой счёт, кортекс → тех-слой, часы → системное
+    значение. Честный ноль остаётся без источника — его и нет.
+    """
+    st = str(out.get("status") or "")
+    if st == "hypothesis":
+        return ""
+    if out.get("clock"):
+        return "системные часы организма (не корпус)"
+    facts = out.get("facts") or []
+    title = ""
+    chapter = ""
+    for f in facts:
+        if isinstance(f, dict):
+            title = title or str(f.get("book_title") or "").strip()
+            chapter = chapter or str(f.get("chapter") or "").strip()
+            if title:
+                break
+    src = out.get("source") or ""
+    dict_head = out.get("dict") or {}
+    if st in ("quote", "law", "fact") and title:
+        return f"книга: {title}" + (f", {chapter}" if chapter else "")
+    if st in ("quote", "law", "fact") and src:
+        return str(src)
+    if st == "dict" and isinstance(dict_head, dict) and dict_head:
+        return (f"словари: {dict_head.get('sources', '?')} | "
+                f"«{dict_head.get('lemma', '?')}»")
+    if st == "inventory":
+        return "живой счёт проекта (project_memory, код репозитория)"
+    if st == "cortex":
+        return ("тех-слой проекта (cortex/tech_domain) — пересказ "
+                "принципов, не цитата")
+    if st == "consensus":
+        return str(src or "консенсус Ромашек")
+    return str(src or "")
+
+
 def synthesize_answer(question: str,
                       context: str = "") -> Dict[str, Any]:
     """Публичная сборка: ядро + человекочитаемая подача (№145)
@@ -1220,16 +1441,6 @@ def synthesize_answer(question: str,
         rt = route_knowledge(question)
         out["knowledge_type"] = knowledge_type(question)
         out["route"] = {"methods": rt["methods"], "facets": rt["facets"]}
-        conf = out.get("quote_confidence")
-        if conf is None:
-            conf = 1.0 if out.get("status") in ("quote", "cortex", "inventory",
-                                                "consensus") else 0.0
-        out["contract"] = {
-            "answer": bool(str(out.get("answer") or "").strip()),
-            "provenance": str(out.get("chunk_id") or out.get("source") or ""),
-            "confidence": float(conf),
-            "status": out.get("status"),
-        }
     except Exception:  # noqa: BLE001
         pass
 
@@ -1245,6 +1456,9 @@ def synthesize_answer(question: str,
                 "score": round(float(_hdc_sim(question, head)), 4),
                 "role": "символьное связывание для типа знания relation/comparison",
             }
+        elif kt_now == "clock":
+            # ветка часов уже выставила operator(system_clock) — не трогать
+            pass
         elif kt_now == "time":
             out["operator"] = {
                 "name": "cfc", "called": False,
@@ -1309,6 +1523,39 @@ def synthesize_answer(question: str,
             pass
         if len(cands) >= 2:
             out["agreement"] = _fm(cands)
+        out["verify_signals"] = [
+            {"сигнал": c["cluster_id"],
+             "близость": round(float(c["jaccard"]), 4)} for c in cands]
+    except Exception:  # noqa: BLE001
+        pass
+
+    # ── №160: контракт выхода собирается ПОСЛЕДНИМ (раньше — до проверок) ─
+    # Трассировка (note77) вскрыла два дефекта: провенанс пустой у всех
+    # ответов, а уверенность читала ключи quote_confidence/quote_verdict,
+    # которые в проекте не выставляет ни один модуль (проверено greпом).
+    try:
+        if out.get("dict") and not out.get("dict_fidelity"):
+            out["dict_fidelity"] = _term_fidelity(question, out)
+        conf, basis = _confidence_of(out)
+        t1 = out.get("provenance_tier1") or {}
+        out["contract"] = {
+            "answer": bool(str(out.get("answer") or "").strip()),
+            "provenance": (str(out.get("chunk_id") or "")
+                           or _provenance_of(out)),
+            "confidence": float(conf),
+            "confidence_basis": basis,
+            "status": out.get("status"),
+            "verification": {
+                "tier1": t1.get("status"),
+                "tier1_скор": t1.get("score"),
+                "цитата/вопрос": round(float((out.get("quote") or {})
+                                           .get("score") or 0.0), 4),
+                "сигналы": out.get("verify_signals") or [],
+                "поле_ромашек": (out.get("agreement") or {}).get("agreement"),
+                "термин": (out.get("dict_fidelity") or {}).get("verdict", ""),
+                "вердикт": _verify_verdict(out),
+            },
+        }
     except Exception:  # noqa: BLE001
         pass
 

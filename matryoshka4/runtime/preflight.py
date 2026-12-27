@@ -676,6 +676,87 @@ def check_answer_assembly() -> Dict[str, Any]:
             "detail": f"эталонная сборка: {msg}; почему ответ такой: {why}"}
 
 
+
+def check_conductor() -> Dict[str, Any]:
+    """Полёт.5: дирижёр сборки — стыки, которые держат осмысленность.
+
+    Слово 25.12 (№160). Трассировка 12 вопросов (note77) вскрыла четыре
+    провала; три из них — живые ответы чата, их и сторожит проба:
+    часы отвечают показанием, а не цитатой Ганди; частичный термин
+    помечен честно; контракт выхода называет источник и уверенность.
+    Четвёртый (метрика согласия по шкале Ромашек) — зафиксирован прямо
+    в вердикте контракта. Плюс таблица судеб методов обязана совпадать
+    с кодом, иначе сборщик строит по устаревшей карте.
+    """
+    if _MODE["value"] != "full":
+        return {"status": SKIP, "detail": "быстрый режим — дирижёр в полном"}
+    import uuid as _uuid
+    bad: List[str] = []
+
+    def _chat(text: str) -> Dict[str, Any]:
+        return _http("http://127.0.0.1:8003/api/nano/chat",
+                     json.dumps({"message": text,
+                                 "session_id": f"cond-{_uuid.uuid4().hex[:8]}"})
+                     .encode(), timeout=30)
+
+    # 1. ЧАСЫ: показание приборов, не корпус
+    try:
+        d = _chat("Который час?")
+        a = str(d.get("answer") or "")
+        if not any(ch.isdigit() for ch in a):
+            bad.append(f"часы без показания: «{a[:60]}»")
+        if "Ганди" in a or "Цитата" in a:
+            bad.append("часы отвечены цитатой из книг")
+        if d.get("knowledge_type") != "clock":
+            bad.append(f"часы классифицированы как "
+                       f"«{d.get('knowledge_type')}»")
+    except Exception as e:  # noqa: BLE001
+        bad.append(f"часы: чат молчит ({str(e)[:60]})")
+
+    # 2. ТОЧНОСТЬ ТЕРМИНА: «чёрная дыра» ≠ дальское «дыра»
+    try:
+        d = _chat("Что такое чёрная дыра?")
+        a = str(d.get("answer") or "")
+        if "дыра" in a and "НЕ определение термина" not in a:
+            bad.append("частичный термин выдан за определение")
+    except Exception as e:  # noqa: BLE001
+        bad.append(f"термин: чат молчит ({str(e)[:60]})")
+
+    # 3. КОНТРАКТ ВЫХОДА: источник и уверенность названы
+    try:
+        d = _chat("Что такое дружба?")
+        c = d.get("contract") or {}
+        if "словари" not in str(c.get("provenance")):
+            bad.append(f"провенанс пуст/не назван: «{c.get('provenance')}»")
+        if not str(c.get("confidence_basis") or "").strip():
+            bad.append("уверенность без источника числа")
+        if not str((c.get("verification") or {}).get("вердикт") or "").strip():
+            bad.append("вердикт проверки пуст")
+    except Exception as e:  # noqa: BLE001
+        bad.append(f"контракт: чат молчит ({str(e)[:60]})")
+
+    # 4. ТАБЛИЦА ДИРИЖЁРА против кода
+    try:
+        from matryoshka4.organism import method_registry as mr  # noqa: PLC0415
+        if len(mr.METHOD_STATUS) != 27:
+            bad.append(f"в таблице {len(mr.METHOD_STATUS)} методов, ждём 27")
+        if "clock" not in mr.KNOWLEDGE_TYPES:
+            bad.append("типа clock нет в KNOWLEDGE_TYPES")
+        legal = {"в-ответе", "фон", "этап", "вакуум"}
+        for r in mr.METHOD_STATUS:
+            if r["статус"] not in legal or not str(r["где"]).strip():
+                bad.append(f"строка {r['n']} без статуса/адреса")
+    except Exception as e:  # noqa: BLE001
+        bad.append(f"дирижёр не читается: {str(e)[:60]}")
+
+    if bad:
+        return {"status": FAIL, "detail": "; ".join(bad)[:300]}
+    return {"status": OK,
+            "detail": "стыки держатся: часы — показание, термин — помечен, "
+                      "контракт — с источником; таблица 27 методов сверена "
+                      "с кодом"}
+
+
 def check_chats_distinct() -> Dict[str, Any]:
     """Полёт.3: один вопрос — пять чатов. Каждый отвечает СВОИМ текстом;
     одинаковые тексты = перепутан обработчик (урок /api/nano/chat)."""
@@ -858,6 +939,7 @@ GROUPS: Dict[str, List[tuple]] = {
         ("Полёт.2", "Эталонная сборка ответа", check_answer_assembly),
         ("Полёт.3", "5 чатов — каждый своим", check_chats_distinct),
         ("Полёт.4", "Полнота методов в сборке", check_answer_methods),
+        ("Полёт.5", "Дирижёр: стыки осмысленности", check_conductor),
     ],
     "scheme": [  # КОНСТРУКТОР: схема и пробирник
         ("Схем.1", "Схема Д-РА-КОН 164/492", check_scheme),

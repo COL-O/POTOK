@@ -58,13 +58,16 @@ class TestKnowledgeType(unittest.TestCase):
         self.assertEqual(knowledge_type("Есть противоречие в данных?"),
                          "refusal")
 
-    def test_seven_types_covered(self):
+    def test_eight_types_covered(self):
+        # 7 типов (№152) + clock (№160: «Который час?» — показание
+        # приборов, а не корпус)
         seen = {knowledge_type(q) for q in (
             "Что такое X?", "Кто автор?", "Как связаны A и B?",
             "Как сделать?", "Когда было?", "Чем отличается?", 
-            "Противоречие в источнике?")}
+            "Противоречие в источнике?", "Который час?")}
         self.assertTrue(seen <= set(KNOWLEDGE_TYPES))
-        self.assertEqual(len(KNOWLEDGE_TYPES), 7)
+        self.assertEqual(len(KNOWLEDGE_TYPES), 8)
+        self.assertIn("clock", KNOWLEDGE_TYPES)
 
 
 class TestProfilesAndRoute(unittest.TestCase):
