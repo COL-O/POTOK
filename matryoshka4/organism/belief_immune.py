@@ -209,6 +209,29 @@ class BeliefImmune:
                 "sign_P": sign_p, "contradictions": contradictions,
                 "weight": round(weight, 4)}
 
+    def ternary_truth(self, node_id: str,
+                      provenance_type: str = "heuristic"
+                      ) -> Dict[str, Any]:
+        """Троичная проекция поверх вещественного truth (№151,
+        PROV-CRED-идея): +1 подтверждён / 0 неопределён / −1
+        опровергнут. Вещественный weight НЕ меняется — это
+        представление для запросов и отображения."""
+        tw = self.truth_weight(node_id)
+        if "weight" not in tw:
+            return tw
+        w = float(tw["weight"])
+        if tw.get("quarantined") or tw.get("S_nature", 1) == 0.0:
+            ternary = -1
+        elif w >= 0.5:
+            ternary = 1
+        elif w <= -0.35:
+            ternary = -1
+        else:
+            ternary = 0
+        return {"node": node_id, "ternary": ternary,
+                "weight": w, "provenance_type": provenance_type,
+                "z": tw.get("z")}
+
 
 _DEFAULT: Optional[BeliefImmune] = None
 
@@ -242,7 +265,12 @@ def _immune_truth():
     node_id = str(d.get("node_id", ""))
     if not node_id:
         return jsonify({"error": "нужен node_id"}), 400
-    return jsonify(get_belief_immune().truth_weight(node_id))
+    out = dict(get_belief_immune().truth_weight(node_id))
+    try:
+        out.update(get_belief_immune().ternary_truth(node_id))
+    except Exception:  # noqa: BLE001
+        pass
+    return jsonify(out)
 
 
 @book_bp.route("/api/nano/immune/quarantine", methods=["POST"])

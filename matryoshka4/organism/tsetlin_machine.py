@@ -254,6 +254,8 @@ def run_all(seed=0):
 # -- маршруты ---------------------------------------------------------------
 tsetlin_bp = Blueprint("tsetlin", __name__)
 
+_RUN_CACHE: dict = {}  # seed → run_all (№151, кэш прогрева)
+
 
 @tsetlin_bp.route("/api/nano/tsetlin", methods=["GET", "POST"])
 def tsetlin_route():
@@ -263,7 +265,14 @@ def tsetlin_route():
         seed = int(data.get("seed", 0))
     else:
         seed = int(request.args.get("seed", 0))
-    res = run_all(seed=seed)
+    # №151: прогрев/кэш — прогон детерминирован по seed, повторные
+    # запросы мгновенные (первый вызов ~7с не блокирует остальных)
+    global _RUN_CACHE
+    if seed not in _RUN_CACHE:
+        _RUN_CACHE[seed] = run_all(seed=seed)
+        if len(_RUN_CACHE) > 8:
+            _RUN_CACHE.pop(next(iter(_RUN_CACHE)))
+    res = _RUN_CACHE[seed]
     return jsonify({"ok": True,
                     "architecture": "Tsetlin Machine (лестничные автоматы)",
                     "framework": "numpy only", **res})

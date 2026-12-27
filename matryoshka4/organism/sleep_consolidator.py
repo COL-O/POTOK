@@ -35,6 +35,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from collections import deque
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -45,6 +46,24 @@ if _M4_DIR not in sys.path:
     sys.path.insert(0, _M4_DIR)
 
 from organism.nano_model_store import NanoModelStore, get_store  # noqa: E402
+
+
+# ── очередь неожиданностей (№151, проект «Животное» Бонгарда) ──────
+# «запоминать имеет смысл только неожиданные либо важные факты»:
+# сюда падают ошибки ответов (self_growth), сон потребляет ПЕРВЫМ.
+SURPRISE_QUEUE: deque = deque(maxlen=64)
+
+
+def push_surprise(item: Dict[str, Any]) -> None:
+    item = dict(item)
+    item.setdefault("ts", time.time())
+    SURPRISE_QUEUE.append(item)
+
+
+def drain_surprise() -> List[Dict[str, Any]]:
+    out = list(SURPRISE_QUEUE)
+    SURPRISE_QUEUE.clear()
+    return out
 
 
 def _union_find_pairs(pairs: List[Tuple[str, str]]) -> Dict[str, List[str]]:
@@ -512,7 +531,27 @@ class SleepConsolidator:
         клаузы GraphTM → пакетный flush. Ограничен по времени — старый
         ноутбук не греется."""
         t0 = time.perf_counter()
-        stats: Dict[str, Any] = {"phase": "twins"}
+        stats: Dict[str, Any] = {"phase": "surprise"}
+        # фаз0 (№151): сначала потребляем очередь неожиданностей —
+        # каждую прогоняем через эпистемический иммунитет
+        surprises = drain_surprise()
+        checked = []
+        for it in surprises[:16]:
+            node = str(it.get("node") or "")
+            if node:
+                try:
+                    from organism.belief_immune import (  # noqa: PLC0415
+                        get_belief_immune)
+                    checked.append({"node": node,
+                                    **get_belief_immune().truth_weight(
+                                        node)})
+                except Exception:  # noqa: BLE001
+                    checked.append({"node": node, "error": "immune-na"})
+            else:
+                checked.append(it)
+        stats["surprise_drained"] = len(surprises)
+        stats["surprise_checked"] = checked
+        stats["phase"] = "twins"
         pairs = self.find_twins(min_jaccard=min_jaccard)
         clusters = _union_find_pairs(pairs)
         merged_ids: List[str] = []

@@ -88,5 +88,33 @@ class TestCozoOrganismMemory(unittest.TestCase):
         self.assertGreaterEqual(len(res["rows"]), 8)
 
 
+
+
+class TestCrossIndexConsensus(unittest.TestCase):
+    """№154 C9: согласие индексов (cross_index_consensus, НЕ resonance)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.test_db_path = "/tmp/test_consensus_consciousness.db"
+        cls.memory = CozoOrganismMemory(db_path=cls.test_db_path)
+
+    def test_put_and_get_roundtrip(self):
+        res = self.memory.put_consensus(
+            "apple_42", "sweetness,color", 0.87, "test")
+        self.assertEqual(res["status"], "OK")
+        got = self.memory.get_consensus("apple_42")
+        self.assertEqual(got["status"], "OK")
+        self.assertTrue(got["rows"])
+        row = got["rows"][0]
+        self.assertEqual(row[0], "apple_42")
+        self.assertEqual(row[1], "sweetness,color")
+        self.assertAlmostEqual(float(row[2]), 0.87, places=5)
+
+    def test_get_missing_object_ok(self):
+        got = self.memory.get_consensus("нет_такого_объекта")
+        self.assertEqual(got["status"], "OK")
+        self.assertEqual(got["rows"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -83,6 +83,40 @@ def _seed() -> None:
 _seed()
 
 
+# ── координатные сетки характеристик: смещение 1 нано (№154) ──────────
+# Основная 4D-сетка Д-РА-КОН — система отсчёта; сетка каждой характеристики
+# те же координаты, сдвинутые на NANO_EPS по одной оси: сравнимы (одна
+# вселенная) и несмешиваемы (не коллидируют в одном узле HNSW).
+NANO_EPS = 1e-9
+NANO_AXES = ("x", "y", "z", "t")
+
+
+def nano_offset(coord: dict, axis: str = "x",
+                eps: float = NANO_EPS) -> dict:
+    """Сетка характеристики: копия координат, ось `axis` сдвинута на 1 нано.
+
+    Исходная координата не меняется (нет коллизии с основной сеткой).
+    """
+    out = dict(coord)
+    if axis not in out:
+        axis = NANO_AXES[0]
+    out[axis] = float(out.get(axis, 0.0)) + eps
+    return out
+
+
+def nano_lattice(base: dict, axes=NANO_AXES) -> dict:
+    """Все координатные сетки характеристик: {ось → сдвинутая координата}."""
+    return {a: nano_offset(base, a) for a in axes}
+
+
+def is_nano_close(a: dict, b: dict, eps: float = NANO_EPS) -> bool:
+    """Две точки одной «нано-вселенной»: различаются не более чем на нано."""
+    for k in set(a) | set(b):
+        if abs(float(a.get(k, 0.0)) - float(b.get(k, 0.0))) > eps + 1e-15:
+            return False
+    return True
+
+
 # ------------------------------------------------------------------ маршруты
 @space4d_bp.route("/api/space4d/frame", methods=["GET"])
 def space_frame():
