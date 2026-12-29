@@ -24,7 +24,7 @@ CLI:
   python3 matryoshka4/agent_brain.py remember <key> <kind> <text>
   python3 matryoshka4/agent_brain.py recall [prefix]
   python3 matryoshka4/agent_brain.py ask <rollup|cross|reach2|facts>
-  python3 matryoshka4/agent_brain.py bench         # сличение с обычным подходом
+  python3 matryoshka4/agent_brain.py bench         # один снимок; 1 при mismatch/сбое
   python3 matryoshka4/agent_brain.py persona [load|show]  # копия личности (Сообщение-31)
 """
 from __future__ import annotations
@@ -38,6 +38,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "data" / "cozo" / "agent_brain"
 SCHEME = (ROOT / "matryoshka4" / "core" / "drakon4d" / "schemes"
           / "potok_project_map.drakon4d.json")
+# Legacy path retained for callers; bench deliberately does not mix it with
+# the scheme snapshot used for the computational comparison.
 CATALOG = ROOT / "matryoshka4" / "core" / "hub" / "module_catalog.json"
 PERSONA = (ROOT / "matryoshka4" / "core" / "personality"
            / "agent_personality.json")
@@ -71,8 +73,8 @@ def _try(c, q):
         raise
 
 
-def init():
-    c = db()
+def _init_schema(c):
+    """Создать ту же схему в постоянной или временной Cozo-базе."""
     _try(c, ":create agent_node {parent_id, node_id, axis_id => "
             "dx: Float, dy: Float, dz: Float, scale_factor: Float, "
             "level_z: Int, status: Int}")
@@ -81,27 +83,32 @@ def init():
     _try(c, ":create agent_edge {src, rel, dst => "
             "w: Float, hits: Int, last_used: Float}")
     _try(c, ":create agent_fact {key => kind, text, payload_json: String}")
+
+
+def init():
+    c = db()
+    _init_schema(c)
     print("init: agent_node(+by_axis) · agent_edge · agent_fact — готово "
           f"({type(c).__mro__[0].__name__})")
 
 
-def seed():
-    """Засев из схемы Д-РА-КОН: узлы → agent_node, стыки → agent_edge."""
-    c = db()
-    scheme = json.loads(SCHEME.read_text(encoding="utf-8"))
+def _key_of(node):
+    """Читаемый ключ узла: program (probe_harness, bus, PLAN_*) или имя."""
+    return str(node.get("program") or node.get("name") or node["id"])
+
+
+def _scheme_rows(scheme):
+    """Перевести одну JSON-схему в строки Cozo без записи в базу.
+
+    seed и bench используют эту же функцию: сравнение способов не смешивает
+    разные снимки данных и не подменяет эталон собственным результатом.
+    """
     fam_axis = {}
     rows_n, rows_e = [], []
-    trit_st = {"+1": 1, "0": 0, "-1": -1}
-    edge_trit = {(e["source"], e["target"]): e.get("trit", "+1")
-                 for e in scheme["edges"]}
-    def key_of(n):
-        """Читаемый ключ узла: program (probe_harness, bus, PLAN_*) или имя."""
-        return str(n.get("program") or n.get("name") or n["id"])
-
     id2key = {}
     for n in scheme["nodes"]:
         nt = n.get("type")
-        id2key[n["id"]] = key_of(n)
+        id2key[n["id"]] = _key_of(n)
         if nt == "family":
             fam_axis[n["name"]] = n["id"]
         if nt in ("module", "nanonet", "family", "service", "kon_root",
@@ -110,7 +117,7 @@ def seed():
             axis = fam_axis.get(n.get("branch"), n.get("id", 0)) \
                 if nt in ("module", "nanonet") else n.get("id", 0)
             status = 0
-            rows_n.append({"parent_id": parent, "node_id": key_of(n),
+            rows_n.append({"parent_id": parent, "node_id": _key_of(n),
                            "axis_id": int(axis) % 10000,
                            "dx": float(n.get("x", 0)),
                            "dy": float(n.get("y", 0)),
@@ -119,7 +126,7 @@ def seed():
                            "status": status})
     # статусы модулей — из readiness
     ready_map = {"ready": 1, "partial": 0, "offline": -1}
-    st_by_id = {key_of(n): ready_map.get(n.get("readiness"), 0)
+    st_by_id = {_key_of(n): ready_map.get(n.get("readiness"), 0)
                 for n in scheme["nodes"]
                 if n.get("type") in ("module", "nanonet", "goorgan")}
     for row in rows_n:
@@ -144,11 +151,23 @@ def seed():
             rows_e.append({"src": id2key[e["source"]], "rel": rel,
                            "dst": id2key[e["target"]], "w": 1.0, "hits": 1,
                            "last_used": now})
-    # батчевые :put (по чек-листу Cozo)
+    return rows_n, rows_e
+
+
+def _put_seed_rows(c, rows_n, rows_e):
+    """Батчевая запись, общая для seed и isolated bench."""
     for i in range(0, len(rows_n), BATCH):
         c.put("agent_node", rows_n[i:i + BATCH])
     for i in range(0, len(rows_e), BATCH):
         c.put("agent_edge", rows_e[i:i + BATCH])
+
+
+def seed():
+    """Засев из схемы Д-РА-КОН: узлы → agent_node, стыки → agent_edge."""
+    scheme = json.loads(SCHEME.read_text(encoding="utf-8"))
+    rows_n, rows_e = _scheme_rows(scheme)
+    c = db()
+    _put_seed_rows(c, rows_n, rows_e)
     # стартовые факты — мои записи
     facts = [
         ["state/main", "сессия",
@@ -228,7 +247,7 @@ QUERIES = {
     # сводка по троичному статусу (агрегат через привязку, не в голове)
     "rollup": ("?[status, count(node_id)] := "
                "*agent_node{node_id, axis_id, parent_id, status}"),
-    # пересечения семейств: сколько стыков «семейство A → семейство B»
+    # направленные пересечения семейств: A → B; bench нормализует пары
     "cross": ("?[p1, p2, count(src)] := "
               "*agent_edge{src, rel, dst, w, hits, last_used}, "
               "*agent_node{node_id: src, parent_id: p1, axis_id: ax1}, "
@@ -287,63 +306,160 @@ def ask(name: str):
 
 
 # ── СЛИЧЕНИЕ С ОБЫЧНЫМ ПОДХОДОМ ───────────────────────────────────────
+def fam_norm(value):
+    """Общая метка семейства для FAM_X и x в разных снимках."""
+    return str(value).replace("FAM_", "").upper()
+
+
+def _cross_key(left, right):
+    """Неупорядоченная пара: A→B и B→A — один результат для сравнения."""
+    return tuple(sorted((fam_norm(left), fam_norm(right))))
+
+
+def normalize_cross_rows(rows):
+    """Свести направленные Cozo-строки к одной агрегации по парам.
+
+    В ``QUERIES['cross']`` Cozo возвращает directed (p1, p2) rows. Поэтому
+    количество сырых строк не должно сравниваться с числом неупорядоченных
+    Python-пар: сначала складываем оба направления и только потом сверяем.
+    """
+    out = {}
+    for row in rows:
+        key = _cross_key(row[0], row[1])
+        if key[0] == key[1]:
+            continue  # FAM_A и A — одно семейство, а не cross-family
+        out[key] = out.get(key, 0) + int(row[2])
+    return out
+
+
+def python_cross_families(scheme):
+    """Независимый Python-оракул по тому же JSON-снимку схемы.
+
+    Здесь специально не вызывается ``_scheme_rows``: обход JSON и подсчёт
+    рёбер пишется отдельно, чтобы общий код перевода в Cozo не мог скрыть
+    ошибку в обоих исполнителях.
+    """
+    nodes = {node["id"]: node for node in scheme.get("nodes", [])}
+    out = {}
+    for edge in scheme.get("edges", []):
+        src = nodes.get(edge.get("source"))
+        dst = nodes.get(edge.get("target"))
+        if not src or not dst:
+            continue
+        if src.get("type") != "module" or dst.get("type") != "module":
+            continue
+        left = src.get("branch") or "ROOT"
+        right = dst.get("branch") or "ROOT"
+        # Не вызываем _cross_key/fam_norm: нормализация Python-оракула
+        # пишется независимо, иначе общая ошибка могла бы пройти обе стороны.
+        left_name = str(left).replace("FAM_", "").upper()
+        right_name = str(right).replace("FAM_", "").upper()
+        if left_name == right_name:
+            continue
+        key = tuple(sorted((left_name, right_name)))
+        out[key] = out.get(key, 0) + 1
+    return out
+
+
+def compare_cross_families(scheme, client=None):
+    """Сравнить Cozo и Python на одном снимке ``scheme``.
+
+    По умолчанию создаётся isolated in-memory Cozo: bench не перезаписывает
+    пользовательский ``data/cozo/agent_brain.db``. Переданный client нужен
+    только для изолированных тестов; он заполняется этой же схемой.
+    Возвращается структурированный результат, а не только печатный текст.
+    """
+    owns_client = client is None
+    if owns_client:
+        try:
+            import pycozo
+        except ImportError as exc:  # noqa: BLE001 — honest-zero in bench
+            raise RuntimeError(f"pycozo недоступен: {exc}") from exc
+        client = pycozo.Client("mem", "", dataframe=False)
+    try:
+        rows_n, rows_e = _scheme_rows(scheme)
+        keys = [row["node_id"] for row in rows_n]
+        if len(keys) != len(set(keys)):
+            raise ValueError("в схеме есть повторяющиеся ключи узлов Cozo")
+        _init_schema(client)
+        _put_seed_rows(client, rows_n, rows_e)
+
+        t0 = time.perf_counter()
+        cozo_rows = client.run(QUERIES["cross"])["rows"]
+        cozo_ms = (time.perf_counter() - t0) * 1000
+        t0 = time.perf_counter()
+        python_rows = python_cross_families(scheme)
+        python_ms = (time.perf_counter() - t0) * 1000
+        if not rows_n or not rows_e:
+            raise ValueError("снимок схемы пуст: нет данных для сличения")
+        if not python_rows:
+            raise ValueError("в снимке нет стыков между семействами")
+    finally:
+        if owns_client:
+            client.close()
+
+    cozo = normalize_cross_rows(cozo_rows)
+    diff = {key: (cozo.get(key), python_rows.get(key))
+            for key in set(cozo) | set(python_rows)
+            if cozo.get(key) != python_rows.get(key)}
+    return {
+        "source": "potok_project_map.drakon4d.json",
+        "same": not diff,
+        "python": python_rows,
+        "cozo": cozo,
+        "diff": diff,
+        "cozo_raw_rows": len(cozo_rows),
+        "pairs": len(python_rows),
+        "edges": sum(python_rows.values()),
+        "cozo_edges": sum(cozo.values()),
+        "python_ms": python_ms,
+        "cozo_ms": cozo_ms,
+        # Это только computational consistency, не holdout и не смысл.
+        "validation_scope": "same-snapshot computational comparison only",
+    }
+
+
 def bench():
-    """Одна и та же задача: «какие семейства пересекаются стыками и насколько»."""
-    c = db()
-    # 1) Cozo: один декларативный запрос
-    t0 = time.perf_counter()
-    cozo_rows = c.run(QUERIES["cross"])["rows"]
-    cozo_ms = (time.perf_counter() - t0) * 1000
+    """Проверить вычисление на одном снимке и честно назвать его границы."""
+    try:
+        scheme = json.loads(SCHEME.read_text(encoding="utf-8"))
+        result = compare_cross_families(scheme)
+    except Exception as exc:  # noqa: BLE001 — не маскируем сбой демо-результатом
+        print("СЛИЧЕНИЕ: «пересечения семейств по стыкам»\n")
+        print(f"  СТАТУС 0: вычисление не выполнено — {str(exc)[:300]}")
+        print("  Демонстрационный результат не подставляется.")
+        return False
 
-    # 2) Обычный подход (мой): python по JSON-каталогу, рукописный join
-    t0 = time.perf_counter()
-    cat = json.loads(CATALOG.read_text(encoding="utf-8"))
-    fam = {m["id"]: m["family"] for m in cat["modules"]}
-    adj = [(m["id"], r) for m in cat["modules"]
-           for r in m.get("refs_out_names", []) if r in fam]
-    agg = {}
-    for a, b in adj:
-        if fam[a] != fam[b]:
-            k = tuple(sorted((fam[a], fam[b])))
-            agg[k] = agg.get(k, 0) + 1
-    py_rows = [[k[0], k[1], v] for k, v in agg.items()]
-    py_ms = (time.perf_counter() - t0) * 1000
-
-    # сверка результатов (метки семейств: FAM_ХОЛОБИОНТ ≡ холобионт)
-    def fam_norm(x):
-        return str(x).replace("FAM_", "").upper()
-
-    def norm(rows):
-        out = {}
-        for r in rows:
-            k = tuple(sorted((fam_norm(r[0]), fam_norm(r[1]))))
-            out[k] = out.get(k, 0) + int(r[2])
-        return out
-    nc, np_ = norm(cozo_rows), norm(py_rows)
-    same = nc == np_
-    n_pairs = len(nc)
+    cozo = result["cozo"]
+    python_rows = result["python"]
+    same = result["same"]
     print("СЛИЧЕНИЕ: «пересечения семейств по стыкам»\n")
-    print(f"  {'способ':26} {'строк':>6} {'время':>9}  результат")
-    print(f"  {'Cozo (agent_brain)':26} {len(cozo_rows):>6} "
-          f"{cozo_ms:>7.1f} мс  "
+    print(f"  источник: {result['source']} — один снимок для обоих способов")
+    print(f"  {'способ':26} {'сырых строк':>12} "
+          f"{'пар':>6} {'стыков':>8} {'время':>9}  результат")
+    print(f"  {'Cozo (same snapshot)':26} {result['cozo_raw_rows']:>12} "
+          f"{len(cozo):>6} {result['cozo_edges']:>8} "
+          f"{result['cozo_ms']:>7.1f} мс  "
           f"{'сходимость ✓' if same else 'РАСХОЖДЕНИЕ ✗'}")
-    print(f"  {'обычный python по JSON':26} {len(py_rows):>6} "
-          f"{py_ms:>7.1f} мс  "
+    print(f"  {'Python (same JSON)':26} {'—':>12} {len(python_rows):>6} "
+          f"{result['edges']:>8} {result['python_ms']:>7.1f} мс  "
           f"{'сходимость ✓' if same else 'РАСХОЖДЕНИЕ ✗'}")
     if not same:
-        diff = {k: (nc.get(k), np_.get(k)) for k in set(nc) | set(np_)
-                if nc.get(k) != np_.get(k)}
-        print(f"  расхождения ({len(diff)}): {list(diff.items())[:4]}")
-        return
-    print(f"\n  Вывод: {n_pairs} пар и числа стыков СОВПАЛИ. "
-          "Разница в ПРИРОДЕ:")
-    print("  • Cozo — запрос описал один раз: rollup/cross/reach2 переживают"
-          " новые данные без правки кода;")
-    print("  • python — каждый раз заново пишу обход/aggregation; для"
-          " одноразового поиска по тексту grep всё ещё быстрее (честно).")
+        print(f"  расхождения ({len(result['diff'])}): "
+              f"{list(result['diff'].items())[:4]}")
+        print("  Итог: методы вычисления не согласованы; pass не объявляется.")
+        return False
+
+    print(f"\n  Ожидаемый и полученный результат: {result['pairs']} неупорядоченных "
+          f"пар, {result['edges']} стыков между семействами, 0 расхождений.")
+    print(f"  Сырые {result['cozo_raw_rows']} Cozo-строки — направленные пары; "
+          "они не обязаны равняться числу Python-пар после нормализации.")
+    print("  Scope: только computational consistency на этом снимке; "
+          "holdout и семантическая/topical correctness отдельно не проверены.")
     print("\n  Топ пересечений:")
-    for k, v in sorted(nc.items(), key=lambda kv: -kv[1])[:6]:
-        print(f"    {k[0]} ↔ {k[1]}: {v} стыков")
+    for key, value in sorted(cozo.items(), key=lambda kv: -kv[1])[:6]:
+        print(f"    {key[0]} ↔ {key[1]}: {value} стыков")
+    return True
 
 
 # ── ЛИЧНОСТЬ (капсула в git → факты мозга) ───────────────────────────
@@ -395,7 +511,7 @@ def main(argv):
     elif cmd == "ask":
         ask(argv[1] if len(argv) > 1 else "rollup")
     elif cmd == "bench":
-        bench()
+        return 0 if bench() else 1
     elif cmd == "persona":
         if len(argv) > 1 and argv[1] == "load":
             persona_load()
