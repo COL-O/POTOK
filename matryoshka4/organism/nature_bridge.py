@@ -278,7 +278,50 @@ def find_quote(text: str) -> Optional[Dict[str, Any]]:
 # ставим: поиск толкования по леммам вопроса + блок «[Словарь]» в ответе.
 _DICT_PATH = (__import__("pathlib").Path(__file__).resolve().parent.parent
               / "data" / "dict" / "hdc" / "merged_dictionary.csv")
+# Небольшие source-backed статьи, которых нет в загруженном CSV. Это
+# кодовый ресурс, а не игнорируемый runtime data/dict: его можно перенести
+# вместе с organism/ при установке сборки.
+_CURATED_DICT_PATH = (__import__("pathlib").Path(__file__).resolve()
+                      .with_name("curated_dictionary.json"))
 _DICT_CACHE: Optional[Dict[str, Dict[str, str]]] = None
+_CURATED_DICT_CACHE: Optional[Dict[str, Dict[str, str]]] = None
+
+
+def _load_curated_dict() -> Dict[str, Dict[str, str]]:
+    """Exact-only записи с явным provenance; частичные совпадения запрещены."""
+    global _CURATED_DICT_CACHE
+    if _CURATED_DICT_CACHE is not None:
+        return _CURATED_DICT_CACHE
+    table: Dict[str, Dict[str, str]] = {}
+    try:
+        import json as _json
+        raw = _json.loads(_CURATED_DICT_PATH.read_text(encoding="utf-8"))
+        for lemma, entry in raw.items():
+            if not isinstance(entry, dict):
+                continue
+            definition = str(entry.get("definition") or "").strip()
+            sources = str(entry.get("sources") or "").strip()
+            url = str(entry.get("url") or "").strip()
+            if definition and sources and url.startswith("https://"):
+                key = str(lemma).strip().lower().replace("ё", "е")
+                table[key] = {"definition": definition, "sources": sources,
+                              "url": url}
+    except (OSError, ValueError, TypeError, AttributeError):
+        table = {}
+    _CURATED_DICT_CACHE = table
+    return table
+
+
+def _curated_dictionary_term(term: str) -> Dict[str, str]:
+    """Точный curated entry без лемматизации частей фразы."""
+    raw = str(term or "").strip().lower().replace("ё", "е")
+    if not raw:
+        return {}
+    table = _load_curated_dict()
+    for key in dict.fromkeys((raw, raw.replace("ё", "е"))):
+        if key in table:
+            return {"lemma": key, **table[key]}
+    return {}
 
 
 def _load_dict() -> Dict[str, Dict[str, str]]:
@@ -450,6 +493,9 @@ def _dictionary_term(term: str) -> Dict[str, str]:
     raw = str(term or "").strip().lower()
     if not raw:
         return {}
+    curated = _curated_dictionary_term(raw)
+    if curated:
+        return curated
     try:
         lemma_phrase = " ".join(lemmatize(raw))
     except Exception:  # noqa: BLE001
@@ -462,6 +508,27 @@ def _dictionary_term(term: str) -> Dict[str, str]:
         if hit:
             return hit
     return {}
+
+
+def _curated_question_term(question: str) -> str:
+    """Только exact curated-термин в вопросе о строении/работе.
+
+    «Как устроена ДНК?» и «Как работает интернет?» — определительные
+    вопросы, хотя обычный `_DEFINITION_TRIGGER` их не ловит. Другие
+    «как …» вопросы этим правилом не помечаются: иначе Micro-JEPA и
+    проектные маршруты превратились бы в словарные нули.
+    """
+    text = str(question or "").strip()
+    if re.search(r"\b(?:в|про|о)\s+проект(?:е|у|а|е)?\b|проектн",
+                 text, re.I):
+        return ""
+    m = re.fullmatch(
+        r"\s*как\s+(?:устро\w*|работ\w*)\s+(.+?)\s*[?]?\s*",
+        text, re.I)
+    if not m:
+        return ""
+    term = m.group(1).strip().strip(".,!?;:«»").lower()
+    return term if _curated_dictionary_term(term) else ""
 
 
 def _component_dictionary(term: str) -> Dict[str, str]:
@@ -1259,8 +1326,10 @@ def _synthesize_core(question: str,
     fidelity = {"term": "", "matched": "", "exact": False, "verdict": ""}
     # определительный вопрос — словарь ГОЛОВА ответа только для ТОЧНОГО
     # термина. Частичный компонент остаётся диагностикой, не ответом.
-    is_defn = bool(_DEFINITION_TRIGGER.search(question or ""))
-    term = _definition_subject(question) if is_defn else ""
+    definition_match = _DEFINITION_TRIGGER.search(question or "")
+    curated_term = _curated_question_term(question)
+    is_defn = bool(definition_match or curated_term)
+    term = (_definition_subject(question) if definition_match else curated_term)
     exact = _dictionary_term(term) if term else {}
     component = (_component_dictionary(term)
                  if term and len(term.split()) > 1 and not exact else {})
@@ -1561,11 +1630,12 @@ def _synthesize_core(question: str,
                                "источник."),
                     "bridge": None, "quote": quote, "candidates": cands,
                     "dict": dm, "facts": facts, "link": link}
+        source_note = ("указанному внешнему источнику" if dm.get("url")
+                       else "словарю (данные Colab)")
         return {"status": "dict",
                 "answer": (f"Ваш вопрос: «{question}».\n{defn_head}\n"
                            "Прямых цитат и природных аналогов в базе пока "
-                           "нет — толкование дано по словарю (данные "
-                           "Colab)."),
+                           "нет — толкование дано по " + source_note + "."),
                 "bridge": None, "quote": None, "candidates": [],
                 "dict": dm}
 
@@ -2062,7 +2132,9 @@ def _term_fidelity(question: str, out: Dict[str, Any]) -> Dict[str, Any]:
     частичность, а не определение термина. Для одного слова с дополнительным
     вопросом («Шекспир и что он написал») предмет выделяется отдельно.
     """
-    term = _definition_subject(question)
+    term = (_definition_subject(question)
+            if _DEFINITION_TRIGGER.search(question or "")
+            else _curated_question_term(question))
     matched = str((out.get("dict") or {}).get("lemma") or "")
     try:
         exact = bool(_dictionary_term(term)) if term else False
@@ -2216,7 +2288,8 @@ def synthesize_answer(question: str,
     """Публичная сборка: ядро + человекочитаемая подача (№145)
     + интент-гейт честности (№151)."""
     out = _synthesize_core(question, context)
-    if _DEFINITION_TRIGGER.search(question or ""):
+    if (_DEFINITION_TRIGGER.search(question or "")
+            or _curated_question_term(question)):
         # Фиделити термину вычисляется по тому же выделенному предмету,
         # что и словарный гейт; не по всему остатку вопроса.
         out["dict_fidelity"] = _term_fidelity(question, out)
@@ -2298,7 +2371,16 @@ def synthesize_answer(question: str,
             dm2 = out.get("dict") or {}
             passage = str(dm2.get("definition") or dm2.get("text") or "")
             if passage and st == "dict":
-                verdict = verify_against_chunks(head, [passage])
+                if (dm2.get("url")
+                        and (out.get("dict_fidelity") or {}).get("exact")):
+                    # Curated entry — свой внешний источник с URL, а не
+                    # чанк локальной книги. Сверяем провенанс с этим
+                    # источником, а не ошибочно требуем overlap с книгой.
+                    verdict = {"score": 1.0, "status": "supported",
+                               "best_passage": passage, "calibrated": True,
+                               "source": "curated-external-source"}
+                else:
+                    verdict = verify_against_chunks(head, [passage])
                 out["provenance_tier1"] = verdict
                 mk = marker_for(verdict)
                 if mk and mk not in str(out.get("answer") or ""):

@@ -1,0 +1,12 @@
+{
+  "днк": {
+    "definition": "Молекула наследственности из двух полинуклеотидных цепей; нуклеотиды цепей комплементарны: A с T, G с C.",
+    "sources": "NCBI StatPearls, DNA Structure | https://www.ncbi.nlm.nih.gov/sites/books/NBK538241/",
+    "url": "https://www.ncbi.nlm.nih.gov/sites/books/NBK538241/"
+  },
+  "интернет": {
+    "definition": "Глобальная сеть, в которой IP-пакеты пересылаются маршрутизаторами: они читают заголовок пакета и выбирают следующий узел по таблице маршрутов.",
+    "sources": "Cloudflare, What is routing? | https://www.cloudflare.com/learning/network-layer/what-is-routing/",
+    "url": "https://www.cloudflare.com/learning/network-layer/what-is-routing/"
+  }
+}

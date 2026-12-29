@@ -36,6 +36,22 @@ class TestProjectAnswerRoutes(unittest.TestCase):
         self.assertEqual(out.get("status"), "hypothesis")
         self.assertIn("НЕ определение термина", str(out.get("answer") or ""))
 
+    def test_curated_general_terms_are_exact_and_source_backed(self):
+        cases = (
+            ("Как устроена ДНК?", "днк", "ncbi.nlm.nih.gov"),
+            ("Как работает интернет?", "интернет", "cloudflare.com"),
+        )
+        for question, lemma, host in cases:
+            with self.subTest(question=question):
+                self.assertIsNone(project_module_answer(question))
+                out = synthesize_answer(question)
+                self.assertEqual(out.get("status"), "dict")
+                self.assertEqual((out.get("dict") or {}).get("lemma"), lemma)
+                self.assertTrue((out.get("dict_fidelity") or {}).get("exact"))
+                self.assertIn(host, str(out.get("answer") or ""))
+                self.assertNotIn("holo_universe", str(out.get("answer") or ""))
+                self.assertNotIn("action_cortex", str(out.get("answer") or ""))
+
 
 if __name__ == "__main__":
     unittest.main()
