@@ -482,6 +482,17 @@ def _project_module_answer_indexed(query: str, db_path: Optional[str] = None
             candidates.append(hit)
     if not candidates:
         return None
+    # Для одной русской леммы docstring-only совпадение недостаточно:
+    # «ДНК» и «интернет» иначе получают случайный орган, который лишь
+    # упоминает термин. Латинский акроним и подтверждённый core остаются
+    # независимыми якорями; executable fallback имеет отдельный строгий gate.
+    if (len(required) == 1
+            and not any(re.fullmatch(r"[a-z0-9]+", q) for q in required)):
+        grounded = [h for h in candidates
+                    if required <= set(h.get("core_matched") or [])]
+        if not grounded:
+            return None
+        candidates = grounded
     # Core покрытие предпочтительнее случайного упоминания в длинном docstring.
     core_candidates = [h for h in candidates
                        if required <= set(h.get("core_matched") or [])]
