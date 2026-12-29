@@ -18,9 +18,10 @@
 самороста (`self_growth.record`).
 
 REST (blueprint `book_bp`):
-  POST /api/nano/bridge/answer {question, context?} → {answer, bridge,
-      quote, candidates}
-  POST /api/nano/chat {session, message} → диалог с памятью сессии
+  POST /api/nano/bridge/answer {question, context?, data?, explain?}
+      → {answer, bridge, quote, candidates}; data — явные замеры/примеры
+      для reasoning_vertical, explain — read-only трасса рассуждения;
+  POST /api/nano/chat {session, message, data?, explain?} → диалог с памятью
 """
 
 from __future__ import annotations
@@ -2284,9 +2285,38 @@ def _provenance_of(out: Dict[str, Any]) -> str:
 
 
 def synthesize_answer(question: str,
-                      context: str = "") -> Dict[str, Any]:
+                      context: str = "", data: Any = None,
+                      explain: bool = False) -> Dict[str, Any]:
     """Публичная сборка: ядро + человекочитаемая подача (№145)
-    + интент-гейт честности (№151)."""
+    + интент-гейт честности (№151).
+
+    ``data`` — только явно присланный JSON для вертикального среза
+    ``reasoning_vertical`` (GMDH/Tsetlin). Обычный вопрос без ``data`` идёт
+    по прежнему source-gated контуру; демонстрационные данные нигде
+    не подставляются. ``explain=True`` добавляет read-only трассу, но не
+    меняет обычный ответ без этого флага.
+    """
+    if data is not None:
+        try:
+            try:
+                from .reasoning_vertical import answer_from_data
+            except ImportError:  # pragma: no cover — flat mode
+                from reasoning_vertical import answer_from_data
+            out = answer_from_data(question, data)
+            if explain:
+                steps = (out.get("reasoning") or {}).get("steps") or []
+                out["explanation"] = " ".join(
+                    str(step.get("detail") or "") for step in steps
+                    if step.get("detail")) or str(out.get("answer") or "")
+            return out
+        except Exception as exc:  # noqa: BLE001 — стык не должен ломать чат
+            return {
+                "status": "hypothesis",
+                "answer": ("Статус 0: вертикальный расчёт данных недоступен — "
+                           + str(exc)[:200]),
+                "contract": {"answer": True, "provenance": "",
+                             "confidence": 0.0, "status": "hypothesis"},
+            }
     out = _synthesize_core(question, context)
     if (_DEFINITION_TRIGGER.search(question or "")
             or _curated_question_term(question)):
@@ -2468,6 +2498,26 @@ def synthesize_answer(question: str,
     except Exception:  # noqa: BLE001
         pass
 
+    if explain:
+        # Объяснительный режим — отдельный read-only стык. Обычные ответы
+        # не получают лишних graph/DSM вызовов и не меняют свой текст.
+        try:
+            try:
+                from .reasoning_vertical import explain_reasoning
+            except ImportError:  # pragma: no cover — flat mode
+                from reasoning_vertical import explain_reasoning
+            trace = explain_reasoning(question, out)
+            out["reasoning"] = trace
+            out["explanation"] = trace.get("summary") or ""
+            if out["explanation"]:
+                out["answer"] = (str(out.get("answer") or "").rstrip()
+                                 + "\n\nКак ответ собран:\n"
+                                 + out["explanation"])
+        except Exception as exc:  # noqa: BLE001 — объяснение видимо, не молчим
+            out["reasoning"] = {"status": "unavailable",
+                                "error": str(exc)[:200]}
+            out["explanation"] = "Не удалось собрать объяснение: " + str(exc)[:160]
+
     return out
 
 
@@ -2581,13 +2631,41 @@ except ImportError:  # pragma: no cover
     from book_parser import book_bp  # noqa: E402
 
 
+# Только поля, которые сами по себе однозначно означают данные. Служебные
+# seed/type/rows не должны случайно переключать обычный чат в расчёт.
+_DATA_KEYS = (
+    "observations", "x1", "x2", "y", "validation",
+    "validation_observations", "examples", "features", "labels",
+    "feature_names", "validation_examples",
+)
+_DATA_SETTINGS = (
+    "kind", "rows", "seed", "top_k", "max_layers", "noise_var",
+    "validation_fraction", "n_clauses", "epochs", "s", "T",
+)
+
+
+def _explicit_data(d: Dict[str, Any]) -> Any:
+    """Данные берём только из JSON, никогда из истории или демо-модулей."""
+    if "data" in d:
+        return d.get("data")
+    payload = {k: d[k] for k in _DATA_KEYS if k in d}
+    if payload:
+        payload.update({k: d[k] for k in _DATA_SETTINGS if k in d})
+    return payload or None
+
+
+def _flag(value: Any) -> bool:
+    return value is True or str(value).lower() in ("true", "1", "yes", "on")
+
+
 @book_bp.route("/api/nano/bridge/answer", methods=["POST"])
 def _bridge_answer():
     d = request.get_json(force=True, silent=True) or {}
     question = str(d.get("question", "")).strip()
     if not question:
         return jsonify({"error": "нужен question"}), 400
-    return jsonify(synthesize_answer(question))
+    return jsonify(synthesize_answer(
+        question, data=_explicit_data(d), explain=_flag(d.get("explain"))))
 
 
 @book_bp.route("/api/nano/bridge/status", methods=["GET"])
@@ -2597,6 +2675,15 @@ def _bridge_status():
                     "оба полюса созидательны; роль-бонус за "
                     "ингрессию; цитаты из книг при нет моста"),
         "min_sim": MIN_SIM, "min_quote": MIN_QUOTE,
+        "data_contract": {
+            "numeric": ("data={kind:'numeric', observations:[{x1,x2,y}], "
+                        "validation?: [...]}; колонки x1/x2/y тоже поддерживаются"),
+            "rule": ("data={kind:'rule', feature_names:[...], "
+                     "examples:[{features:[0/1], label:0|1}]}; "
+                     "validation_examples?: [...]"),
+            "honesty": "holdout + user-supplied provenance; демо-данные не подставляются",
+            "explain": "explain=true добавляет read-only трассу method_registry/DSM/иммунитета",
+        },
     })
 
 
@@ -2619,12 +2706,13 @@ def _chat():
     msg = str(d.get("message", "")).strip()
     if not msg:
         return jsonify({"error": "нужен message"}), 400
+    explicit = _explicit_data(d)
     # Правила первыми (слово 20.12, №141): команды/статус/помощь — из
     # nano_chat (правила), остальное — книжный контур со СБОРКОЙ
     try:
         from . import nano_chat as _nc
         pre = _nc.answer(msg)
-        if pre and pre.get("source") == "rules":
+        if pre and pre.get("source") == "rules" and explicit is None:
             return jsonify({"ok": True, "answer": pre["answer"],
                             "source": "rules", "status": "rules",
                             "session_id": str(sid)})
@@ -2640,7 +2728,8 @@ def _chat():
         else:
             ctx = " ".join(t["text"] for t in hist[-2:]
                            if t.get("role") == "user")
-    out = synthesize_answer(msg, context=ctx)
+    out = synthesize_answer(msg, context=ctx, data=explicit,
+                            explain=_flag(d.get("explain")))
     if d.get("trace"):
         # трасса сборки: что участвовало, сколько звеньев, почему такой ответ
         out["assembly"] = build_assembly(msg, ctx, out)

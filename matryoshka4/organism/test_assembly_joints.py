@@ -261,10 +261,17 @@ class TestConductor(unittest.TestCase):
         gaps = mr.assembly_gaps()
         self.assertTrue(gaps, "простаивающих методов меньше 7 не стало")
         names = {g["метод"] for g in gaps}
-        self.assertIn("Машина Тетслина", names)
+        self.assertNotIn("Машина Тетслина", names)
+        self.assertNotIn("ГМДХ/МГУА Ивахненко", names)
         self.assertIn("Сон-консолидация памяти", names)
         # то, что реально в ответе, в пробелах не числится
         self.assertNotIn("Пморфология pymorphy3", names)
+
+    def test_data_vertical_methods_are_not_vacuum(self):
+        rows = {r["n"]: r for r in mr.METHOD_STATUS}
+        for number in (16, 17):
+            self.assertEqual(rows[number]["статус"], "в-ответе")
+            self.assertIn("reasoning_vertical.py", rows[number]["модуль"])
 
     def test_counts_add_up(self):
         cnt = mr.status_counts()
