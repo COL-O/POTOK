@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import math
 import re
+from functools import lru_cache
 from typing import Any, Dict, List, Optional, Tuple
 
 from flask import jsonify, request
@@ -86,6 +87,7 @@ _QUESTION_STOP = {
     "у", "и", "е", "их", "мне", "мой", "твой", "свой",
     "этот", "тот", "весь", "все", "можно", "надо",
     "уже", "еще", "ещё", "быть", "есть", "тут", "там", "здесь",
+    "такое", "такая", "такие", "про",
     "теперь", "потом", "когда", "где", "куда", "чтобы", "если",
     "чем", "такой", "почему", "зачем", "откуда", "каков", "какой",
     "чей", "всегда", "никогда", "часто", "иногда", "сейчас",
@@ -301,6 +303,53 @@ def _load_dict() -> Dict[str, Dict[str, str]]:
     return table
 
 
+@lru_cache(maxsize=1)
+def _get_value_pilot():
+    """Ленивый общий pilot без записи в рабочие CozoDB.
+
+    Частоты берутся из уже открытого living.chunk_word, если это возможно.
+    Это частота в загруженном корпусе, а не выдуманная общелингвистическая
+    частота. Точный термин вне первых 1000 добавляется ensure_source ниже.
+    """
+    try:
+        from .value_meaning import ValueMeaningPilot, load_upk_sources
+    except ImportError:  # pragma: no cover — flat mode
+        from value_meaning import ValueMeaningPilot, load_upk_sources
+
+    frequencies: Dict[str, float] = {}
+    frequency_source = "not-available"
+    try:
+        client = get_book_worldview().g.client
+        rows = client.run("?[lemma, n] := *chunk_word{lemma, n}")["rows"]
+        for lemma, n in rows:
+            key = str(lemma).strip().lower().replace("ё", "е")
+            frequencies[key] = frequencies.get(key, 0.0) + float(n or 0)
+        if frequencies:
+            frequency_source = "living.chunk_word"
+    except Exception:  # noqa: BLE001 — словарь всё ещё можно использовать
+        frequencies = {}
+    upk_db = (_DICT_PATH.parent.parent.parent / "cozo" / "consciousness.db")
+    upk_records, upk_links = load_upk_sources(str(upk_db))
+    pilot = ValueMeaningPilot()
+    pilot.bootstrap(dictionary=_load_dict(), upk=upk_records, links=upk_links,
+                    frequencies=frequencies, frequency_source=frequency_source,
+                    rwn_path=str(_DICT_PATH.parent))
+    return pilot
+
+
+def _value_meaning_diagnostic(term: str, entry: Dict[str, str]) -> Dict[str, Any]:
+    """Source-gated вклад значения в смысловой pilot для exact dictionary."""
+    if not term or not entry or not entry.get("definition"):
+        return {}
+    pilot = _get_value_pilot()
+    lemma = str(term).strip().lower().replace("ё", "е")
+    ref = f"dictionary:{entry.get('sources') or 'unknown'}:{lemma}"
+    # ensure_source не обучает adapter и не подключает physical slot: только
+    # точная source-запись и generic source-slot.
+    pilot.ensure_source(lemma, entry["definition"], ref, "dictionary")
+    return pilot.contribute(lemma)
+
+
 # служебные леммы-вопросшики: толкование «ЧТО» не отвечает на вопрос
 _DICT_STOP = {
     "что", "кто", "как", "где", "когда", "почему", "зачем", "чего",
@@ -312,9 +361,28 @@ _DICT_STOP = {
 }
 
 
-def dict_meaning(lems: List[str]) -> Optional[Dict[str, str]]:
+def _dict_lookup(lemma: str) -> Dict[str, str]:
+    """Точное толкование с нормализацией ё/е (CSV и pymorphy различаются)."""
+    table = _load_dict()
+    low = str(lemma or "").strip().lower()
+    # pymorphy часто возвращает ё, а CSV — е. Обратное е→ё здесь
+    # вредно: для «чёрная дыра» оно подбирает прилагательное вместо
+    # существительного «дыра» и ломает честную частичность термина.
+    variants = tuple(dict.fromkeys((low, low.replace("ё", "е"))))
+    for key in variants:
+        hit = table.get(key)
+        if hit:
+            return {"lemma": key, **hit}
+    return {}
+
+
+def dict_meaning(lems: List[str], normalize: bool = True) -> Optional[Dict[str, str]]:
     """Поиск по словарю: толкование содержательной леммы вопроса
-    (служебные вопросшики в топ не ставим — «ЧТО» не отвечает)."""
+    (служебные вопросшики в топ не ставим — «ЧТО» не отвечает).
+
+    Сначала прямые совпадения по ВСЕМ леммам, только потом нормализация
+    ё/е. Иначе прилагательное «чёрный» съедает прямой hit «дыра».
+    """
     table = _load_dict()
     lowered = [str(l).strip().lower() for l in lems if str(l).strip()]
     ordered = ([l for l in lowered if l not in _DICT_STOP]
@@ -323,7 +391,99 @@ def dict_meaning(lems: List[str]) -> Optional[Dict[str, str]]:
         hit = table.get(lem)
         if hit:
             return {"lemma": lem, **hit}
+    if normalize:
+        for lem in ordered:
+            hit = _dict_lookup(lem)
+            if hit:
+                return hit
     return None
+
+
+_PROJECT_TERM_TAIL = re.compile(
+    r"\s+(?:в|про)\s+проект(?:е|у|а)?$", re.I)
+
+
+def _clean_definition_term(term: str) -> str:
+    """Отделить термин от служебного уточнения «в проекте».
+
+    Иначе «что такое матрёшка в проекте?» ищется как несуществующий
+    словарный термин «матрёшка в проекте», а ответ подменяется инвентарём.
+    Хвост «чёрная дыра» этим правилом не обрезается.
+    """
+    return _PROJECT_TERM_TAIL.sub("", str(term or "").strip()).strip()
+
+
+_DEFINITION_TRIGGER = re.compile(
+    r"(?:что\s+такое|кто\s+такой|что\s+значит|что\s+означает|"
+    r"в\s+чём\s+смысл)\s+", re.I)
+_DEFINITION_EXTRA = re.compile(
+    r"\s+(?:и|а)\s+(?:что|откуда|почему|как|когда|зачем|кто|чем|где|"
+    r"сколько)\b", re.I)
+_DEFINITION_CONTEXT = re.compile(
+    r"\s+(?:в\s+проект(?:е|у|а)?|в\s+учени(?:е|и)|по\s+)\b", re.I)
+
+
+def _definition_subject(question: str) -> str:
+    """Выделить именно термин, а не весь остаток вопроса.
+
+    «Что такое чёрная дыра?» → «чёрная дыра», а
+    «Кто такой Шекспир и что он написал?» → «Шекспир».
+    Контекст «по Ганди», «в проекте» и дополнительный вопрос не должны
+    превращаться в несуществующую многословную словарную статью.
+    """
+    m = _DEFINITION_TRIGGER.search(question or "")
+    if not m:
+        return ""
+    subject = (question or "")[m.end():].strip().strip(".,!?;:«»")
+    subject = _DEFINITION_EXTRA.split(subject, maxsplit=1)[0]
+    subject = _DEFINITION_CONTEXT.split(subject, maxsplit=1)[0]
+    return subject.strip().strip(".,!?;:«»").lower()
+
+
+def _dictionary_term(term: str) -> Dict[str, str]:
+    """Точное словарное попадание по целому термину.
+
+    Для одного слова пробуем словоформу и её лемму. Для фразы никогда не
+    заменяем её определением первого или последнего компонента: это разные
+    утверждения и такой фолбэк лжёт о покрытии вопроса.
+    """
+    raw = str(term or "").strip().lower()
+    if not raw:
+        return {}
+    try:
+        lemma_phrase = " ".join(lemmatize(raw))
+    except Exception:  # noqa: BLE001
+        lemma_phrase = raw
+    candidates = dict.fromkeys(
+        (raw, raw.replace("ё", "е"), lemma_phrase,
+         lemma_phrase.replace("ё", "е")))
+    for candidate in candidates:
+        hit = _dict_lookup(candidate)
+        if hit:
+            return hit
+    return {}
+
+
+def _component_dictionary(term: str) -> Dict[str, str]:
+    """Диагностическое частичное попадание для многословного термина.
+
+    Результат используется только в `dict_fidelity` и явной пометке;
+    он не может стать головой определения всего термина.
+    """
+    try:
+        lems = content_lemmas(term, limit=None)
+    except Exception:  # noqa: BLE001
+        lems = []
+    # Сначала хвост phrases: у «чёрная дыра» важнее «дыра», чем «чёрный».
+    for lem in reversed(lems):
+        hit = dict_meaning([lem], normalize=False)
+        if hit:
+            return hit
+    for word in reversed(re.findall(r"[а-яёa-z0-9]+", term.lower())):
+        hit = _dict_lookup(word)
+        if hit:
+            return hit
+    return {}
 
 
 def _unroll_phrase(lemma: str) -> str:
@@ -374,8 +534,14 @@ def _best_sentence(chunk_text: str, lems, w: Dict[str, float]) -> str:
 _CONTENT_POS = {"NOUN", "VERB", "ADJF", "ADJS", "ADV", "COMP", "GRND"}
 
 
-def content_lemmas(text: str) -> List[str]:
-    """Содержательные леммы вопроса по части речи (pymorphy3)."""
+def content_lemmas(text: str, limit: Optional[int] = 25) -> List[str]:
+    """Содержательные леммы текста по части речи (pymorphy3).
+
+    По умолчанию список короткий — он нужен для поиска в корпусе. Для
+    проверки ответа нужен весь текст: иначе термин в хвосте длинного
+    живого отчёта исчезает из topical-проверки. ``limit=None`` означает
+    «без обрезки».
+    """
     try:
         from .book_parser import _morph  # noqa: PLC0415
     except ImportError:  # pragma: no cover
@@ -395,7 +561,264 @@ def content_lemmas(text: str) -> List[str]:
             continue
         seen.add(lem)
         out.append(lem)
-    return out[:25]
+    return out if limit is None else out[:limit]
+
+
+def lemma_key(lemma: str) -> str:
+    """Единая форма леммы для сравнения вопроса и ответа.
+
+    pymorphy может вернуть «матрёшка», а CSV-словарь хранит «матрешка».
+    Сравнение без этой нормализации лжёт и в одну, и в другую сторону.
+    """
+    return str(lemma or "").strip().lower().replace("ё", "е")
+
+
+_TOPIC_FORMS_CACHE: Dict[str, set] = {}
+
+
+def _all_content_forms(word: str) -> set:
+    """Все содержательные прочтения слова, а не только первый разбор.
+
+    pymorphy относит «правда» к частице, хотя у него есть и разбор
+    существительного. Для topical-проверки нельзя терять такой термин;
+    для поиска в корпусе `content_lemmas` остаётся прежним.
+    """
+    low = lemma_key(word)
+    if low in _TOPIC_FORMS_CACHE:
+        return set(_TOPIC_FORMS_CACHE[low])
+    try:
+        from .book_parser import _morph  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        from book_parser import _morph  # noqa: PLC0415
+    try:
+        parses = _morph().parse(low)
+    except Exception:  # noqa: BLE001
+        parses = []
+    forms = {lemma_key(p.normal_form) for p in parses
+             if p.tag.POS in _CONTENT_POS or p.tag.POS is None}
+    _TOPIC_FORMS_CACHE[low] = forms
+    return set(forms)
+
+
+def _preferred_content_forms(word: str) -> set:
+    """Предпочитаем существительное/прилагательное у неоднозначного слова."""
+    low = lemma_key(word)
+    try:
+        from .book_parser import _morph  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        from book_parser import _morph  # noqa: PLC0415
+    try:
+        parses = _morph().parse(low)
+    except Exception:  # noqa: BLE001
+        return set()
+    preferred = [p for p in parses
+                 if p.tag.POS in {"NOUN", "ADJF", "ADJS", "PROPN"}
+                 or p.tag.POS is None]
+    if not preferred:
+        preferred = [p for p in parses if p.tag.POS in _CONTENT_POS]
+    # Не требуем от ответа всех возможных лемм одного слова: у «раму»
+    # pymorphy даёт и «рама», и менее вероятное «рам».
+    return ({lemma_key(preferred[0].normal_form)} if preferred else set())
+
+
+def topic_lemmas(text: str) -> set:
+    """Все содержательные леммы текста в форме для topical-сравнения.
+
+    Учитываем все возможные части речи и латинские сокращения (HNSW).
+    Служебные глаголы вроде «связаны» не превращаются в тему благодаря
+    `_GENERIC_TOPIC` ниже.
+    """
+    out: set = set()
+    for w in re.findall(r"[а-яёa-z0-9]+", (text or "").lower()):
+        low = lemma_key(w)
+        if len(low) < 3 or low in _QUESTION_STOP:
+            continue
+        forms = _preferred_content_forms(low) or _all_content_forms(low)
+        if forms:
+            out.update(forms)
+            continue
+        # Unknown/HNSW уже попали в forms. Для не содержащих темы
+        # словоформ оставляем только неизвестные слова; «связаны» и
+        # «отличается» отсеиваются по своей лемме.
+        try:
+            from .book_parser import _morph  # noqa: PLC0415
+        except ImportError:  # pragma: no cover
+            from book_parser import _morph  # noqa: PLC0415
+        try:
+            parses = _morph().parse(low)
+        except Exception:  # noqa: BLE001
+            parses = []
+        normal_forms = {lemma_key(p.normal_form) for p in parses}
+        if normal_forms & _GENERIC_TOPIC:
+            continue
+        if not parses or any(p.tag.POS is None for p in parses):
+            out.add(low)
+    return out
+
+
+# Общие слова не должны превращать инвентарь «про проект» в ответ
+# «про конкретный термин». Если конкретных слов нет, общие остаются:
+# «Что такое проект?» и «Как устроена сборка ответа?» не теряют тему.
+_GENERIC_TOPIC = {
+    "проект", "организм", "ответ", "вопрос", "сборка", "работать",
+    "данные", "источник", "связь", "связать", "отличаться",
+}
+
+
+def question_topic_lemmas(text: str) -> set:
+    """Леммы, по которым можно честно проверить, что ответ про ЭТО."""
+    all_lemmas = topic_lemmas(text)
+    if not all_lemmas:
+        # Adverb «открыто» не попадает в _CONTENT_POS, но tema вопроса
+        # от этого не исчезает. Для «?» fallback остаётся пустым.
+        raw = {lemma_key(w) for w in re.findall(r"[а-яёa-z]{3,}",
+                                               (text or "").lower())}
+        all_lemmas = {w for w in raw
+                      if w not in _QUESTION_STOP and w not in {
+                          "сколько", "который", "какой", "какая", "какое"}}
+    specific = all_lemmas - _GENERIC_TOPIC
+    return specific or all_lemmas
+
+
+_TOPIC_POS_CACHE: Dict[str, str] = {}
+
+
+def _topic_pos(lemma: str) -> str:
+    if lemma in _TOPIC_POS_CACHE:
+        return _TOPIC_POS_CACHE[lemma]
+    pos = ""
+    try:
+        try:
+            from .book_parser import _morph
+        except ImportError:  # noqa: PLC0415
+            from book_parser import _morph  # noqa: PLC0415
+        pos = str(_morph().parse(lemma)[0].tag.POS)
+    except Exception:  # noqa: BLE001
+        pos = ""
+    _TOPIC_POS_CACHE[lemma] = pos
+    return pos
+
+
+def _prefix_compatible(a: str, b: str) -> bool:
+    """Можно ли связать словоформы без ложного «ответ» ↔ «отвечать»."""
+    pa, pb = _topic_pos(a), _topic_pos(b)
+    if pa and pb and (pa == pb or
+                      {pa, pb} <= {"NOUN", "ADJF", "ADJS"}):
+        return True
+    # Если морфология недоступна, безопасен только прямой префикс,
+    # а не произвольные четыре буквы у глагола и существительного.
+    return bool(pa == pb == "") and (a.startswith(b) or b.startswith(a))
+
+
+def topic_covered(question: str, text: str,
+                  all_required: bool = False,
+                  min_matches: int = 1) -> bool:
+    """Тематическое покрытие с учётом русских словоформ.
+
+    «пчёл» ↔ «пчелиного», «кворум» ↔ «кворумный»: сравниваем не только
+    точную лемму, но и корневой префикс длиной 4. Для relation/comparison
+    ``all_required=True`` использует явную пару сторон, а не дополнительный
+    контекст вроде «в учении Ганди».
+    """
+    ql = question_topic_lemmas(question)
+    if all_required:
+        if re.search(r"\bчем\b|отлича|разниц|сравни|что лучше", question, re.I):
+            pair = _paired_question_lemmas(question, "comparison")
+        elif re.search(r"связан|связь|взаимоотнош", question, re.I):
+            pair = _paired_question_lemmas(question, "relation")
+        else:
+            pair = []
+        if pair:
+            ql = set(pair)
+    if not ql:
+        return True
+    al = topic_lemmas(text)
+    by_prefix: Dict[str, List[str]] = {}
+    for a in al:
+        if len(a) >= 4:
+            by_prefix.setdefault(a[:4], []).append(a)
+    matched = set()
+    for l in ql:
+        if l in al:
+            matched.add(l)
+        elif len(l) >= 4 and any(
+                _prefix_compatible(l, a) for a in by_prefix.get(l[:4], [])):
+            matched.add(l)
+    if all_required:
+        return matched == ql
+    return len(matched) >= max(1, min_matches)
+
+
+def _side_lemmas(side: str) -> List[str]:
+    """Леммы одной стороны пары «А и Б» / «A отличается от B»."""
+    forms: List[str] = []
+    for w in re.findall(r"[а-яёa-z0-9]+", (side or "").lower()):
+        low = lemma_key(w)
+        if len(low) < 3 or low in _QUESTION_STOP:
+            continue
+        candidates = (_preferred_content_forms(low)
+                      or _all_content_forms(low))
+        # Для пары важны существительные, прилагательные и сокращения,
+        # а не глаголы «отличается/связаны».
+        candidates = {l for l in candidates
+                      if l not in _GENERIC_TOPIC}
+        if not candidates:
+            continue
+        # Если сторона многословная, сохраняем все конкретные леммы;
+        # это не даёт подменить «обычный индекс» одним случайным словом.
+        for lemma in sorted(candidates):
+            if lemma not in forms:
+                forms.append(lemma)
+    return forms
+
+
+def _paired_question_lemmas(question: str,
+                            kind: str = "relation") -> List[str]:
+    """Явно названные две стороны relation/comparison.
+
+    Возвращаем [] для вопроса без явной пары. Контекст после «в учении
+    Ганди» не смешивается с правой стороной сравнения.
+    """
+    q = (question or "").strip()
+    if kind == "comparison":
+        m = re.search(
+            r"чем\s+(.+?)\s+(?:отлича\w*|разниц\w*|сравни\w*)\s+"
+            r"(?:от|и)\s+(.+?)(?:[?!.]|$)", q, re.I)
+    else:
+        m = re.search(
+            r"(?:связан\w*|связь|взаимоотнош\w*)\s+"
+            r"(?:между\s+)?(.+?)\s+(?:и|с)\s+(.+?)(?:[?!.]|$)",
+            q, re.I)
+        if not m:
+            # «Как пчела связана с рощей?» — первая сторона стоит ДО
+            # глагола, а не после него. Не теряем такую явную пару.
+            m = re.search(
+                r"(.+?)\s+(?:связан\w*|связь|взаимоотнош\w*)\s+"
+                r"(?:и|с)\s+(.+?)(?:[?!.]|$)", q, re.I)
+    if not m:
+        return []
+    left, right = m.group(1), m.group(2)
+    # «правда в учении Ганди» — контекст, а не третья сторона пары.
+    right = re.split(r"\s+(?:в|по|у|для|на|о|об)\s+", right,
+                     maxsplit=1, flags=re.I)[0]
+    left = re.split(r"\s+(?:в|по|у|для|на|о|об)\s+", left,
+                    maxsplit=1, flags=re.I)[0]
+    a, b = _side_lemmas(left), _side_lemmas(right)
+    if not a or not b:
+        return []
+    # Для многословной стороны нужны все её конкретные леммы, но не
+    # дублируем общие слова. Обычно получается ровно две леммы.
+    pair = list(dict.fromkeys(a + b))
+    return pair if len(pair) >= 2 else []
+
+
+def _entries_cover(entries: List[Dict[str, Any]], required: List[str]) -> bool:
+    text = " ".join(str(x.get("text") or "") for x in entries
+                    if isinstance(x, dict))
+    if not text:
+        return False
+    lemmas = topic_lemmas(text)
+    return all(l in lemmas for l in required)
 
 
 def _sent_split(chunk_text: str) -> List[str]:
@@ -408,12 +831,19 @@ def _sent_split(chunk_text: str) -> List[str]:
         return re.split(r"(?<=[.!?…])\s+", chunk_text)
 
 
-def find_answer_sentences(text: str, max_sentences: int = 3) -> List[Dict[str, Any]]:
+def find_answer_sentences(text: str, max_sentences: int = 3,
+                          lemmas: Optional[List[str]] = None) -> List[Dict[str, Any]]:
     """Фактические предложения корпуса под вопрос (слово 22.12, №143):
     ответ должен СОДЕРЖАТЬ ответ, а не обрывок чанка. Ключ — самая
-    редкая лемма вопроса; ранг — IDF-вес предложения."""
+    редкая лемма вопроса; ранг — IDF-вес предложения.
+
+    ``lemmas`` используется для явной пары relation: тогда в ответ
+    попадают только предложения, содержащие ОБЕ стороны, а не факт про
+    одну из них.
+    """
     bw = get_book_worldview()
-    q_lemmas = content_lemmas(text)
+    q_lemmas = (list(dict.fromkeys(lemmas)) if lemmas is not None
+                else content_lemmas(text))
     if not q_lemmas:
         return []
     rows_by_lem: Dict[str, List[Tuple[str, int]]] = {}
@@ -492,7 +922,8 @@ def find_answer_sentences(text: str, max_sentences: int = 3) -> List[Dict[str, A
             if not (30 <= len(sent) <= 600):
                 continue
             try:
-                s_lems = set(lemmatize(sent))
+                s_lems = (topic_lemmas(sent) if lemmas is not None
+                          else set(lemmatize(sent)))
             except Exception:  # noqa: BLE001
                 continue
             if rarest not in s_lems:
@@ -512,6 +943,10 @@ def find_answer_sentences(text: str, max_sentences: int = 3) -> List[Dict[str, A
         ql = set(content_lemmas(text))
     except Exception:  # noqa: BLE001
         ql = set()
+    if lemmas is not None:
+        required = set(q_lemmas)
+        out = [s for s in out
+               if required <= topic_lemmas(str(s.get("text") or ""))]
     out.sort(key=lambda s: (-len(ql & set(s["lemmas"])), -s["score"]))
     return out[:max_sentences]
 
@@ -682,6 +1117,110 @@ def _clock_answer(question: str) -> Dict[str, Any]:
     }
 
 
+def _refusal_findings(question: str) -> List[Dict[str, Any]]:
+    """Read-only проверка коллизий по узлам вопроса (belief_immune)."""
+    findings: List[Dict[str, Any]] = []
+    try:
+        try:
+            from .book_parser import _morph
+        except ImportError:  # noqa: PLC0415
+            from book_parser import _morph  # noqa: PLC0415
+        morph = _morph()
+        nouns = []
+        for w in re.findall(r"[а-яёa-z]{3,}", (question or "").lower()):
+            try:
+                p = morph.parse(w)[0]
+            except Exception:  # noqa: BLE001
+                continue
+            if p.tag.POS == "NOUN" and p.normal_form not in nouns:
+                nouns.append(p.normal_form)
+        bw = get_book_worldview()
+        immune = get_belief_immune()
+        for lemma in nouns[:8]:
+            for form in dict.fromkeys((lemma, lemma.replace("ё", "е"))):
+                node_id = "n:" + form
+                try:
+                    if not bw.g.get_node(node_id):
+                        continue
+                    result = immune.detect_contradiction(node_id, block=False)
+                except Exception:  # noqa: BLE001
+                    continue
+                if result.get("blocked"):
+                    findings.append({"node": node_id,
+                                     "collisions": result.get("collisions") or [],
+                                     "inverted": result.get("inverted") or []})
+                break
+    except Exception:  # noqa: BLE001
+        return []
+    return findings
+
+
+def _is_followup(question: str) -> bool:
+    """Явное продолжение темы, а не новый самостоятельный вопрос."""
+    q = (question or "").strip()
+    if re.match(r"^(?:а|но|да|нет|и)\b", q, re.I):
+        return True
+    return bool(len(q.split()) <= 6 and re.search(
+        r"\b(?:он|она|они|это|этот|эта|эти|тогда|там)\b", q, re.I))
+
+
+def _project_matryoshka_answer(question: str = "") -> Dict[str, Any]:
+    """Проектный смысл «матрёшки» — из реального класса, не словаря.
+
+    Для вопроса про конкретный уровень (обычно M10) добавляем его имя,
+    назначение и масштаб из того же объекта. Общий инвентарь органов тут
+    не заменяет ответ: спрашивают именно структуру иерархии.
+    """
+    try:
+        from .fractal_matryoshka import FractalMatryoshkaHierarchy
+        hierarchy = FractalMatryoshkaHierarchy()
+        levels = hierarchy.levels
+    except Exception:  # noqa: BLE001
+        return {}
+    if not levels:
+        return {}
+    first, last = levels[0], levels[-1]
+    body = (
+        f"В проекте «Матрёшка» — архитектурный принцип фрактальности "
+        f"вычислений из {len(levels)} вложенных уровней: от {first.name} "
+        f"(M{first.level_idx}) до {last.name} (M{last.level_idx}). Каждый "
+        "уровень содержит предыдущий; сверху вниз передаётся смысл, "
+        "снизу вверх — факт. "
+        "Источник: matryoshka4/organism/fractal_matryoshka.py, "
+        "FractalMatryoshkaHierarchy (пересказ кода, не цитата книги)."
+    )
+    level_m = re.search(r"\bm\s*(\d{1,2})\b", question, re.I)
+    selected = None
+    if level_m:
+        idx = int(level_m.group(1))
+        selected = next((x for x in levels if x.level_idx == idx), None)
+    if selected is not None:
+        body += (
+            f"\nM{selected.level_idx} — {selected.name}: {selected.category}. "
+            f"{selected.purpose}. Масштаб 3^{selected.level_idx - 1} = "
+            f"{selected.scale}."
+        )
+    elif re.search(r"сколько|перечисл|все уровни", question, re.I):
+        body += "\nУровни: " + "; ".join(
+            f"M{x.level_idx} — {x.name} (масштаб {x.scale})" for x in levels)
+    return {
+        "status": "cortex", "answer": body,
+        "source": "matryoshka4/organism/fractal_matryoshka.py",
+        "project_source": "matryoshka4/organism/fractal_matryoshka.py",
+        "project_levels": [{
+            "level": x.level_idx, "name": x.name, "category": x.category,
+            "purpose": x.purpose, "scale_3k": x.scale,
+        } for x in levels],
+        "project_level": ({
+            "level": selected.level_idx, "name": selected.name,
+            "category": selected.category, "purpose": selected.purpose,
+            "scale_3k": selected.scale,
+        } if selected is not None else None),
+        "bridge": None, "quote": None, "candidates": [],
+        "dict": None, "facts": [], "link": None,
+    }
+
+
 def _synthesize_core(question: str,
                       context: str = "") -> Dict[str, Any]:
     """Сборка ответа (Леонтьев: образ → программа высказывания).
@@ -691,6 +1230,10 @@ def _synthesize_core(question: str,
     отвечает на вопрос, а не служебные блоки.
     context — предыдущие реплики диалога.
     """
+    # Контекст — только для явного follow-up. Иначе новый вопрос
+    # «Во сколько открыто?» наследует Ганди из предыдущей реплики.
+    if context and not _is_followup(question):
+        context = ""
     search_q = (f"{context} {question}").strip() if context else question
     # часы ловим до всего остального (№160): «Который час?» — не про книги
     if _CLOCK_RE.search(question or ""):
@@ -714,48 +1257,59 @@ def _synthesize_core(question: str,
         dict_block = (f"\n[Словарь | «{dm['lemma']}» | {dm['sources']}]\n"
                       f"{dm['definition']}")
     fidelity = {"term": "", "matched": "", "exact": False, "verdict": ""}
-    # определительный вопрос — словарь ГОЛОВА ответа (№141)
-    is_defn = bool(re.search(
-        r"что такое|кто такой|что значит|что означает|в чём смысл",
-        question, re.I))
+    # определительный вопрос — словарь ГОЛОВА ответа только для ТОЧНОГО
+    # термина. Частичный компонент остаётся диагностикой, не ответом.
+    is_defn = bool(_DEFINITION_TRIGGER.search(question or ""))
+    term = _definition_subject(question) if is_defn else ""
+    exact = _dictionary_term(term) if term else {}
+    component = (_component_dictionary(term)
+                 if term and len(term.split()) > 1 and not exact else {})
+    partial = bool(is_defn and term and len(term.split()) > 1
+                   and not exact and component)
     if is_defn:
-        m_subj = re.search(
-            r"(?:что такое|кто такой|что значит|что означает|в чём смысл)"
-            r"\s+([а-яёA-Za-z][а-яёA-Za-z0-9\- ]{1,40})",
-            question, re.I)
-        if m_subj:
-            # термин целиком (№160): «чёрная дыра» ≠ «дыра». Сначала ищем
-            # точную фразу в словарях, только потом — отдельные слова.
-            term = m_subj.group(1).strip().strip(".,!?;:«»").lower()
-            tbl = _load_dict()
-            exact = tbl.get(term) or tbl.get(term.replace("ё", "е"))
-            if exact:
-                dm = {"lemma": term, **exact}
-                dict_block = (f"\n[Словарь | «{dm['lemma']}» | "
-                              f"{dm['sources']}]\n{dm['definition']}")
-                fidelity["exact"] = True
-            else:
-                subj_first = term.split()[0].strip(".,!?;:")
-                dm_subj = dict_meaning(content_lemmas(subj_first))
-                if dm_subj:
-                    dm = dm_subj
-                    dict_block = (f"\n[Словарь | «{dm['lemma']}» | "
-                                  f"{dm['sources']}]\n{dm['definition']}")
-            if term and len(term.split()) > 1:
-                fidelity["term"] = term
-                fidelity["matched"] = str((dm or {}).get("lemma") or "")
-    partial = (is_defn and dm is not None and bool(fidelity["term"])
-               and not fidelity["exact"])
+        # Не наследуем случайный словарный хвост всего вопроса: «смысл»,
+        # «написать» или «маленький» не определяют искомый термин.
+        dm = exact or component or None
+        fidelity["term"] = term
+        fidelity["matched"] = str((dm or {}).get("lemma") or "")
+        fidelity["exact"] = bool(exact)
+    project_matryoshka = bool(
+        re.search(r"матр[её]ш", question, re.I)
+        and re.search(r"в проекте|проектн|фрактальн|вычислен|\bm\d+\b",
+                      question, re.I))
+    project_levels_request = bool(re.search(
+        r"сколько|перечисл|все уровни|\bm\d+\b", question, re.I))
+    if (project_matryoshka
+            and (is_defn or project_levels_request)):
+        project_out = _project_matryoshka_answer(question)
+        if project_out:
+            return project_out
+    if exact:
+        dm = exact
+        dict_block = (f"\n[Словарь | «{dm['lemma']}» | "
+                      f"{dm['sources']}]\n{dm['definition']}")
+    else:
+        # Для определения частичного компонента хвост словаря не нужен:
+        # он не подтверждает многословный термин.
+        if is_defn:
+            dict_block = ""
     fidelity["verdict"] = ("точный термин" if fidelity["exact"]
                            else ("частично: словарь-cover только по слову «"
                                  + fidelity["matched"] + "»" if partial
                                  else "нет словарной записи"))
-    defn_head = (
-        (f"Термина «{fidelity['term']}» в словарях проекта нет — ниже "
-         f"справочно дано слово «{dm['lemma']}» ({dm['sources']}), "
-         f"это НЕ определение термина.\n" if partial else "")
-        + (f"[Определение | «{dm['lemma']}» | {dm['sources']}]\n"
-           f"{dm['definition']}\n" if (dm and is_defn) else ""))
+    partial_note = ""
+    if partial:
+        partial_note = (
+            f"Термина «{term}» в словарях проекта нет — ниже справочно "
+            f"дано слово «{dm['lemma']}» ({dm['sources']}), это НЕ "
+            "определение термина.")
+    elif is_defn and term and not exact:
+        partial_note = (f"Термина «{term}» в словарях проекта нет; "
+                        "не подменяю его определением другого слова.")
+    defn_head = ""
+    if exact and is_defn:
+        defn_head = (f"[Определение | «{dm['lemma']}» | {dm['sources']}]\n"
+                     f"{dm['definition']}\n")
 
     # словарный хвост — только по СУЩЕСТВИТЕЛЬНЫМ темы: «поехать»
     # (разг. «начать говорить») не должен портить ответ про Африку (№145)
@@ -783,6 +1337,173 @@ def _synthesize_core(question: str,
         find_answer_sentences(search_q) if context else [])
     link = find_link(question) or (find_link(search_q) if context else None)
 
+    # Проектный термин без exact dictionary article отвечаем из реального
+    # модуля проекта. Router сам требует покрытие якоря и evidence; если
+    # подтверждения нет, продолжаем обычный source-gated контур и честный 0.
+    if not exact:
+        try:
+            try:
+                from .tech_domain import project_module_answer
+            except ImportError:  # pragma: no cover — flat mode
+                from tech_domain import project_module_answer
+            project_out = project_module_answer(question)
+            if project_out:
+                growth.record(0.5, True)
+                return project_out
+        except Exception:  # noqa: BLE001 — optional project route
+            project_out = None
+
+    # Для определение без точной словарной статьи источник обязан
+    # подтверждать ВЕСЬ выделенный термин. Иначе «дыра» не становится
+    # ответом на «чёрная дыра», а «написать» — на «Шекспир».
+    if is_defn and term and not exact:
+        def covers_term(entry: Dict[str, Any]) -> bool:
+            try:
+                return topic_covered(term, str(entry.get("text") or ""),
+                                     all_required=True)
+            except Exception:  # noqa: BLE001
+                return False
+        facts = [f for f in facts if covers_term(f)]
+        quote = quote if quote and covers_term(quote) else None
+        if not facts and quote is None:
+            growth.record(0.0, False)
+            return {"status": "hypothesis",
+                    "answer": ("Статус 0: источник не подтверждает весь "
+                               "термин вопроса — не подменяю частичным "
+                               "определением.\n" + partial_note),
+                    "bridge": None, "quote": None, "candidates": cands,
+                    "dict": dm, "facts": []}
+        # Графовая пара или природный аналог не могут компенсировать
+        # отсутствующее покрытие термина.
+        link = None
+        bridge = None
+        cands = []
+
+    # refusal — не «показать частичную цитату». Сначала read-only
+    # проверяем реальные коллизии иммунитета; без них отвечаем честным
+    # нулём, а не выдумываем противоречие из одного текста.
+    try:
+        from .method_registry import knowledge_type as _knowledge_type
+        kt_question = _knowledge_type(question)
+    except Exception:  # noqa: BLE001
+        kt_question = ("refusal" if re.search(
+            r"противореч|сомнительн|не соглас", question, re.I) else "fact")
+    is_refusal = kt_question == "refusal"
+    if is_refusal:
+        findings = _refusal_findings(question)
+        if findings:
+            lines = []
+            for item in findings:
+                detail = item["collisions"] + item["inverted"]
+                lines.append(f" узел {item['node']}: " + "; ".join(detail))
+            return {"status": "immune",
+                    "answer": ("Иммунитет знаний нашёл противоречие:\n"
+                               + "\n".join(lines)
+                               + "\nИсточник: живой граф, "
+                                 "belief_immune.detect_contradiction "
+                                 "(read-only, block=false)."),
+                    "immune": findings,
+                    "source": "belief_immune.detect_contradiction",
+                    "bridge": None, "quote": None, "candidates": cands,
+                    "dict": dm}
+        growth.record(0.0, False)
+        return {"status": "hypothesis",
+                "answer": ("Статус 0: в доступных узлах и рёбрах не найдено "
+                           "подтверждённой коллизии +1/−1 или семантической "
+                           "инверсии. Частичные цитаты не засчитываются как "
+                           "противоречие."),
+                "bridge": None, "quote": None, "candidates": cands,
+                "dict": dm}
+
+    # relation — это не «найти хоть одно слово из вопроса». Для явной
+    # пары ищем предложение, где ОБЕ стороны присутствуют вместе; графовая
+    # связь тоже должна относиться именно к этой паре.
+    is_relation = bool(re.search(r"связан|связь|взаимоотнош", question, re.I))
+    pair = (_paired_question_lemmas(question, "relation")
+            if is_relation else [])
+    if pair:
+        shared = find_answer_sentences(" ".join(pair), lemmas=pair)
+        supported = shared or [f for f in facts if _entries_cover([f], pair)]
+        quote_ok = bool(quote and _entries_cover([quote], pair))
+        link_ok = bool(link and {link.get("a"), link.get("b")} <= set(pair))
+        if supported:
+            facts = supported
+            link = None
+            bridge = None  # природный аналог не заменяет прямую связь пары
+            if not quote_ok:
+                quote = None
+        elif link_ok:
+            facts = []
+            bridge = None
+            if not quote_ok:
+                quote = None
+        else:
+            growth.record(0.0, False)
+            return {"status": "hypothesis",
+                    "answer": ("Статус 0 (Брусенцов): в корпусе нет "
+                               "подтверждённой связи между понятиями вопроса — "
+                               "не подменяю частичным текстом."),
+                    "bridge": None, "quote": None, "candidates": cands,
+                    "dict": dm}
+    elif is_relation and not link:
+        # Без явной пары не засчитываем набор разнородных фактов: нужен
+        # один источник, покрывающий все конкретные понятия вопроса.
+        required = list(question_topic_lemmas(question))
+        entries = facts + ([quote] if quote else [])
+        if not required or not any(_entries_cover([x], required) for x in entries):
+            growth.record(0.0, False)
+            return {"status": "hypothesis",
+                    "answer": ("Статус 0 (Брусенцов): в корпусе нет "
+                               "подтверждённой связи между понятиями вопроса — "
+                               "не подменяю частичным текстом."),
+                    "bridge": None, "quote": None, "candidates": cands,
+                    "dict": dm}
+
+    # comparison — аналогично: одна односторонняя цитата не является
+    # сравнением. Нужен источник с обеими сторонами либо честный ноль.
+    if kt_question == "comparison":
+        required = _paired_question_lemmas(question, "comparison")
+        if not required:
+            required = list(question_topic_lemmas(question))
+        entries = facts + ([quote] if quote else [])
+        if not required:
+            growth.record(0.0, False)
+            return {"status": "hypothesis",
+                    "answer": ("Статус 0: не удаётся выделить обе стороны "
+                               "сравнения — не подменяю случайным текстом."),
+                    "bridge": None, "quote": None, "candidates": cands,
+                    "dict": dm}
+        supported = [f for f in facts if _entries_cover([f], required)]
+        quote_ok = bool(quote and _entries_cover([quote], required))
+        if not supported and not quote_ok:
+            growth.record(0.0, False)
+            return {"status": "hypothesis",
+                    "answer": ("Статус 0: в корпусе нет подтверждённого "
+                               "сравнения обеих сторон вопроса — не подменяю "
+                               "односторонней цитатой."),
+                    "bridge": None, "quote": None, "candidates": cands,
+                    "dict": dm}
+        facts = supported
+        bridge = None
+        if not quote_ok:
+            quote = None
+
+    # Вопрос о самой сборке answers — не повод для ключевого слова
+    # «сборка» в кортексе отвечать про трактор. Описываем реальный контур
+    # этого модуля, а не выдуманный процесс.
+    if re.search(r"сборк.{0,40}ответ|ответ.{0,40}сборк", question, re.I):
+        body = (
+            "Сборка ответа идёт по контуру: лемматизация вопроса → "
+            "точное толкование в словаре → поиск фактов, связи и цитат "
+            "в книгах и живом графе → проверка источника → контракт "
+            "с провенансом и уверенностью. Если подтверждённого материала "
+            "нет, сборка возвращает Статус 0, а не выдуманный ответ."
+        )
+        return {"status": "cortex", "answer": body,
+                "source": "matryoshka4/organism/nature_bridge.py",
+                "bridge": None, "quote": None, "candidates": [],
+                "dict": None}
+
     # ── блоки ответа ────────────────────────────────────────────────
     quote_block = ""
     if quote:
@@ -807,10 +1528,10 @@ def _synthesize_core(question: str,
     # ── 1а. инвентарь: вопрос о составе/технологиях проекта ─────────
     # (правило жило только в HTTP-ветке №143; офлайн-сборка тоже
     # должна отвечать по существу, а не честным нулём, №145)
-    if re.search(r"что в проекте|что стоит|какие технологии|из чего "
-                 r"состоит|что установлено|что уже работает|из модулей"
-                 r"|матрёшк|сколько[^?]{0,40}в проекте",
-                 question, re.I):
+    if re.search(
+            r"что в проекте|что стоит|какие технологии|из чего "
+            r"состоит|что установлено|что уже работает|из модулей"
+            r"|сколько[^?]{0,40}в проекте", question, re.I):
         try:
             from .nano_chat import _inventory_digest  # noqa: PLC0415
         except ImportError:  # pragma: no cover
@@ -948,6 +1669,30 @@ def _synthesize_core(question: str,
     pfacts = find_answer_partial(question) or (
         find_answer_partial(search_q) if context else [])
     if pfacts:
+        # Частичная цитата — не ответ на весь вопрос. Проверяем её без
+        # природного моста и словарного хвоста: иначе «паровоз» может
+        # незаметно исчезнуть, а случайный «друг» останется в ответе.
+        partial_text = " ".join(
+            str(x.get("text") or "") for x in pfacts if isinstance(x, dict))
+        # Для обычного «почему/как» частичный факт уже помечен в тексте
+        # как частичное покрытие. Строгий all_required gate нужен именно
+        # для определения всего термина (выше); иначе он отсекает реальные
+        # ответы вроде «Ганди относился к машинам и фабрикам».
+        partial_supported = True
+        if is_defn:
+            try:
+                partial_supported = topic_covered(
+                    question, partial_text, all_required=True)
+            except Exception:  # noqa: BLE001
+                partial_supported = False
+        if not partial_supported:
+            growth.record(0.0, False)
+            return {"status": "hypothesis",
+                    "answer": ("Статус 0: частичный текст не подтверждает "
+                               "весь вопрос — не подменяю его случайным "
+                               "природным мостом."),
+                    "bridge": None, "quote": None, "candidates": cands,
+                    "dict": dm, "facts": []}
         growth.record(pfacts[0]["score"], True)
         phead = f"Ваш вопрос: «{question}».\n"
         pbody = (f"[Ответ из книг | {len(pfacts)} предложений "
@@ -1171,9 +1916,18 @@ _PRON_STOP = {"вы", "ваш", "ваша", "ваше", "ваши", "мы", "н�
               "я", "ему", "ему", "нам", "вам"}
 
 
+_ANSWER_STRUCTURE_WORDS = {
+    "ответ", "связь", "цитата", "определение", "словарь", "источник",
+    "вопрос", "материал", "тема", "вывод", "дополнение", "прототип",
+    "интент", "книга", "глава",
+}
+
+
 def _new_names(question: str, body: str) -> list:
     """Именованные сущности ответа, которых нет в вопросе (№151).
-    Строки-атрибуции (— «книга») и начала предложений не считаются."""
+    Строки-атрибуции не считаются. Имя внутри прямой цитаты — например
+    «Толстой чуть ли не первый...» — является ответной сущностью, хотя
+    стоит в начале цитаты. Служебные подписи не заменяют имя."""
     lines = [l for l in body.split("\n") if not l.startswith("— «")]
     cleaned = "\n".join(lines)
     q_names = {w.lower() for w in re.findall(r"[А-ЯЁ][а-яё]{2,}",
@@ -1183,14 +1937,18 @@ def _new_names(question: str, body: str) -> list:
     except ImportError:  # pragma: no cover
         from book_parser import _morph  # noqa: PLC0415
     morph = _morph()
+    quoted = [(m.start(), m.end()) for m in re.finditer(
+        r"«[^»]*»|\"[^\"]*\"", cleaned)]
     names = []
     for m in re.finditer(r"[А-ЯЁ][а-яё]{2,}", cleaned):
-        prev = cleaned[:m.start()].rstrip().rstrip("»\"'”")
-        if not prev or prev[-1] in ".!?…:«(":
-            continue  # начало предложения/реплики — не имя
         w = m.group(0)
         wl = w.lower()
-        if wl in q_names or wl in names or wl in _PRON_STOP:
+        in_quote = any(start < m.start() < end for start, end in quoted)
+        prev = cleaned[:m.start()].rstrip().rstrip("»\"'”")
+        if not in_quote and (not prev or prev[-1] in ".!?…:«("):
+            continue  # начало обычного предложения/реплики — не имя
+        if (wl in q_names or wl in names or wl in _PRON_STOP
+                or wl in _ANSWER_STRUCTURE_WORDS):
             continue
         try:
             pp = morph.parse(w)[0]
@@ -1202,6 +1960,26 @@ def _new_names(question: str, body: str) -> list:
             continue
         names.append(wl)
     return names
+
+
+_TIME_EVIDENCE_RE = re.compile(
+    r"(?<!\d)(?:1\d{3}|2\d{3})(?!\d)|\b\d{1,2}[.:]\d{2}\b|"
+    r"\b\d{1,2}\.\d{2}\b|\b\d{1,2}\.\d{1,2}\.\d{2,4}\b|"
+    r"января|февраля|марта|апреля|мая|июня|июля|августа|"
+    r"сентября|октября|ноября|декабря", re.I)
+
+
+def _has_time_evidence(out: Dict[str, Any], body: str) -> bool:
+    """Дата события — в тексте факта/ответа, не в библиографии."""
+    texts = [str(f.get("text") or "") for f in (out.get("facts") or [])
+             if isinstance(f, dict)]
+    quote = out.get("quote") or {}
+    if isinstance(quote, dict):
+        texts.append(str(quote.get("text") or ""))
+    # Ответ тоже учитываем, но без строк атрибуции источника.
+    texts.append("\n".join(ln for ln in body.splitlines()
+                           if not ln.strip().startswith("— «")))
+    return bool(_TIME_EVIDENCE_RE.search("\n".join(texts)))
 
 
 def _intent_gate(out: Dict[str, Any], question: str) -> None:
@@ -1222,18 +2000,20 @@ def _intent_gate(out: Dict[str, Any], question: str) -> None:
     elif re.search(r"^сколько\b|\bсколько же\b", q):
         if not re.search(r"\d", body):
             need, why = "цифра", "с цифрой"
-    elif re.match(r"^когда\b", q):
-        if not re.search(r"\d", body):
-            need, why = "дата", "с датой/годом"
+    elif re.match(r"^(?:когда|во сколько)\b", q):
+        if not _has_time_evidence(out, body):
+            need, why = "дата/время", "с датой или временем события"
     if not need:
         return
     # определения («кто такой X») гейт не трогает — само определение
     # и есть ответ; словарь/инвентарь уже содержат предмет вопроса
     out["status"] = "hypothesis"
+    material = ("" if need == "дата/время" else
+                f"\n\nМатериал по теме (не ответ):\n{body}")
     out["answer"] = (
         f"Честный ответ: на вопрос «{question.strip()}» в корпусе нет "
         f"подтверждённого ответа ({why}) — не подменяю цитатой мимо "
-        f"темы.\n\nМатериал по теме (не ответ):\n{body}")
+        f"темы.{material}")
 
 
 def _cands_lemmas(text: str) -> list:
@@ -1276,21 +2056,18 @@ _DEFN_TERM = re.compile(
 
 
 def _term_fidelity(question: str, out: Dict[str, Any]) -> Dict[str, Any]:
-    """Насколько словарь ответил на ТЕРМИН, а не на его хвост (№160).
+    """Насколько словарь ответил на ТЕРМИН, а не на его хвост.
 
-    «Что такое чёрная дыра?» → словарь даёт «дыра» (Даль): это частично,
-    а не определение термина. Поле идёт в contract.verification.
+    «Что такое чёрная дыра?» → словарь даёт «дыра»: это диагностическая
+    частичность, а не определение термина. Для одного слова с дополнительным
+    вопросом («Шекспир и что он написал») предмет выделяется отдельно.
     """
-    m = _DEFN_TERM.search(question or "")
-    term = m.group(1).strip().strip(".,!?;:«»").lower() if m else ""
+    term = _definition_subject(question)
     matched = str((out.get("dict") or {}).get("lemma") or "")
-    exact = False
-    if term:
-        try:
-            tbl = _load_dict()
-            exact = bool(tbl.get(term) or tbl.get(term.replace("ё", "е")))
-        except Exception:  # noqa: BLE001
-            exact = False
+    try:
+        exact = bool(_dictionary_term(term)) if term else False
+    except Exception:  # noqa: BLE001
+        exact = False
     multi = bool(term) and len(term.split()) > 1
     if not term:
         verdict = "—"
@@ -1300,7 +2077,7 @@ def _term_fidelity(question: str, out: Dict[str, Any]) -> Dict[str, Any]:
         verdict = (f"частично: словарь даёт только «{matched}»"
                    if matched else "термина нет в словарях")
     else:
-        verdict = "слово целиком" if matched else "нет словарной записи"
+        verdict = "нет словарной записи"
     return {"term": term, "matched": matched, "exact": exact,
             "multiword": multi, "verdict": verdict}
 
@@ -1330,6 +2107,8 @@ def _confidence_of(out: Dict[str, Any]) -> Tuple[float, str]:
             "максимум из: " + ", ".join(parts)
     if out.get("clock"):
         return 1.0, "показание системных часов — корпуса не требует"
+    if st == "immune":
+        return 0.8, "детектор противоречий belief_immune по живому графу"
     if st == "inventory":
         return 1.0, "живой счёт кода проекта — корпуса не требует"
     if st == "dict":
@@ -1337,6 +2116,9 @@ def _confidence_of(out: Dict[str, Any]) -> Tuple[float, str]:
         if fid.get("exact"):
             return 0.7, "толкование точного термина (словарь, один источник)"
         return 0.3, "словарь дал только часть термина"
+    if out.get("project_source"):
+        return 0.9, ("структура прочитана из "
+                     "FractalMatryoshkaHierarchy; пересказ кода, без прогона")
     if st == "cortex":
         return 0.5, "пересказ тех-слоя, цитаты нет"
     if st in ("quote", "law", "fact"):
@@ -1357,6 +2139,11 @@ def _verify_verdict(out: Dict[str, Any]) -> str:
     best = max([float(x.get("близость") or 0.0) for x in sig], default=0.0)
     if st == "hypothesis":
         return "источника нет — честный ноль"
+    if st == "immune":
+        return "противоречие найдено read-only детектором belief_immune"
+    if out.get("project_source"):
+        return ("подтверждён пересказом кода проекта: "
+                + str(out.get("project_source")))
     if out.get("clock"):
         return "показание приборов организма"
     if st == "inventory":
@@ -1389,6 +2176,13 @@ def _provenance_of(out: Dict[str, Any]) -> str:
         return ""
     if out.get("clock"):
         return "системные часы организма (не корпус)"
+    if st == "immune":
+        return "живой граф + belief_immune.detect_contradiction (read-only)"
+    if st == "cortex" and out.get("project_module"):
+        return ("тех-слой проекта: " + str(out.get("source") or
+                                             out.get("project_source") or ""))
+    if out.get("project_source"):
+        return "код проекта: " + str(out.get("project_source"))
     facts = out.get("facts") or []
     title = ""
     chapter = ""
@@ -1422,6 +2216,20 @@ def synthesize_answer(question: str,
     """Публичная сборка: ядро + человекочитаемая подача (№145)
     + интент-гейт честности (№151)."""
     out = _synthesize_core(question, context)
+    if _DEFINITION_TRIGGER.search(question or ""):
+        # Фиделити термину вычисляется по тому же выделенному предмету,
+        # что и словарный гейт; не по всему остатку вопроса.
+        out["dict_fidelity"] = _term_fidelity(question, out)
+    if (out.get("dict_fidelity") or {}).get("exact"):
+        try:
+            # Диагностика не заменяет определение и не объявляет bootstrap
+            # рольовые cue обученной нейросетью. Она видна в HTTP payload и
+            # assembly trace, а сам текст ответа остаётся source-gated.
+            out["value_meaning"] = _value_meaning_diagnostic(
+                str(out["dict_fidelity"].get("term") or ""),
+                out.get("dict") or {})
+        except Exception:  # noqa: BLE001 — пилот не должен ломать ответ
+            out["value_meaning"] = {"status": "unavailable"}
     try:
         out["answer"] = humanize_answer(str(out.get("answer") or ""),
                                         question)
@@ -1489,7 +2297,7 @@ def synthesize_answer(question: str,
         else:
             dm2 = out.get("dict") or {}
             passage = str(dm2.get("definition") or dm2.get("text") or "")
-            if passage and st in ("dict", "cortex"):
+            if passage and st == "dict":
                 verdict = verify_against_chunks(head, [passage])
                 out["provenance_tier1"] = verdict
                 mk = marker_for(verdict)
@@ -1553,6 +2361,7 @@ def synthesize_answer(question: str,
                 "сигналы": out.get("verify_signals") or [],
                 "поле_ромашек": (out.get("agreement") or {}).get("agreement"),
                 "термин": (out.get("dict_fidelity") or {}).get("verdict", ""),
+                "value_meaning": (out.get("value_meaning") or {}).get("status"),
                 "вердикт": _verify_verdict(out),
             },
         }

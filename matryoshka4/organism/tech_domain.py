@@ -35,7 +35,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
@@ -52,8 +54,500 @@ except ImportError:  # pragma: no cover
     from hdc_semantic_space import bind, encode, hv_int8, shift, similarity
     from holo_universe import HoloUniverse, axis_id_of, fibonacci_direction
 
-_TOKEN = re.compile(r"[а-яё0-9]+")
+_TOKEN = re.compile(r"[а-яёa-z0-9]+")
 BRIDGE_COS_MIN = 0.10   # ниже — шум: «принцип не найден» (честный None)
+
+# Вопросные и служебные слова не должны превращать «что, как, в проекте»
+# в совпадение с произвольным модулем. Технические термины и сокращения
+# остаются: GoKAN, WiSARD, NG-RC, M10, Катунь-70.
+_MODULE_STOP = {
+    "что", "такое", "такой", "такая", "такие", "кто", "как", "зачем",
+    "почему", "где", "когда", "чем", "чего", "какой", "какая", "какие",
+    "сколько", "нужен", "нужна", "нужно", "нужны", "нужный", "нужный",
+    "работает", "работать", "устроен", "устроена", "устроено", "устроить",
+    "считается", "считать", "использует", "использовать", "означает",
+    "означать", "проект", "проекта", "проекте", "проекту", "организм",
+    "организма", "организму", "модуль", "модуля", "модули", "модулей",
+    "технология", "технологии", "технический", "технические", "система",
+    "системы", "компьютер", "стоить", "стоять", "модель", "модели",
+    "микромодель", "микромодели", "принцип", "смысл", "суть", "ответ",
+    "вопрос", "это",
+    "быть", "есть", "можно", "ли", "в", "во", "про", "за", "из", "у",
+    "к", "о", "об", "от", "до", "на", "по", "с", "и", "а", "или", "не",
+    "ни", "же", "бы", "все", "весь",
+    "the", "a", "an", "is", "of", "and", "or", "to", "in", "for",
+    "our", "your", "my", "he", "she", "it", "they", "we", "you", "i",
+}
+_MODULE_ALIASES = {
+    "тройичная": "троичный", "тройичный": "троичный",
+    "тройная": "троичный", "тройной": "троичный",
+    # Общие латинские/русские имена должны совпадать в запросе и docstring.
+    "drakon": "дракон", "tsetlin": "цетлин", "vernadsky": "вернадский",
+    "katun": "катунь", "setun": "сетунь", "matryoshka": "матрешка",
+    "ternary": "троичный", "lingua": "язык", "blockchain": "блокчейн",
+}
+_MODULE_MORPH = None
+
+
+def _module_morph():
+    global _MODULE_MORPH
+    if _MODULE_MORPH is None:
+        import pymorphy3
+        _MODULE_MORPH = pymorphy3.MorphAnalyzer()
+    return _MODULE_MORPH
+
+
+@lru_cache(maxsize=8192)
+def _module_forms(word: str) -> set:
+    """Нормальные формы термина без потери латинских акронимов."""
+    low = str(word or "").strip().lower().replace("ё", "е")
+    if not low:
+        return set()
+    if low in _MODULE_ALIASES:
+        return {_MODULE_ALIASES[low]}
+    # Латиница и цифры не проходят через pymorphy: NG, RC, GoKAN, M10.
+    if re.fullmatch(r"[a-z0-9]+", low) and len(low) >= 2:
+        return {low}
+    try:
+        parses = _module_morph().parse(low)
+    except Exception:  # noqa: BLE001
+        parses = []
+    if not parses:
+        return {low} if len(low) >= 2 else set()
+    preferred = [p for p in parses
+                 if p.tag.POS in {"NOUN", "ADJF", "ADJS", "PROPN"}]
+    chosen = preferred[:1] or [p for p in parses
+                               if p.tag.POS in {"VERB", "INFN", "ADV", "GRND"}][:1]
+    if not chosen:
+        # Служебное местоимение/предлог не превращаем в неизвестный термин.
+        return set()
+    # Берём самое вероятное прочтение, а не все редкие разборы: иначе
+    # «поле» порождает пол/пола/поль, а «кода» — отдельный чужой термин.
+    form = chosen[0].normal_form.lower().replace("ё", "е")
+    form = _MODULE_ALIASES.get(form, form)
+    return {form} if form and form not in _MODULE_STOP else set()
+
+
+def _module_terms(text: Any, for_query: bool = False) -> set:
+    """Термины запроса/документа с stop-word и hyphen-акронимами.
+
+    ``for_query=True`` не требует от пользовательского запроса одновременно
+    совпадения по дефису и по его частям. Для NG-RC это одна сущность, а не
+    три случайные короткие леммы; для «Tsetlin-машина» части остаются
+    самостоятельными терминами.
+    """
+    if isinstance(text, (list, tuple, set)):
+        text = " ".join(str(x) for x in text)
+    raw_text = _norm_digits(str(text or "")).lower().replace("_", " ")
+    terms: set = set()
+    pattern = r"[а-яёa-z0-9]+(?:-[а-яёa-z0-9]+)*"
+    for raw in re.findall(pattern, raw_text):
+        low = raw.replace("ё", "е")
+        if "-" not in raw:
+            pieces = [raw]
+        else:
+            parts = raw.split("-")
+            latin_acronym = all(re.fullmatch(r"[a-z0-9]+", p)
+                                for p in parts)
+            compact = raw.replace("-", "")
+            if for_query and latin_acronym:
+                # NG-RC / Micro-JEPA: whole form + compact alias only.
+                pieces = [raw, compact]
+            elif any(len(p) < 2 for p in parts) and len(compact) >= 3:
+                # Д-РА-КОН → дракон, без шумовых «ра», «кон».
+                pieces = [compact]
+            elif for_query:
+                # Tsetlin-машина, нано-соратников → самостоятельные части.
+                pieces = parts
+            else:
+                # Документ индексируем по всем реально встречающимся формам.
+                pieces = [raw, compact] + parts
+        for piece in pieces:
+            if not piece or piece in _MODULE_STOP:
+                continue
+            if "-" in piece:
+                # Дефисная форма — отдельный акроним/термин, а не случайный
+                # pymorphy-разбор целой строки.
+                forms = {piece.replace("ё", "е")}
+            else:
+                forms = _module_forms(piece)
+            for form in forms:
+                if len(form) >= 2 and form not in _MODULE_STOP:
+                    terms.add(form)
+    return terms
+
+
+def _module_text(row: Dict[str, Any], fields: Sequence[str]) -> str:
+    parts: List[str] = []
+    for field in fields:
+        value = row.get(field)
+        if isinstance(value, (list, tuple, set)):
+            value = " ".join(str(x) for x in value)
+        if value:
+            parts.append(str(value))
+    return " ".join(parts)
+
+
+def _module_match(query_terms: set, candidate_terms: set) -> set:
+    """Точные леммы плюс безопасный корневой match для словоформ."""
+    matched = set(query_terms & candidate_terms)
+    for q in query_terms - matched:
+        if len(q) < 5 or not re.fullmatch(r"[а-я]+", q):
+            continue
+        for c in candidate_terms:
+            if (len(c) >= 5 and re.fullmatch(r"[а-я]+", c)
+                    and q[:5] == c[:5]):
+                matched.add(q)
+                break
+    return matched
+
+
+def rank_modules(query: str, rows: Sequence[Dict[str, Any]],
+                 top: int = 5) -> List[Dict[str, Any]]:
+    """Ранжирование органов по терминам, а не по случайному токену.
+
+    В core (module_id + назначение + триггер) вес больше, чем в полном
+    docstring. IDF уменьшает вес общих слов вроде «организм» и «проект».
+    """
+    rows = [r for r in (rows or []) if not r.get("missing")]
+    query_terms = _module_terms(query, for_query=True)
+    if not query_terms or not rows:
+        return []
+    prepared = []
+    for row in rows:
+        mid = str(row.get("module_id") or "")
+        core = _module_terms(_module_text(
+            row, ("module_id", "purpose_desc", "purpose",
+                  "trigger_condition")), for_query=False)
+        docs = _module_terms(_module_text(
+            row, ("api", "classes", "doc")), for_query=False)
+        prepared.append((row, mid, core, docs))
+    idf: Dict[str, float] = {}
+    for q in query_terms:
+        df = sum(1 for _, _, core, docs in prepared
+                 if _module_match({q}, core | docs))
+        idf[q] = math.log(1.0 + len(rows) / (1.0 + df))
+    out: List[Dict[str, Any]] = []
+    for row, mid, core, docs in prepared:
+        core_hits = _module_match(query_terms, core)
+        doc_hits = _module_match(query_terms, docs)
+        hits = core_hits | doc_hits
+        if not hits:
+            continue
+        coverage = len(hits) / max(1, len(query_terms))
+        score = sum(idf[q] * (4.0 if q in core_hits else 0.8)
+                    for q in hits)
+        # Название модуля — отдельный сильный сигнал, чтобы «Tsetlin»
+        # не маршрутизировался в модуль, который просто его упоминает.
+        id_hits = _module_match(query_terms, _module_terms(mid))
+        score += 2.0 * sum(idf[q] for q in id_hits)
+        score += 0.1 * int(row.get("priority") or 0)
+        out.append({
+            "module_id": mid, "family": row.get("family", ""),
+            "score": round(score, 3), "matched": sorted(hits)[:12],
+            "core_matched": sorted(core_hits), "doc_matched": sorted(doc_hits),
+            "coverage": round(coverage, 3),
+            "purpose": row.get("purpose_desc") or row.get("purpose") or "",
+            "trigger_condition": row.get("trigger_condition") or "",
+        })
+    out.sort(key=lambda r: (-r["score"], -r["coverage"], r["module_id"]))
+    return out[:top]
+
+
+_GENERIC_MODULE_ANCHORS = {
+    "поле", "код", "система", "модель", "модели", "энергия", "свободный",
+    "результат", "действие", "общий", "машина", "компьютер", "принцип",
+    "смысл", "ответ", "вопрос", "технология", "технологии",
+}
+
+
+def _module_evidence(row: Dict[str, Any], required: set) -> List[str]:
+    """Фрагменты docstring, в которых реально виден хотя бы якорь."""
+    text = _module_text(row, ("doc", "purpose_desc", "purpose",
+                              "trigger_condition"))
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text)
+                 if len(s.strip()) >= 20]
+    ranked = []
+    for sentence in sentences:
+        terms = _module_terms(sentence, for_query=False)
+        hits = _module_match(required, terms)
+        if hits:
+            ranked.append((len(hits), sentence))
+    ranked.sort(key=lambda x: -x[0])
+    if ranked:
+        return [s for _, s in ranked[:2]]
+    # Core purpose/trigger — тоже источник, но только если он содержит якорь.
+    core_text = _module_text(row, ("purpose_desc", "purpose", "trigger_condition"))
+    return [core_text] if _module_match(required, _module_terms(core_text)) else []
+
+
+_MODULE_QUERY_CONTEXT = {
+    # Слова описывают форму вопроса, а не технический якорь модуля.
+    "голосовой", "двойник", "регистр", "речевой", "голос", "речь",
+    "озвучка", "озвучить", "синтез", "tts",
+}
+
+
+def _module_function_evidence(row: Dict[str, Any], required: set) -> List[Dict[str, Any]]:
+    """Докстринги публичных функций, содержащие весь проектный якорь.
+
+    Модульный docstring может лишь упоминать технологию. Функция — другое
+    доказательство: у неё есть исполняемое имя и собственный контракт.
+    Строковые литералы и комментарии в это доказательство не входят.
+    """
+    mid = str(row.get("module_id") or "")
+    if not mid or not re.fullmatch(r"[a-z0-9_]+", mid):
+        return []
+    path = Path(__file__).resolve().parent / f"{mid}.py"
+    try:
+        import ast as _ast
+        tree = _ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
+    except (OSError, SyntaxError, ValueError):
+        return []
+    found: List[Dict[str, Any]] = []
+    for node in tree.body:
+        if not isinstance(node, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
+            continue
+        if node.name.startswith("_"):
+            continue
+        doc = _ast.get_docstring(node) or ""
+        terms = _module_terms(node.name + "\n" + doc, for_query=False)
+        hits = _module_match(required, terms)
+        if hits:
+            found.append({"function": node.name, "text": doc,
+                          "matched": sorted(hits)})
+    return found
+
+
+def _executable_project_answer(query: str,
+                               rows: Sequence[Dict[str, Any]]
+                               ) -> Optional[Dict[str, Any]]:
+    """Точный fallback: один публичный API покрывает все конкретные якоря.
+
+    Он нужен для вопросов вроде «голосовой двойник Silero» или «регистр
+    когерентности Курамото», где обычный модульный docstring даёт только
+    частичное совпадение. Одно слово без латинского акронима не открывает
+    именно этот executable fallback: «ДНК» и «интернет» не должны получить
+    случайный орган через него.
+    """
+    if re.match(r"\s*кто\s+(?:такой|был|написал|основал)\b",
+                query or "", re.I):
+        return None
+    if re.search(r"\bсколько\b|\bпосчита\w*\b|\bколичеств\w*\b",
+                 query or "", re.I):
+        return None
+    qterms = _module_terms(query, for_query=True)
+    rows = [r for r in (rows or []) if not r.get("missing")]
+    if not qterms or not rows:
+        return None
+    prepared = []
+    for row in rows:
+        core = _module_terms(_module_text(
+            row, ("module_id", "purpose_desc", "purpose", "trigger_condition")))
+        docs = _module_terms(_module_text(row, ("api", "classes", "doc")))
+        prepared.append((core, docs))
+    df_limit = max(4, int(len(rows) * 0.35))
+    df = {q: sum(1 for core, docs in prepared
+                 if _module_match({q}, core | docs)) for q in qterms}
+    required = {
+        q for q in qterms
+        if q not in _GENERIC_MODULE_ANCHORS
+        and q not in _MODULE_QUERY_CONTEXT and df[q] <= df_limit
+    }
+    if not required:
+        return None
+    # Одна общая русская лемма — слишком слабый сигнал для fallback.
+    # Два конкретных якоря либо латинское имя — уже достаточный контекст,
+    # но всё равно нужен один публичный API, покрывающий их все.
+    latin_anchor = any(re.fullmatch(r"[a-z0-9]+", q) and len(q) >= 3
+                       for q in required)
+    if not latin_anchor and len(required) < 2:
+        return None
+    candidates: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
+    for row in rows:
+        mid = str(row.get("module_id") or "")
+        # Ответ-сборщик и сам tech_domain описывают любые термины в своих
+        # docstring; это не доказательство предметной реализации. Для
+        # остальных модулей нужен core-якорь либо отдельный сервисный API.
+        if mid in {"nature_bridge", "tech_domain"}:
+            continue
+        core = _module_terms(_module_text(
+            row, ("module_id", "purpose_desc", "purpose", "trigger_condition")))
+        if (not _module_match(required, core)
+                and row.get("family") != "службы"):
+            continue
+        for function in _module_function_evidence(row, required):
+            if required <= set(function["matched"]):
+                candidates.append((row, function))
+                break
+    # Не выбираем случайный модуль из нескольких равных по доказательству.
+    if len(candidates) != 1:
+        return None
+    row, function = candidates[0]
+    mid = str(row["module_id"])
+    source = f"matryoshka4/organism/{mid}.py:{function['function']}"
+    purpose = str(row.get("purpose_desc") or row.get("purpose") or "")
+    trigger = str(row.get("trigger_condition") or "")
+    api = ", ".join(str(x) for x in (row.get("api") or [])[:8])
+    fragment = str(function.get("text") or function["function"])[:700]
+    parts = [
+        f"По исполняемому API проекта вопрос относится к модулю `{mid}`.",
+        f"Модуль `{mid}`.",
+    ]
+    context_words = sorted(_MODULE_QUERY_CONTEXT & qterms)
+    if context_words:
+        parts.append("Слова " + ", ".join(context_words) +
+                     " описывают форму вопроса; ниже ближайший реальный API, "
+                     "а не выдуманный отдельный модуль с таким названием.")
+    if purpose:
+        parts.append(f"Назначение: {purpose}.")
+    if trigger:
+        parts.append(f"Триггер: {trigger}.")
+    if api:
+        parts.append(f"Публичный API: {api}.")
+    parts.append(f"Функция `{function['function']}`: «{fragment}»")
+    parts.append(f"Источник: {source} (docstring исполняемого кода; "
+                 "это пересказ контракта, не независимая проверка метрик).")
+    return {
+        "status": "cortex", "module_id": mid, "project_module": mid,
+        "project_modules": [mid], "score": 1.0,
+        "matched": sorted(required), "coverage": 1.0,
+        "required_terms": sorted(required),
+        "evidence": [{"module_id": mid, "source": source,
+                      "function": function["function"], "text": fragment}],
+        "source": source, "project_source": source,
+        "answer": "\n\n".join(parts), "bridge": None, "quote": None,
+        "candidates": [], "dict": None, "facts": [], "link": None,
+    }
+
+
+def _project_module_answer_indexed(query: str, db_path: Optional[str] = None
+                                   ) -> Optional[Dict[str, Any]]:
+    """Source-gated ответ по документации реальных модулей проекта.
+
+    Не всякая общая лемма открывает ответ. Сначала выделяются специфические
+    якоря (редкие в survey termini и не generic domain words); кандидат должен
+    покрывать их ВСЕ. Если несколько модулей подходят, ответ перечисляет их и
+    не выдаёт один случайный выбор за единственное определение.
+    """
+    if re.match(r"\s*кто\s+(?:такой|был|написал|основал)\b",
+                query or "", re.I):
+        return None
+    if re.search(r"\bсколько\b|\bпосчита\w*\b|\bколичеств\w*\b",
+                 query or "", re.I):
+        # Число из docstring — заявление, а не измерение. Счёт требует
+        # отдельного executable/inventory path, поэтому здесь честный None.
+        return None
+    rows = [r for r in survey_modules() if not r.get("missing")]
+    if not rows:
+        return None
+    if db_path:
+        ingest_module_docs(db_path=db_path, survey=rows)
+        hits = learn_modules(query, top=max(20, len(rows)), db_path=db_path)
+        by_id = {r["module_id"]: r for r in rows}
+        hits = [{**h, "purpose": by_id.get(h["module_id"], {}).get(
+                    "purpose_desc", h.get("purpose", "")),
+                "trigger_condition": by_id.get(h["module_id"], {}).get(
+                    "trigger_condition", h.get("trigger_condition", ""))}
+                for h in hits]
+    else:
+        hits = rank_modules(query, rows, top=max(20, len(rows)))
+    qterms = _module_terms(query, for_query=True)
+    if not hits or not qterms:
+        return None
+
+    # DF по survey: слово, встречающееся почти во всех органах, не является
+    # специфическим якорем. Латинские акронимы и редкие русские термины stay.
+    prepared = []
+    for row in rows:
+        core = _module_terms(_module_text(
+            row, ("module_id", "purpose_desc", "purpose", "trigger_condition")))
+        docs = _module_terms(_module_text(row, ("api", "classes", "doc")))
+        prepared.append((core, docs))
+    df = {q: sum(1 for core, docs in prepared
+                 if _module_match({q}, core | docs)) for q in qterms}
+    df_limit = max(4, int(len(rows) * 0.35))
+    required = {
+        q for q in qterms
+        if q not in _GENERIC_MODULE_ANCHORS and df[q] <= df_limit
+    }
+    if not required:
+        return None
+
+    candidates = []
+    for hit in hits:
+        matched = (set(hit.get("core_matched") or [])
+                   | set(hit.get("doc_matched") or []))
+        if required <= matched:
+            candidates.append(hit)
+    if not candidates:
+        return None
+    # Core покрытие предпочтительнее случайного упоминания в длинном docstring.
+    core_candidates = [h for h in candidates
+                       if required <= set(h.get("core_matched") or [])]
+    if core_candidates:
+        candidates = core_candidates
+    candidates.sort(key=lambda h: (-float(h.get("score") or 0.0),
+                                   h.get("module_id", "")))
+    selected = candidates[:3]
+    best = selected[0]
+    by_id = {r["module_id"]: r for r in rows}
+    evidence: List[Dict[str, Any]] = []
+    body_parts: List[str] = []
+    if len(selected) == 1:
+        body_parts.append(
+            f"По документации проекта вопрос относится к модулю `{best['module_id']}`.")
+    else:
+        body_parts.append(
+            "Термин встречается в документации нескольких проектных модулей; "
+            "ниже перечислены источники, а не выдуманное единое определение.")
+    for hit in selected:
+        mid = str(hit["module_id"])
+        row = by_id.get(mid, {})
+        source = f"matryoshka4/organism/{mid}.py"
+        fragments = _module_evidence(row, required)
+        purpose = str(hit.get("purpose") or row.get("purpose_desc") or "")
+        trigger = str(hit.get("trigger_condition") or row.get("trigger_condition") or "")
+        api = ", ".join(str(x) for x in (row.get("api") or [])[:8])
+        part = [f"Модуль `{mid}`."]
+        if purpose:
+            part.append(f"Назначение: {purpose}.")
+        if trigger:
+            part.append(f"Триггер: {trigger}.")
+        if api:
+            part.append(f"Публичный API: {api}.")
+        for fragment in fragments:
+            part.append(f"Фрагмент документации: «{fragment[:500]}».")
+            evidence.append({"module_id": mid, "source": source,
+                             "text": fragment[:500]})
+        part.append(f"Источник: {source} (документация модуля, не цитата книги; "
+                    "метрики из docstring не считаются независимо проверенными).")
+        body_parts.append("\n".join(part))
+    if not evidence:
+        return None
+    return {
+        "status": "cortex", "module_id": best["module_id"],
+        "project_module": best["module_id"],
+        "project_modules": [h["module_id"] for h in selected],
+        "score": best.get("score"), "matched": best.get("matched") or [],
+        "coverage": best.get("coverage"),
+        "required_terms": sorted(required), "evidence": evidence,
+        "source": f"matryoshka4/organism/{best['module_id']}.py",
+        "project_source": f"matryoshka4/organism/{best['module_id']}.py",
+        "answer": "\n\n".join(body_parts),
+        "bridge": None, "quote": None, "candidates": [], "dict": None,
+        "facts": [], "link": None,
+    }
+
+
+def project_module_answer(query: str, db_path: Optional[str] = None
+                          ) -> Optional[Dict[str, Any]]:
+    """Публичный маршрут: индекс + строго подтверждённый исполнимый API."""
+    indexed = _project_module_answer_indexed(query, db_path=db_path)
+    if indexed is not None:
+        return indexed
+    return _executable_project_answer(query, survey_modules())
+
 
 # ── ленивое подключение полушарий (синглтоны на файл) ──────────────────
 _TECH_UNIVERSE: Dict[str, HoloUniverse] = {}
@@ -343,6 +837,7 @@ FAMILY_PLACE = {
 }
 
 
+@lru_cache(maxsize=1)
 def survey_modules() -> List[Dict[str, Any]]:
     """Опрос всех органов реестра: API (публичные функции/классы), докстринг,
     стыки (кто зовёт/кого зовёт), тесты/пробы, строки — что могут и где
@@ -426,35 +921,32 @@ def ingest_module_docs(db_path: Optional[str] = None,
 
 
 def learn_modules(query: str, top: int = 5,
-                  db_path: Optional[str] = None) -> List[Dict[str, Any]]:
-    """«Что усвоилось»: поиск органа по запросу в документации tech-базы
-    (токен-пересечение purpose/api/doc + приоритет)."""
-    u = tech_universe(db_path)
-    try:
-        u._try(_ORG_DOCS)
-        rows = u.client.run(
-            "?[module_id, family, priority, purpose, trigger_condition, api, "
-            "doc, refs_in] := *organ_docs{module_id, family, priority, "
-            "purpose, trigger_condition, api, doc, refs_in} "
-            ":order -priority")["rows"]
-    except Exception:  # noqa: BLE001
-        return []
-    toks = set(_TOKEN.findall(_norm_digits((query or "").lower())))
-    if not toks:
-        return []
-    out = []
-    for mid, fam, prio, purpose, trigger, api, doc, refs in rows:
-        # веса: «чем болит»+триггер (×2) главнее документации (×0.5)
-        core = set(_TOKEN.findall(_norm_digits(
-            f"{mid} {purpose} {trigger}".replace("_", " ").lower())))
-        docs = set(_TOKEN.findall(_norm_digits(
-            f"{api} {doc[:1500]}".replace("_", " ").lower())))
-        m_core, m_docs = toks & core, toks & docs
-        if not (m_core or m_docs):
-            continue
-        score = 2.0 * len(m_core) + 0.5 * len(m_docs) + 0.1 * int(prio)
-        out.append({"module_id": mid, "family": fam,
-                    "score": round(score, 3),
-                    "matched": sorted(m_core | m_docs)[:8]})
-    out.sort(key=lambda r: -r["score"])
-    return out[:top]
+                  db_path: Optional[str] = None,
+                  rows: Optional[Sequence[Dict[str, Any]]] = None
+                  ) -> List[Dict[str, Any]]:
+    """Поиск органа по stop-word/term gates и IDF-взвешенным совпадениям.
+
+    ``rows`` позволяет использовать свежий survey без записи в общую БД;
+    иначе читаем ``organ_docs`` из tech-базы. При пустой базе fallback —
+    survey, чтобы поиск не молчал только потому, что ingest ещё не выполнен.
+    """
+    if rows is None:
+        u = tech_universe(db_path)
+        try:
+            u._try(_ORG_DOCS)
+            raw = u.client.run(
+                "?[module_id, family, priority, purpose, trigger_condition, "
+                "api, classes, doc, refs_in] := *organ_docs{"
+                "module_id, family, priority, purpose, trigger_condition, "
+                "api, classes, doc, refs_in} :order -priority")["rows"]
+            rows = [{
+                "module_id": r[0], "family": r[1], "priority": r[2],
+                "purpose_desc": r[3], "trigger_condition": r[4],
+                "api": r[5], "classes": r[6], "doc": r[7],
+                "refs_in": r[8],
+            } for r in raw]
+        except Exception:  # noqa: BLE001
+            rows = []
+        if not rows:
+            rows = survey_modules()
+    return rank_modules(query, rows, top=top)

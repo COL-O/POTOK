@@ -37,6 +37,10 @@ class TestKnowledgeType(unittest.TestCase):
     def test_comparison(self):
         self.assertEqual(
             knowledge_type("Чем HNSW отличается от IVF?"), "comparison")
+        # «против» в обычном факте — не признак сравнения двух индексов.
+        self.assertEqual(
+            knowledge_type("Почему Ганди выступал против паровозов и телеграфа?"),
+            "fact")
 
     def test_procedure(self):
         self.assertEqual(knowledge_type("Как устроен голосовой двойник?"),
