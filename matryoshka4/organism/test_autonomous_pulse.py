@@ -31,7 +31,7 @@ except ImportError:
 
 class TestAutonomousPulse(unittest.TestCase):
     def setUp(self):
-        self.pulse = AutonomousOrganismPulse(pulse_interval_sec=0.1)
+        self.pulse = AutonomousOrganismPulse(pulse_interval_sec=0.1, memory=None)
 
     def tearDown(self):
         self.pulse.stop()

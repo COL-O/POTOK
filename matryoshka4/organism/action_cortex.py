@@ -315,7 +315,7 @@ class MotorPrimitiveDispatcher:
         self.execution_log: List[Dict[str, Any]] = []
 
     def execute(self, action_name: str, trajectory_control: np.ndarray, context: Dict[str, Any]) -> Dict[str, Any]:
-        """Исполнение выбранного моторного примитива с адаптацией по траектории NCP"""
+        """Модельный legacy-dispatched примитив; физическое исполнение не выполняется."""
         timestamp = time.strftime("%H:%M:%S")
         u1, u2 = float(trajectory_control[0]), float(trajectory_control[1])
         
@@ -324,6 +324,8 @@ class MotorPrimitiveDispatcher:
             "action": action_name,
             "u_trajectory": [round(u1, 4), round(u2, 4)],
             "status": "EXECUTED",
+            "execution_mode": "SIMULATION",
+            "physical_execution": False,
             "physical_effect": {}
         }
         
@@ -391,6 +393,12 @@ class MotorPrimitiveDispatcher:
                 "message": "Организм в состоянии динамического равновесия, вмешательство не требуется"
             }
             
+        # Legacy API сохраняет старые ключи, но эффект явно помечен как
+        # модельный: здесь нет соединения с реальным приводом.
+        result["physical_effect"]["simulated"] = True
+        result["physical_effect"]["message"] = (
+            "СИМУЛЯЦИЯ; физическое воздействие не выполнено. " +
+            result["physical_effect"].get("message", ""))
         self.execution_log.append(result)
         if len(self.execution_log) > 50:
             self.execution_log.pop(0)
@@ -421,13 +429,18 @@ class ExecutiveActionCoordinator:
         # Установка базового гомеостатического аттрактора
         self.world_model.set_goal(np.zeros(LATENT_DIM, dtype=np.float32))
 
-    def deliberate_and_act(self, 
-                           sensory_telemetry: Dict[str, float], 
+    def deliberate_and_act(self,
+                           sensory_telemetry: Dict[str, float],
                            poka_yoke_veto: bool = False,
-                           goal_description: Optional[str] = None) -> Dict[str, Any]:
+                           goal_description: Optional[str] = None,
+                           plan_only: bool = False) -> Dict[str, Any]:
         """
         Полный цикл осмысленного действия (Deliberate Action Cycle).
-        Работает полностью на CPU за доли миллисекунды.
+
+        ``plan_only=True`` останавливает цикл после Micro-JEPA/арбитража/NCP:
+        моторный dispatcher не вызывается, а prediction error не учится на
+        имитированном отклике. Это безопасный режим для Cozo/РА-КОН отдела;
+        он не является физическим исполнением.
         """
         start_time = time.perf_counter()
         
@@ -496,30 +509,43 @@ class ExecutiveActionCoordinator:
         # Передаем первые 6 признаков как сенсорный поток в жидкую сеть
         trajectory = self.liquid_ncp.step(z_t[:6])
         
-        # 5. Исполнение моторного примитива в киберфизической среде
-        execution_report = self.dispatcher.execute(
-            action_name=selected_name,
-            trajectory_control=trajectory,
-            context={"telemetry": sensory_telemetry, "goal": goal_description}
-        )
-        
-        # 6. Замер реального отклика и предиктивное дообучение Micro-JEPA (Prediction Error)
-        # Физический отклик: новое латентное состояние после действия
-        z_next_sim = z_t.copy()
-        if selected_name == "PRIMITIVE_ACOUSTIC_PURGE":
-            z_next_sim[1] *= 0.1  # кавитация подавлена
-            z_next_sim[0] *= 0.5  # вибрация упала
-        elif selected_name == "PRIMITIVE_FEED_MODULATE":
-            z_next_sim[4] *= 0.2  # отклонение шва нормализовано
-        elif selected_name == "PRIMITIVE_VALVE_THROTTLE":
-            z_next_sim[2] -= 0.2  # температура снизилась
-            
-        self.world_model.update_from_experience(z_t, selected_idx, z_next_sim, lr=0.02)
-        
+        # 5. Исполнение только в legacy-режиме. В plan_only моторный
+        # dispatcher вообще не вызывается: нет имитированного "исполнения".
+        if plan_only:
+            execution_report = {
+                "status": "NOT_EXECUTED",
+                "physical_execution": False,
+                "effect_scope": "PLAN_ONLY",
+                "physical_effect": {},
+                "message": "Только планирование; моторный dispatcher не вызван"
+            }
+        else:
+            execution_report = self.dispatcher.execute(
+                action_name=selected_name,
+                trajectory_control=trajectory,
+                context={"telemetry": sensory_telemetry, "goal": goal_description}
+            )
+
+        # 6. Обучение по опыту возможно только в legacy-режиме. В plan_only
+        # нет реального или имитированного физического отклика для обучения.
+        if not plan_only:
+            z_next_sim = z_t.copy()
+            if selected_name == "PRIMITIVE_ACOUSTIC_PURGE":
+                z_next_sim[1] *= 0.1  # кавитация подавлена
+                z_next_sim[0] *= 0.5  # вибрация упала
+            elif selected_name == "PRIMITIVE_FEED_MODULATE":
+                z_next_sim[4] *= 0.2  # отклонение шва нормализовано
+            elif selected_name == "PRIMITIVE_VALVE_THROTTLE":
+                z_next_sim[2] -= 0.2  # температура снизилась
+
+            self.world_model.update_from_experience(z_t, selected_idx, z_next_sim, lr=0.02)
+
         elapsed_ms = (time.perf_counter() - start_time) * 1000.0
         
         return {
-            "status": "DELIBERATE_ACTION_COMPLETED",
+            "status": "ACTION_PLANNED" if plan_only else "DELIBERATE_ACTION_COMPLETED",
+            "execution_mode": "PLAN_ONLY" if plan_only else "LEGACY_SIMULATED_DISPATCHER",
+            "physical_execution": False,
             "elapsed_ms": round(elapsed_ms, 3),
             "goal": goal_description or "MAINTAIN_HOMEOSTATIC_EQUILIBRIUM",
             "decision": decision,
