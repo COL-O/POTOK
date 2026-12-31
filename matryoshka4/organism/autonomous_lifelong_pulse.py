@@ -137,14 +137,21 @@ class StructuralMorphogenesis:
         return record
 
 
+_DEFAULT_PULSE_MEMORY = object()
+
+
 class AutonomousOrganismPulse:
     """
     Фоновый Пейсмейкер Автономной Жизни Комплекса.
     Управляет хронобиологическим циклом, автопоэзисом и эволюционным развитием
     в реальном времени, 24/7 без ожидания пользователя.
     """
-    def __init__(self, pulse_interval_sec: float = 3.0):
+    def __init__(self, pulse_interval_sec: float = 3.0, memory: Any = _DEFAULT_PULSE_MEMORY):
         self.pulse_interval_sec = pulse_interval_sec
+        # Production использует постоянную память по умолчанию. Tests and
+        # embedded organisms могут явно передать memory=None и не записывать
+        # в живую consciousness.db во время эволюционного скачка.
+        self.memory = cozo_memory if memory is _DEFAULT_PULSE_MEMORY else memory
         self.is_running: bool = False
         self._thread: Optional[threading.Thread] = None
 
@@ -305,9 +312,9 @@ class AutonomousOrganismPulse:
                 pass
 
         # 9. Периодическая фиксация вехи в постоянной памяти CozoDB (каждые 10 ударов)
-        if cozo_memory is not None and self.heartbeat_counter % 10 == 0:
+        if self.memory is not None and self.heartbeat_counter % 10 == 0:
             try:
-                cozo_memory.record_episode(
+                self.memory.record_episode(
                     event_type="ТАКТ_ЖИЗНИ",
                     description=f"Такт #{self.heartbeat_counter}. Стадия: {self.current_stage}. Когерентность: {holo_res['field_coherence']*100:.1f}%. Цель: {holo_res['current_macro_goal']['name']}",
                     phi_level=float(self.integrated_phi),
@@ -465,9 +472,9 @@ class AutonomousOrganismPulse:
         self.evolution_log.append(event)
 
         # 5. Запись эпохального метасистемного перехода в постоянную память CozoDB
-        if cozo_memory is not None:
+        if self.memory is not None:
             try:
-                cozo_memory.record_episode(
+                self.memory.record_episode(
                     event_type="МЕТАСИСТЕМНЫЙ_СКАЧОК",
                     description=f"Диалектический переход: '{prev_stage}' -> '{self.current_stage}'. Схема: {morpho_res['meta_scheme_name']}",
                     phi_level=float(self.integrated_phi),

@@ -14,7 +14,9 @@ matryoshka4/organism/cozo_organism_memory.py — Постоянная Памят
 8. Долгосрочные макро-цели (Телос) по замкнутости Кауффмана.
 """
 
+import json
 import time
+import uuid
 from pathlib import Path
 from typing import Dict, List, Any, Optional
 import pycozo
@@ -23,6 +25,9 @@ WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 COZO_DATA_DIR = WORKSPACE_ROOT / "matryoshka4" / "data" / "cozo"
 COZO_DATA_DIR.mkdir(parents=True, exist_ok=True)
 CONSCIOUSNESS_DB_PATH = str(COZO_DATA_DIR / "consciousness.db")
+# Отдел действий имеет собственную БД: import/tests не должны записывать
+# department relations в живую consciousness.db.
+DEPARTMENT_DB_PATH = str(COZO_DATA_DIR / "action_department.db")
 
 
 class CozoOrganismMemory:
@@ -301,8 +306,633 @@ class CozoOrganismMemory:
             return {"status": "ERROR", "error": str(e)}
 
 
-# Синглтон постоянной памяти CozoDB
-cozo_memory = CozoOrganismMemory()
+class CozoActionDepartment:
+    """Отдел CozoDB + Д-РА-КОН: действия, варианты и проверяемый audit.
+
+    Это не физический робот-исполнитель. Три поддерживаемых режима имеют
+    разные смысл и никогда не выдаются за реальное воздействие:
+
+    * ``READ`` — локальное чтение/проверка schema или Cozo relation;
+    * ``SIMULATION`` — Micro-JEPA rollout через существующий action_cortex;
+    * ``DRY_RUN`` — подготовка команды без вызова внешнего адаптера.
+
+    Готовые варианты и каждый audit run хранятся в CozoDB. Для проверки
+    текста нужен structured claim + run_id: один lexical overlap не является
+    доказательством. Физическое исполнение в этом классе намеренно не
+    реализовано; внешний адаптер требует отдельного явного контракта.
+    """
+
+    DEPARTMENT_ID = "DEPT-COZO-RAKON-ACTION"
+    DEPARTMENT_NAME = "Отдел CozoDB + Д-РА-КОН: действия и варианты"
+    SCHEME_ID = "cozo_action_department"
+    SAFE_MODES = frozenset({"READ", "SIMULATION", "DRY_RUN"})
+    SOFTWARE_ACTIONS = frozenset({"COZO_READ_VARIANTS", "DRAKON_VALIDATE_SCHEME"})
+
+    _SCHEMA = (
+        ":create cozo_action_department {department_id: String => "
+        "name: String, status: String, policy: String}",
+        ":create cozo_action {action_id: String => label: String, "
+        "domain: String, risk: Int, source: String}",
+        ":create cozo_action_variant {variant_id: String, action_id: String => "
+        "label: String, execution_mode: String, scheme_id: String, trit: Int, "
+        "ready: Bool, expected_effect: String, provenance: String}",
+        ":create cozo_action_run {run_id: String => timestamp: Float, "
+        "action_id: String, variant_id: String, mode: String, status: String, "
+        "physical_execution: Bool, observed_json: String, error: String}",
+    )
+
+    def __init__(self, db_path: str = DEPARTMENT_DB_PATH,
+                 memory: Optional[CozoOrganismMemory] = None,
+                 drakon_engine: Optional[Any] = None,
+                 coordinator: Optional[Any] = None):
+        self.memory = memory or CozoOrganismMemory(db_path=db_path)
+        self.db_path = getattr(self.memory, "db_path", db_path)
+        self.client = self.memory.client
+        self._drakon_engine = drakon_engine
+        self._coordinator = coordinator
+        self._ensure_schema()
+        self._seed_department()
+
+    # ── схема и исходные готовые варианты ─────────────────────────────
+    def _ensure_schema(self) -> None:
+        for statement in self._SCHEMA:
+            try:
+                self.client.run(statement)
+            except Exception as exc:  # Cozo сообщает конфликт при повторном create
+                if "conflicts with an existing one" not in str(exc):
+                    raise
+
+    @staticmethod
+    def _put(client: Any, relation: str, columns: List[str], row: List[Any]) -> None:
+        names = ",".join(columns)
+        client.run(f"?[{names}] <- $data :put {relation} {{{names}}}",
+                   {"data": [row]})
+
+    def _builtin_actions(self) -> List[Dict[str, Any]]:
+        try:
+            from .action_cortex import ACTION_PRIMITIVES
+        except ImportError:  # плоский импорт, используемый старыми тестами
+            from action_cortex import ACTION_PRIMITIVES
+
+        labels = {
+            "PRIMITIVE_IDLE_OBSERVE": "Наблюдение без вмешательства",
+            "PRIMITIVE_FEED_MODULATE": "Модуляция подачи",
+            "PRIMITIVE_VALVE_THROTTLE": "Подстройка клапана",
+            "PRIMITIVE_ACOUSTIC_PURGE": "Акустическая продувка",
+            "PRIMITIVE_AGV_REROUTE": "Перенаправление AGV",
+            "PRIMITIVE_POKA_YOKE_CLAMP": "Защитный Poka-Yoke",
+            "PRIMITIVE_EPISTEMIC_PROBE": "Эпистемический замер",
+        }
+        risks = {
+            "PRIMITIVE_POKA_YOKE_CLAMP": 2,
+            "PRIMITIVE_AGV_REROUTE": 1,
+            "PRIMITIVE_ACOUSTIC_PURGE": 1,
+        }
+        actions = [
+            {"action_id": action_id, "label": labels.get(action_id, action_id),
+             "domain": "action_cortex", "risk": risks.get(action_id, 0),
+             "source": "action_cortex.py"}
+            for action_id in ACTION_PRIMITIVES
+        ]
+        actions.extend([
+            {"action_id": "COZO_READ_VARIANTS",
+             "label": "Читать готовые варианты Cozo", "domain": "cozo",
+             "risk": 0, "source": "cozo_organism_memory.py"},
+            {"action_id": "DRAKON_VALIDATE_SCHEME",
+             "label": "Проверить структуру Д-РА-КОН схемы", "domain": "drakon",
+             "risk": 0, "source": "drakon_schema_dialogue.py"},
+        ])
+        return actions
+
+    @staticmethod
+    def _trit_for_action(action_id: str) -> int:
+        if action_id == "PRIMITIVE_POKA_YOKE_CLAMP":
+            return -1
+        if action_id in {
+                "PRIMITIVE_IDLE_OBSERVE", "PRIMITIVE_EPISTEMIC_PROBE",
+                "PRIMITIVE_VALVE_THROTTLE", "PRIMITIVE_FEED_MODULATE"}:
+            return 0
+        return 1
+
+    def _put_variant(self, variant: Dict[str, Any]) -> None:
+        columns = ["variant_id", "action_id", "label", "execution_mode",
+                   "scheme_id", "trit", "ready", "expected_effect", "provenance"]
+        row = [variant[column] for column in columns]
+        self._put(self.client, "cozo_action_variant", columns, row)
+
+    def _seed_department(self) -> None:
+        self._put(
+            self.client, "cozo_action_department",
+            ["department_id", "name", "status", "policy"],
+            [self.DEPARTMENT_ID, self.DEPARTMENT_NAME, "ACTIVE_SAFE",
+             "READ/SIMULATION/DRY_RUN only; physical execution is not implemented"])
+        actions = self._builtin_actions()
+        action_columns = ["action_id", "label", "domain", "risk", "source"]
+        for action in actions:
+            self._put(self.client, "cozo_action", action_columns,
+                      [action[column] for column in action_columns])
+        for action in actions:
+            action_id = action["action_id"]
+            modes = ("READ",) if action_id in self.SOFTWARE_ACTIONS else ("SIMULATION", "DRY_RUN")
+            for mode in modes:
+                if mode == "SIMULATION":
+                    effect = f"Micro-JEPA симуляция {action_id}; физическое воздействие не выполняется"
+                elif mode == "DRY_RUN":
+                    effect = f"Подготовлен dry-run {action_id}; внешний адаптер не вызван"
+                else:
+                    effect = f"Локальная операция {action_id}; физическое воздействие не выполняется"
+                self._put_variant({
+                    "variant_id": f"VAR-{action_id}-{mode}",
+                    "action_id": action_id,
+                    "label": f"{action['label']} — {mode}",
+                    "execution_mode": mode,
+                    "scheme_id": self.SCHEME_ID,
+                    "trit": self._trit_for_action(action_id),
+                    "ready": True,
+                    "expected_effect": effect,
+                    "provenance": action["source"],
+                })
+
+    # ── чтение отношений Cozo ─────────────────────────────────────────
+    @staticmethod
+    def _action_from_row(row: List[Any]) -> Dict[str, Any]:
+        return {"action_id": row[0], "label": row[1], "domain": row[2],
+                "risk": int(row[3]), "source": row[4]}
+
+    @staticmethod
+    def _variant_from_row(row: List[Any]) -> Dict[str, Any]:
+        return {"variant_id": row[0], "action_id": row[1], "label": row[2],
+                "execution_mode": row[3], "scheme_id": row[4], "trit": int(row[5]),
+                "ready": bool(row[6]), "expected_effect": row[7],
+                "provenance": row[8]}
+
+    def list_actions(self, action_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        result = self.client.run(
+            "?[action_id, label, domain, risk, source] := "
+            "*cozo_action{action_id, label, domain, risk, source}")
+        actions = [self._action_from_row(row) for row in result.get("rows", [])]
+        if action_id is not None:
+            actions = [a for a in actions if a["action_id"] == action_id]
+        return sorted(actions, key=lambda a: a["action_id"])
+
+    def list_variants(self, action_id: Optional[str] = None,
+                      mode: Optional[str] = None,
+                      ready_only: bool = False) -> List[Dict[str, Any]]:
+        result = self.client.run(
+            "?[variant_id, action_id, label, execution_mode, scheme_id, trit, "
+            "ready, expected_effect, provenance] := "
+            "*cozo_action_variant{variant_id, action_id, label, execution_mode, "
+            "scheme_id, trit, ready, expected_effect, provenance}")
+        variants = [self._variant_from_row(row) for row in result.get("rows", [])]
+        if action_id is not None:
+            variants = [v for v in variants if v["action_id"] == action_id]
+        if mode is not None:
+            mode = str(mode).upper()
+            variants = [v for v in variants if v["execution_mode"] == mode]
+        if ready_only:
+            variants = [v for v in variants if v["ready"]]
+        return sorted(variants, key=lambda v: v["variant_id"])
+
+    def get_variant(self, variant_id: str) -> Dict[str, Any]:
+        matches = [v for v in self.list_variants() if v["variant_id"] == variant_id]
+        if not matches:
+            raise KeyError(f"variant {variant_id!r} не найден")
+        if len(matches) != 1:
+            raise ValueError(f"variant_id {variant_id!r} не уникален")
+        return matches[0]
+
+    @staticmethod
+    def _run_from_row(row: List[Any]) -> Dict[str, Any]:
+        try:
+            observed = json.loads(row[7]) if row[7] else {}
+        except (TypeError, ValueError):
+            observed = {"raw": row[7]}
+        return {"run_id": row[0], "timestamp": float(row[1]),
+                "action_id": row[2], "variant_id": row[3], "mode": row[4],
+                "status": row[5], "physical_execution": bool(row[6]),
+                "observed": observed, "error": row[8]}
+
+    def _all_runs(self) -> List[Dict[str, Any]]:
+        result = self.client.run(
+            "?[run_id, timestamp, action_id, variant_id, mode, status, "
+            "physical_execution, observed_json, error] := "
+            "*cozo_action_run{run_id, timestamp, action_id, variant_id, mode, "
+            "status, physical_execution, observed_json, error}")
+        return [self._run_from_row(row) for row in result.get("rows", [])]
+
+    def get_run(self, run_id: str) -> Dict[str, Any]:
+        matches = [r for r in self._all_runs() if r["run_id"] == run_id]
+        if not matches:
+            raise KeyError(f"run {run_id!r} не найден")
+        if len(matches) != 1:
+            raise ValueError(f"run_id {run_id!r} не уникален")
+        return matches[0]
+
+    def get_status(self) -> Dict[str, Any]:
+        actions = self.list_actions()
+        variants = self.list_variants()
+        runs = self._all_runs()
+        return {
+            "status": "ACTIVE_SAFE", "department_id": self.DEPARTMENT_ID,
+            "name": self.DEPARTMENT_NAME, "scheme_id": self.SCHEME_ID,
+            "actions_count": len(actions), "variants_count": len(variants),
+            "ready_variants_count": sum(1 for v in variants if v["ready"]),
+            "runs_count": len(runs), "modes": sorted(self.SAFE_MODES),
+            "physical_execution": False,
+            "policy": "TEXT_IS_NOT_ACTION_EVIDENCE; structured claim + run_id required",
+        }
+
+    # ── строгая работа с Д-РА-КОН ─────────────────────────────────────
+    def _get_rakon_engine(self) -> Any:
+        if self._drakon_engine is None:
+            try:
+                from .drakon_schema_dialogue import drakon_schema_dialogue
+            except ImportError:
+                from drakon_schema_dialogue import drakon_schema_dialogue
+            self._drakon_engine = drakon_schema_dialogue
+        return self._drakon_engine
+
+    @staticmethod
+    def _validate_scheme(scheme: Dict[str, Any]) -> Dict[str, Any]:
+        if not isinstance(scheme, dict) or not scheme.get("id"):
+            raise ValueError("некорректная Д-РА-КОН схема")
+        nodes = scheme.get("nodes")
+        if not isinstance(nodes, list) or not nodes:
+            raise ValueError("схема без nodes")
+        steps = [n.get("step") for n in nodes if isinstance(n, dict)]
+        if len(steps) != len(nodes) or len(steps) != len(set(steps)):
+            raise ValueError("узлы схемы должны иметь уникальные step")
+        known = set(steps)
+        for node in nodes:
+            if node.get("type") == "question":
+                branches = node.get("trits", {})
+                if not {"+1", "0", "-1"}.issubset(branches):
+                    raise ValueError("вопрос схемы не имеет все три ветки")
+                for branch in branches.values():
+                    if branch.get("target_step") not in known:
+                        raise ValueError("ветка схемы ведёт к неизвестному шагу")
+        return scheme
+
+    def _get_scheme(self, scheme_id: str) -> Dict[str, Any]:
+        if (not scheme_id or
+                any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
+                    for ch in scheme_id)):
+            raise ValueError("некорректный scheme_id")
+        # Сначала явно заданный engine (удобно для isolated tests), затем
+        # JSON на диске, затем существующий in-memory реестр RA-KON.
+        if self._drakon_engine is not None:
+            engine = self._drakon_engine
+            getter = getattr(engine, "get_scheme", None)
+            scheme = getter(scheme_id) if getter else engine.schemes_registry.get(scheme_id)
+            if scheme is not None:
+                return self._validate_scheme(scheme)
+        scheme_path = (WORKSPACE_ROOT / "matryoshka4" / "core" / "drakon4d" /
+                       "schemes" / f"{scheme_id}.drakon4d.json")
+        if scheme_path.exists():
+            scheme = json.loads(scheme_path.read_text(encoding="utf-8"))
+            if scheme.get("id") == scheme_id:
+                return self._validate_scheme(scheme)
+        engine = self._get_rakon_engine()
+        getter = getattr(engine, "get_scheme", None)
+        scheme = getter(scheme_id) if getter else engine.schemes_registry.get(scheme_id)
+        if scheme is None:
+            raise KeyError(f"Д-РА-КОН схема {scheme_id!r} не найдена")
+        return self._validate_scheme(scheme)
+
+    # ── запись готового варианта ──────────────────────────────────────
+    def record_ready_variant(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Записывает ready-вариант только после проверки action/scheme/mode.
+
+        ``ready`` должно быть явно ``true``. Метод не принимает физический
+        режим и не исполняет команду; он только сохраняет declarative variant.
+        """
+        try:
+            if not isinstance(payload, dict):
+                raise ValueError("variant должен быть объектом")
+            required = ("variant_id", "action_id", "execution_mode", "trit",
+                        "expected_effect", "provenance")
+            missing = [key for key in required
+                       if key not in payload or payload[key] is None or
+                       (key != "trit" and not payload[key])]
+            if missing:
+                raise ValueError(f"нет обязательных полей: {', '.join(missing)}")
+            variant_id = str(payload["variant_id"])
+            action_id = str(payload["action_id"])
+            if not self.list_actions(action_id):
+                raise KeyError(f"action {action_id!r} не зарегистрирован")
+            mode = str(payload["execution_mode"]).upper()
+            if mode not in self.SAFE_MODES:
+                raise ValueError(f"режим {mode!r} запрещён; доступны {sorted(self.SAFE_MODES)}")
+            if mode == "READ" and action_id not in self.SOFTWARE_ACTIONS:
+                raise ValueError("READ доступен только для локальных software actions")
+            if payload.get("ready") is not True:
+                raise ValueError("record_ready_variant требует ready=true")
+            if payload.get("physical_execution", False) is not False:
+                raise ValueError("ready-вариант не может запрашивать physical_execution")
+            trit = payload["trit"]
+            if isinstance(trit, bool) or trit not in (-1, 0, 1):
+                raise ValueError("trit должен быть -1, 0 или +1")
+            scheme_id = str(payload.get("scheme_id") or self.SCHEME_ID)
+            self._validate_scheme(self._get_scheme(scheme_id))
+            if any(v["variant_id"] == variant_id and v["action_id"] != action_id
+                   for v in self.list_variants()):
+                raise ValueError(f"variant_id {variant_id!r} уже занят другим action")
+            variant = {
+                "variant_id": variant_id, "action_id": action_id,
+                "label": str(payload.get("label") or f"{action_id} — {mode}"),
+                "execution_mode": mode, "scheme_id": scheme_id, "trit": int(trit),
+                "ready": True, "expected_effect": str(payload["expected_effect"]),
+                "provenance": str(payload["provenance"]),
+            }
+            self._put_variant(variant)
+            return {"status": "RECORDED", "variant": self.get_variant(variant_id),
+                    "physical_execution": False}
+        except (KeyError, TypeError, ValueError) as exc:
+            return {"status": "ERROR", "error": str(exc),
+                    "physical_execution": False}
+
+    # ── планирование через существующий action_cortex ─────────────────
+    def _get_coordinator(self) -> Any:
+        if self._coordinator is None:
+            try:
+                from .action_cortex import ExecutiveActionCoordinator
+            except ImportError:
+                from action_cortex import ExecutiveActionCoordinator
+            self._coordinator = ExecutiveActionCoordinator()
+        return self._coordinator
+
+    def plan(self, goal: str = "", telemetry: Optional[Dict[str, Any]] = None,
+             action_id: Optional[str] = None, scheme_id: str = SCHEME_ID,
+             poka_yoke_veto: bool = False) -> Dict[str, Any]:
+        """Возвращает кандидатов и вариант без исполнения моторных команд."""
+        try:
+            scheme = self._validate_scheme(self._get_scheme(scheme_id))
+            planned = self._get_coordinator().deliberate_and_act(
+                dict(telemetry or {}), poka_yoke_veto=bool(poka_yoke_veto),
+                goal_description=goal or None, plan_only=True)
+            if planned.get("status") != "ACTION_PLANNED":
+                raise ValueError("action_cortex не вернул ACTION_PLANNED")
+            simulation_variants = {
+                v["action_id"]: v for v in self.list_variants(
+                    mode="SIMULATION", ready_only=True)
+            }
+            candidates = []
+            for item in planned.get("latent_simulation", []):
+                candidate_action = item["action"]
+                variant = simulation_variants.get(candidate_action)
+                candidates.append({
+                    "action_id": candidate_action,
+                    "pragmatic_risk": item.get("pragmatic_risk"),
+                    "epistemic_value": item.get("epistemic_value"),
+                    "variant": variant,
+                })
+            if action_id is not None:
+                candidates = [c for c in candidates if c["action_id"] == action_id]
+                if not candidates:
+                    raise KeyError(f"action {action_id!r} нет среди кандидатов")
+            selected_action = action_id or planned["decision"]["selected_action_name"]
+            selected_variant = simulation_variants.get(selected_action)
+            question = next((n for n in scheme["nodes"] if n.get("type") == "question"), None)
+            rakon_transition = None
+            if question is not None:
+                rakon_transition = self._get_rakon_engine().execute_drakon_step(
+                    scheme_id, question["step"],
+                    {"trit": planned["decision"]["ternary_trit"]}, strict=True)
+                if rakon_transition.get("status") != "OK":
+                    raise ValueError(rakon_transition.get("error", "RA-KON transition failed"))
+            return {
+                "status": "ACTION_PLANNED", "physical_execution": False,
+                "goal": goal or "MAINTAIN_HOMEOSTATIC_EQUILIBRIUM",
+                "scheme_id": scheme_id, "decision": planned["decision"],
+                "candidates": candidates, "selected_variant": selected_variant,
+                "rakon_transition": rakon_transition,
+                "provenance": "action_cortex.plan_only + CozoActionDepartment",
+            }
+        except (KeyError, TypeError, ValueError) as exc:
+            return {"status": "ERROR", "error": str(exc),
+                    "physical_execution": False}
+
+    # ── безопасное выполнение и audit run ─────────────────────────────
+    def _record_run(self, action_id: str, variant_id: str, mode: str,
+                    status: str, observed: Dict[str, Any], error: str = "") -> str:
+        run_id = f"RUN-{time.time_ns()}-{uuid.uuid4().hex[:8]}"
+        columns = ["run_id", "timestamp", "action_id", "variant_id", "mode",
+                   "status", "physical_execution", "observed_json", "error"]
+        row = [run_id, time.time(), action_id, variant_id, mode, status, False,
+               json.dumps(observed, ensure_ascii=False, sort_keys=True, default=str), error]
+        self._put(self.client, "cozo_action_run", columns, row)
+        return run_id
+
+    def execute_variant(self, variant_id: str,
+                        mode: Optional[str] = None,
+                        context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Выполняет только READ/SIMULATION/DRY_RUN и записывает audit run."""
+        try:
+            variant = self.get_variant(variant_id)
+            if not variant["ready"]:
+                raise ValueError("вариант не помечен ready=true")
+            selected_mode = str(mode or variant["execution_mode"]).upper()
+            if selected_mode not in self.SAFE_MODES:
+                raise ValueError(f"режим {selected_mode!r} запрещён")
+            if selected_mode != variant["execution_mode"]:
+                raise ValueError("mode не совпадает с сохранённым вариантом")
+            context = dict(context or {})
+            action_id = variant["action_id"]
+            if selected_mode == "DRY_RUN":
+                status = "DRY_RUN"
+                effect_scope = "dry_run"
+                observed = {"action_id": action_id, "variant_id": variant_id,
+                            "mode": selected_mode, "prepared": True, "context": context}
+            elif selected_mode == "READ":
+                status = "EXECUTED"
+                if action_id == "COZO_READ_VARIANTS":
+                    effect_scope = "cozo_read"
+                    observed = {"action_id": action_id, "variant_id": variant_id,
+                                "mode": selected_mode,
+                                "variants": self.list_variants(ready_only=True)}
+                elif action_id == "DRAKON_VALIDATE_SCHEME":
+                    effect_scope = "drakon_validation"
+                    scheme_id = str(context.get("scheme_id") or variant["scheme_id"])
+                    scheme = self._validate_scheme(self._get_scheme(scheme_id))
+                    observed = {"action_id": action_id, "variant_id": variant_id,
+                                "mode": selected_mode, "scheme_id": scheme_id,
+                                "nodes_count": len(scheme["nodes"]), "valid": True}
+                else:
+                    raise ValueError(f"READ не поддерживает action {action_id}")
+            else:
+                status = "SIMULATED"
+                effect_scope = "micro_jepa_simulation"
+                planned = self._get_coordinator().deliberate_and_act(
+                    dict(context.get("telemetry") or {}),
+                    poka_yoke_veto=bool(context.get("poka_yoke_veto", False)),
+                    goal_description=context.get("goal"), plan_only=True)
+                prediction = next((item for item in planned.get("latent_simulation", [])
+                                   if item.get("action") == action_id), None)
+                if prediction is None:
+                    raise ValueError(f"нет симуляции для {action_id}")
+                observed = {"action_id": action_id, "variant_id": variant_id,
+                            "mode": selected_mode, "prediction": prediction,
+                            "selected_action": planned["decision"]["selected_action_name"]}
+            run_id = self._record_run(action_id, variant_id, selected_mode,
+                                      status, observed)
+            return {"status": status, "run_id": run_id,
+                    "action_id": action_id, "variant_id": variant_id,
+                    "mode": selected_mode, "effect_scope": effect_scope,
+                    "physical_execution": False, "observed": observed}
+        except (KeyError, TypeError, ValueError) as exc:
+            return {"status": "ERROR", "error": str(exc),
+                    "physical_execution": False}
+
+    # ── проверка ответа по recorded action logic, не по словам ────────
+    @staticmethod
+    def _contains_observation(expected: Any, actual: Any) -> bool:
+        if isinstance(expected, dict):
+            return (isinstance(actual, dict) and
+                    all(key in actual and CozoActionDepartment._contains_observation(value, actual[key])
+                        for key, value in expected.items()))
+        return expected == actual
+
+    def verify_answer(self, answer: Any, run_id: str) -> Dict[str, Any]:
+        """Сверяет structured claim с наблюдением сохранённого action run.
+
+        Текстовый ответ без ``action_id``, ``variant_id`` и непустого
+        ``expected_observation`` получает UNVERIFIED. Даже при совпадении
+        результат называется CONSISTENT_WITH_ACTION_RUN, а не физически верным.
+        """
+        try:
+            run = self.get_run(run_id)
+        except (KeyError, ValueError) as exc:
+            return {"status": "UNVERIFIED", "run_id": run_id,
+                    "reason": str(exc), "physical_verification": False}
+        if not isinstance(answer, dict):
+            return {"status": "UNVERIFIED", "run_id": run_id,
+                    "reason": "нужен structured claim, а не только текст",
+                    "physical_verification": False}
+        expected = answer.get("expected_observation")
+        if (not answer.get("action_id") or not answer.get("variant_id") or
+                not isinstance(expected, dict) or not expected):
+            return {"status": "UNVERIFIED", "run_id": run_id,
+                    "reason": "нужны action_id, variant_id и expected_observation",
+                    "physical_verification": False}
+        ids_match = (answer["action_id"] == run["action_id"] and
+                     answer["variant_id"] == run["variant_id"])
+        observation_match = self._contains_observation(expected, run["observed"])
+        consistent = (ids_match and observation_match and
+                      run["status"] != "ERROR" and
+                      run["mode"] in self.SAFE_MODES and
+                      not run["physical_execution"])
+        return {
+            "status": "CONSISTENT_WITH_ACTION_RUN" if consistent else "MISMATCH",
+            "run_id": run_id, "verification_scope": run["mode"],
+            "physical_verification": False,
+            "ids_match": ids_match, "observation_match": observation_match,
+            "observed": run["observed"],
+        }
+
+    def dialogue_action_loop(self, user_prompt: str, speaker_role: str = "Мастер",
+                             telemetry: Optional[Dict[str, Any]] = None,
+                             execute: bool = False, answer: Any = None,
+                             run_id: Optional[str] = None,
+                             dialogue: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Обычный схемный диалог с action plan и проверкой по audit run.
+
+        Диалог не исполняет моторные команды. ``execute=True`` разрешает только
+        уже проверенный safe variant и создаёт audit run; по умолчанию остаётся
+        планирование. Если присланы ``answer``/``run_id``, текстовый ответ
+        проверяется через ``verify_answer`` и не заменяется лексическим совпадением.
+        """
+        try:
+            engine = self._get_rakon_engine()
+            dialog = dialogue if dialogue is not None else engine.process_dialogue_request(
+                user_prompt, speaker_role)
+            if not isinstance(dialog, dict):
+                raise ValueError("RA-KON dialogue должен быть объектом")
+            result = dict(dialog)
+            result["physical_execution"] = False
+            if dialog.get("selected_scheme_id") != self.SCHEME_ID:
+                return result
+            verification_requested = answer is not None or run_id is not None
+
+            planned = self.plan(goal=user_prompt, telemetry=telemetry,
+                                scheme_id=self.SCHEME_ID)
+            result["action_plan"] = planned
+            action_run = None
+            if planned.get("status") == "ACTION_PLANNED" and execute:
+                selected = planned.get("selected_variant") or {}
+                variant_id = selected.get("variant_id")
+                if not variant_id:
+                    raise ValueError("в плане нет selected_variant для execute")
+                action_run = self.execute_variant(
+                    variant_id, context={"goal": user_prompt, "telemetry": telemetry or {}})
+                result["action_run"] = action_run
+                if action_run.get("status") == "ERROR":
+                    result["status"] = "ERROR"
+                    result["error"] = action_run.get("error", "action execution failed")
+                    return result
+                if run_id is None:
+                    run_id = action_run.get("run_id")
+
+            if verification_requested:
+                verification = self.verify_answer(answer, run_id or "")
+                result["answer_verification"] = verification
+                result["status"] = verification["status"]
+            elif action_run is not None:
+                result["status"] = action_run.get("status", "ERROR")
+            elif planned.get("status") == "ACTION_PLANNED":
+                result["status"] = "ACTION_PLANNED"
+            else:
+                result["status"] = planned.get("status", "ERROR")
+                if planned.get("error"):
+                    result["error"] = planned["error"]
+            result["physical_execution"] = False
+            return result
+        except (KeyError, TypeError, ValueError) as exc:
+            return {"status": "ERROR", "error": str(exc),
+                    "physical_execution": False}
+
+    def check_answer(self, answer: Any, run_id: str) -> Dict[str, Any]:
+        """Псевдоним verify_answer для обычных action/API вызовов."""
+        return self.verify_answer(answer, run_id)
+
+
+class _LazyCozoMemory:
+    """Сохраняет старый объектный API, но не открывает БД при import.
+
+    Раньше ``cozo_memory = CozoOrganismMemory()`` записывал исходные знания
+    в ``consciousness.db`` уже при импорте модуля. Это ломало изолированные
+    тесты и делало неявной живую запись. Теперь живая БД создаётся только при
+    первом реальном обращении к памяти; явные временные БД не затрагиваются.
+    """
+
+    def __init__(self) -> None:
+        self._instance: Optional[CozoOrganismMemory] = None
+
+    def get(self) -> CozoOrganismMemory:
+        if self._instance is None:
+            self._instance = CozoOrganismMemory()
+        return self._instance
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self.get(), name)
+
+
+# Обратная совместимость: другие модули по-прежнему импортируют cozo_memory.
+cozo_memory = _LazyCozoMemory()
+
+_action_department_singleton: Optional[CozoActionDepartment] = None
+
+
+def get_cozo_memory() -> CozoOrganismMemory:
+    """Явно открыть живую постоянную память при необходимости."""
+    return cozo_memory.get()
+
+
+def get_cozo_action_department() -> CozoActionDepartment:
+    """Ленивый синглтон отдела; Tests используют отдельную временную БД."""
+    global _action_department_singleton
+    if _action_department_singleton is None:
+        _action_department_singleton = CozoActionDepartment(db_path=DEPARTMENT_DB_PATH)
+    return _action_department_singleton
 
 
 if __name__ == "__main__":

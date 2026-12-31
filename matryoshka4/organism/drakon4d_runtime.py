@@ -121,8 +121,10 @@ def post_scheme(scheme_id):
 @drakon4d_bp.route("/api/drakon4d/execute/<scheme_id>", methods=["POST"])
 def execute_scheme(scheme_id):
     """
-    Сквозное исполнение 4D ДРАКОН-схемы в железе, базах и нейро-поле:
-    Проходит по шампуру, вычисляет триты {-1, 0, +1}, обращается к API модулей.
+    Модельный проход по 4D Д-РА-КОН схеме.
+
+    Это trace/симуляция троичных переходов, не dispatch Program → API и не
+    физическое исполнение. Для реального адаптера нужен отдельный контракт.
     """
     scheme = load_scheme(scheme_id)
     if not scheme:
@@ -172,6 +174,8 @@ def execute_scheme(scheme_id):
 
     return jsonify({
         "status": "COMPLETED",
+        "execution_mode": "SIMULATION",
+        "physical_execution": False,
         "scheme_id": scheme_id,
         "shampur_status": shampur_status,
         "overall_trit": 1 if shampur_status == "SUCCESS" else -1,
@@ -1456,8 +1460,18 @@ def post_cozo_shvedova_drakon_dialogue():
     data = request.get_json(silent=True) or {}
     prompt = data.get("prompt", "Сборка трактора LifeTrac")
     speaker = data.get("speaker", "Мастер")
-    res = drakon_schema_dialogue.process_dialogue_request(prompt, speaker)
-    return jsonify(res)
+    dialog = drakon_schema_dialogue.process_dialogue_request(prompt, speaker)
+    if dialog.get("selected_scheme_id") == "cozo_action_department":
+        # Обычный диалог организма также получает action plan. По умолчанию
+        # только планирование; execute=True разрешает safe variant + audit run.
+        department = _get_cozo_action_department()
+        res = department.dialogue_action_loop(
+            prompt, speaker, telemetry=data.get("telemetry"),
+            execute=data.get("execute", False) is True,
+            answer=data.get("answer"), run_id=data.get("run_id"), dialogue=dialog)
+    else:
+        res = dialog
+    return _cozo_action_result(res)
 
 
 @drakon4d_bp.route("/api/cozo/shvedova/drakon-scheme/<path:scheme_id>.svg", methods=["GET"])
@@ -1465,7 +1479,10 @@ def get_cozo_shvedova_drakon_svg(scheme_id):
     """Генерация графического векторного SVG-чертежа схемы Д-РА-КОН"""
     from flask import Response
     from organism.drakon_schema_dialogue import drakon_schema_dialogue
-    svg = drakon_schema_dialogue.render_drakon_svg(scheme_id)
+    try:
+        svg = drakon_schema_dialogue.render_drakon_svg(scheme_id)
+    except KeyError as exc:
+        return jsonify({"error": str(exc)}), 404
     return Response(svg, mimetype="image/svg+xml")
 
 
@@ -1502,8 +1519,10 @@ def execute_cozo_shvedova_rakon_step():
     data = request.get_json(silent=True) or {}
     scheme_id = data.get("scheme_id", "lifetrac_assembly")
     current_step = int(data.get("current_step", 1))
-    sensor_inputs = data.get("sensor_inputs", {"pressure": 182.0, "delta_p": 0.2})
-    step_res = drakon_schema_dialogue.execute_drakon_step(scheme_id, current_step, sensor_inputs)
+    sensor_inputs = data.get("sensor_inputs")
+    strict = data.get("strict", True) is not False
+    step_res = drakon_schema_dialogue.execute_drakon_step(
+        scheme_id, current_step, sensor_inputs, strict=strict)
     return jsonify(step_res)
 
 
@@ -1518,6 +1537,125 @@ def run_cozo_shvedova_rakon_multiagent_session():
     scenario = data.get("scenario", "Сборка трактора LifeTrac V1")
     session_res = drakon_schema_dialogue.run_multiagent_drakon_collaboration(scenario)
     return jsonify(session_res)
+
+
+# =========================================================================
+# OTДЕЛ CozoDB + Д-РА-КОН: действия, готовые варианты и audit runs
+# =========================================================================
+
+def _get_cozo_action_department():
+    try:
+        from organism.cozo_organism_memory import get_cozo_action_department
+    except ImportError:
+        from cozo_organism_memory import get_cozo_action_department
+    return get_cozo_action_department()
+
+
+def _cozo_action_result(result):
+    """ERROR — клиентская ошибка контракта; UNVERIFIED — честный результат."""
+    if isinstance(result, dict) and result.get("status") == "ERROR":
+        return jsonify(result), 400
+    return jsonify(result)
+
+
+@drakon4d_bp.route("/api/cozo/action-department/status", methods=["GET"])
+def get_cozo_action_department_status():
+    try:
+        return jsonify(_get_cozo_action_department().get_status())
+    except Exception as exc:  # noqa: BLE001
+        return jsonify({"status": "ERROR", "error": str(exc)}), 500
+
+
+@drakon4d_bp.route("/api/cozo/action-department/actions", methods=["GET"])
+def get_cozo_action_department_actions():
+    try:
+        department = _get_cozo_action_department()
+        actions = department.list_actions(request.args.get("action_id"))
+        return jsonify({"status": "OK", "actions": actions})
+    except Exception as exc:  # noqa: BLE001
+        return jsonify({"status": "ERROR", "error": str(exc)}), 500
+
+
+@drakon4d_bp.route("/api/cozo/action-department/variants", methods=["GET"])
+def get_cozo_action_department_variants():
+    try:
+        department = _get_cozo_action_department()
+        ready_only = request.args.get("ready_only", "").lower() in {"1", "true", "yes"}
+        variants = department.list_variants(
+            action_id=request.args.get("action_id"),
+            mode=request.args.get("mode"),
+            ready_only=ready_only)
+        return jsonify({"status": "OK", "variants": variants})
+    except Exception as exc:  # noqa: BLE001
+        return jsonify({"status": "ERROR", "error": str(exc)}), 500
+
+
+@drakon4d_bp.route("/api/cozo/action-department/plan", methods=["POST"])
+def post_cozo_action_department_plan():
+    data = request.get_json(silent=True) or {}
+    try:
+        department = _get_cozo_action_department()
+        result = department.plan(
+            goal=data.get("goal", ""), telemetry=data.get("telemetry"),
+            action_id=data.get("action_id"),
+            scheme_id=data.get("scheme_id", department.SCHEME_ID),
+            poka_yoke_veto=data.get("poka_yoke_veto", False))
+        return _cozo_action_result(result)
+    except Exception as exc:  # noqa: BLE001
+        return jsonify({"status": "ERROR", "error": str(exc),
+                        "physical_execution": False}), 500
+
+
+@drakon4d_bp.route("/api/cozo/action-department/execute", methods=["POST"])
+def post_cozo_action_department_execute():
+    data = request.get_json(silent=True) or {}
+    try:
+        department = _get_cozo_action_department()
+        variant_id = data.get("variant_id")
+        if not variant_id:
+            return jsonify({"status": "ERROR", "error": "нужен variant_id",
+                            "physical_execution": False}), 400
+        result = department.execute_variant(
+            variant_id, mode=data.get("mode"), context=data.get("context"))
+        return _cozo_action_result(result)
+    except Exception as exc:  # noqa: BLE001
+        return jsonify({"status": "ERROR", "error": str(exc),
+                        "physical_execution": False}), 500
+
+
+@drakon4d_bp.route("/api/cozo/action-department/record", methods=["POST"])
+def post_cozo_action_department_record():
+    data = request.get_json(silent=True) or {}
+    try:
+        department = _get_cozo_action_department()
+        payload = data.get("variant", data)
+        return _cozo_action_result(department.record_ready_variant(payload))
+    except Exception as exc:  # noqa: BLE001
+        return jsonify({"status": "ERROR", "error": str(exc),
+                        "physical_execution": False}), 500
+
+
+@drakon4d_bp.route("/api/cozo/action-department/verify", methods=["POST"])
+def post_cozo_action_department_verify():
+    data = request.get_json(silent=True) or {}
+    try:
+        department = _get_cozo_action_department()
+        result = department.verify_answer(data.get("answer"), data.get("run_id", ""))
+        return jsonify(result)
+    except Exception as exc:  # noqa: BLE001
+        return jsonify({"status": "ERROR", "error": str(exc),
+                        "physical_verification": False}), 500
+
+
+@drakon4d_bp.route("/api/cozo/action-department/runs/<run_id>", methods=["GET"])
+def get_cozo_action_department_run(run_id):
+    try:
+        run = _get_cozo_action_department().get_run(run_id)
+        return jsonify({"status": "OK", "run": run})
+    except KeyError as exc:
+        return jsonify({"status": "NOT_FOUND", "error": str(exc)}), 404
+    except Exception as exc:  # noqa: BLE001
+        return jsonify({"status": "ERROR", "error": str(exc)}), 500
 
 
 # =========================================================================

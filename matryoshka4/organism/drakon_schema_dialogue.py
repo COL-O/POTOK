@@ -230,6 +230,54 @@ class DrakonSchemaDialogueEngine:
             ]
         }
 
+        # Отдел Cozo/РА-КОН — отдельная JSON-схема, а не неявный фолбэк
+        # к схеме сборки трактора. Файл загружается только если он присутствует.
+        scheme_path = (WORKSPACE_ROOT / "matryoshka4" / "core" / "drakon4d" /
+                       "schemes" / "cozo_action_department.drakon4d.json")
+        if scheme_path.exists():
+            self.register_scheme(json.loads(scheme_path.read_text(encoding="utf-8")))
+
+    def register_scheme(self, scheme: Dict[str, Any]) -> str:
+        """Регистрирует схему после проверки ее графа и троичных веток.
+
+        Регистрация нужна отделу Cozo, чтобы не принимать текстовое
+        совпадение за исполнение схемы. Некорректная схема отклоняется,
+        а не заменяется другой схемой.
+        """
+        if not isinstance(scheme, dict):
+            raise ValueError("D-РА-КОН схема должна быть объектом")
+        scheme_id = str(scheme.get("id") or "").strip()
+        if not scheme_id:
+            raise ValueError("у D-РА-КОН схемы нет id")
+        if not scheme.get("title") or not scheme.get("shampur_goal"):
+            raise ValueError(f"схема {scheme_id}: нужны title и shampur_goal")
+        nodes = scheme.get("nodes")
+        if not isinstance(nodes, list) or not nodes:
+            raise ValueError(f"схема {scheme_id}: nodes должен быть непустым списком")
+        steps = []
+        for node in nodes:
+            if not isinstance(node, dict) or not isinstance(node.get("step"), int):
+                raise ValueError(f"схема {scheme_id}: узел без целого step")
+            steps.append(node["step"])
+        if len(steps) != len(set(steps)):
+            raise ValueError(f"схема {scheme_id}: дубли step")
+        known_steps = set(steps)
+        for node in nodes:
+            if node.get("type") != "question":
+                continue
+            branches = node.get("trits")
+            if not isinstance(branches, dict) or not {"+1", "0", "-1"}.issubset(branches):
+                raise ValueError(f"схема {scheme_id}, шаг {node['step']}: нужны +1/0/-1")
+            for branch in branches.values():
+                if not isinstance(branch, dict) or branch.get("target_step") not in known_steps:
+                    raise ValueError(f"схема {scheme_id}, шаг {node['step']}: неизвестный target_step")
+        self.schemes_registry[scheme_id] = scheme
+        return scheme_id
+
+    def get_scheme(self, scheme_id: str) -> Optional[Dict[str, Any]]:
+        """Строгое чтение схемы без фолбэка к другой схеме."""
+        return self.schemes_registry.get(scheme_id)
+
     def learn_drakon_method(self) -> Dict[str, Any]:
         """
         Обучение всех моделей ансамбля правилам синтаксиса и эргономики схем Д-РА-КОН:
@@ -328,7 +376,7 @@ class DrakonSchemaDialogueEngine:
         """
         scheme = self.schemes_registry.get(scheme_id)
         if not scheme:
-            scheme = self.schemes_registry["lifetrac_assembly"]
+            raise KeyError(f"Схема {scheme_id!r} не найдена")
 
         nodes = scheme["nodes"]
         svg_w = 780
@@ -403,8 +451,12 @@ class DrakonSchemaDialogueEngine:
 
         prompt_lower = user_prompt.lower()
 
-        # Подбираем схему
-        if any(w in prompt_lower for w in ["трактор", "сварк", "опресс", "сборк", "lifetrac", "рама"]):
+        # Подбираем схему. Cozo/варианты имеют собственный маршрут,
+        # чтобы не маскироваться под tractor dialog.
+        if any(w in prompt_lower for w in ["cozo", "готовый вариант", "вариант выполнения", "action department"]):
+            scheme_id = "cozo_action_department"
+            comment = "Активирована схема отдела CozoDB + Д-РА-КОН: действие, готовый вариант и audit run."
+        elif any(w in prompt_lower for w in ["трактор", "сварк", "опресс", "сборк", "lifetrac", "рама"]):
             scheme_id = "lifetrac_assembly"
             comment = "Для вашей задачи активирована генеральная схема Д-РА-КОН сборки и опрессовки трактора LifeTrac V1."
         elif any(w in prompt_lower for w in ["прыг", "перепрыг", "преград", "барьер", "вид"]):
@@ -414,9 +466,20 @@ class DrakonSchemaDialogueEngine:
             scheme_id = "sardex_clearing"
             comment = "Для взаимозачета артелей синтезирована схема Д-РА-КОН многостороннего клиринга Sardex (Sum=0)."
         else:
-            scheme_id = "lifetrac_assembly"
-            comment = "Синтезирована базовая технологическая схема Д-РА-КОН."
+            return {
+                "status": "HONEST_ZERO",
+                "method": "Д-РА-КОН СХЕМНОЕ ОБЩЕНИЕ (УПК Жинкина)",
+                "speaker": speaker_role,
+                "user_prompt": user_prompt,
+                "comment": "Подходящая схема не найдена; текст не заменён другой схемой.",
+                "selected_scheme_id": None,
+                "physical_execution": False,
+            }
 
+        if scheme_id not in self.schemes_registry:
+            return {"status": "ERROR", "selected_scheme_id": None,
+                    "error": f"схема {scheme_id!r} не зарегистрирована",
+                    "physical_execution": False}
         ascii_scheme = self.render_drakon_ascii(scheme_id)
         svg_scheme = self.render_drakon_svg(scheme_id)
         scheme_data = self.schemes_registry[scheme_id]
@@ -478,16 +541,38 @@ class DrakonSchemaDialogueEngine:
             ]
         }
 
-    def execute_drakon_step(self, scheme_id: str, current_step: int, sensor_inputs: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def execute_drakon_step(self, scheme_id: str, current_step: int,
+                            sensor_inputs: Optional[Dict[str, Any]] = None,
+                            strict: bool = True) -> Dict[str, Any]:
         """
-        Интерактивное пошаговое исполнение схемы ДРАКОН моделями и роботами цеха.
-        Принимает текущий шаг и реальные показания датчиков, вычисляет трилемму
-        и определяет следующий узел на Шампуре или ветке обхода.
+        Пошаговый переход по схеме Д-РА-КОН.
+
+        По умолчанию ``strict=True``: неизвестная схема/шаг или недостаточно
+        данных для вопроса возвращают ERROR, а не фолбэк к ``lifetrac_assembly``
+        и не автоматический +1. ``strict=False`` оставлен только для legacy-
+        совместимости старых вызовов. Режим не исполняет физические команды.
         """
-        scheme = self.schemes_registry.get(scheme_id, self.schemes_registry["lifetrac_assembly"])
-        sensor_inputs = sensor_inputs or {"pressure": 182.0, "delta_p": 0.3, "flange_ok": True}
+        scheme = self.schemes_registry.get(scheme_id)
+        if scheme is None:
+            if strict:
+                return {"status": "ERROR", "scheme_id": scheme_id,
+                        "error": f"схема {scheme_id!r} не найдена",
+                        "physical_execution": False}
+            scheme = self.schemes_registry["lifetrac_assembly"]
+        if sensor_inputs is None:
+            sensor_inputs = ({} if strict else
+                             {"pressure": 182.0, "delta_p": 0.3, "flange_ok": True})
+        if not isinstance(sensor_inputs, dict):
+            return {"status": "ERROR", "scheme_id": scheme_id,
+                    "error": "sensor_inputs должны быть объектом",
+                    "physical_execution": False}
 
         nodes_map = {n["step"]: n for n in scheme["nodes"]}
+        if current_step not in nodes_map and strict:
+            return {"status": "ERROR", "scheme_id": scheme_id,
+                    "current_step": current_step,
+                    "error": f"шаг {current_step} не найден в схеме {scheme_id}",
+                    "physical_execution": False}
         curr_node = nodes_map.get(current_step, scheme["nodes"][0])
 
         next_step = current_step + 1
@@ -510,27 +595,69 @@ class DrakonSchemaDialogueEngine:
                 explanation = "Паспорт Catena-X AAS подписан Ed25519 и занесён в блокчейн COL-A."
 
         elif ntype == "question":
-            # Вычисление троичной развилки Брусенцова по датчикам
-            p = sensor_inputs.get("pressure", 180.0)
-            dp = sensor_inputs.get("delta_p", 0.0)
+            branches = curr_node.get("trits", {})
+            condition = str(curr_node.get("condition", ""))
 
-            if p >= 180.0 and dp <= 0.5:
-                trit_selected = +1
-                trit_name = "+1 (ШАМПУР ПРЯМО)"
-                next_step = curr_node["trits"]["+1"]["target_step"]
-                explanation = f"Давление {p} бар удержано (падение {dp} бар <= 0.5). Переход к паспортизации!"
-            elif p >= 150.0:
-                trit_selected = 0
-                trit_name = "0 (АДАПТАЦИЯ ВПРАВО)"
-                next_step = curr_node["trits"]["0"]["target_step"]
-                motor_action = "PRIMITIVE_VALVE_THROTTLE"
-                explanation = f"Давление {p} бар недостаточно. Уходим на правый обход: подтяжка РВД и повтор."
+            # Явный трит — единственный универсальный способ пройти вопрос
+            # новой схемы. Не угадываем его из названия узла или текста.
+            if "trit" in sensor_inputs:
+                try:
+                    trit_selected = int(sensor_inputs["trit"])
+                except (TypeError, ValueError):
+                    return {"status": "ERROR", "scheme_id": scheme_id,
+                            "error": "trit должен быть -1, 0 или +1",
+                            "physical_execution": False}
+                if trit_selected not in (-1, 0, 1):
+                    return {"status": "ERROR", "scheme_id": scheme_id,
+                            "error": "trit должен быть -1, 0 или +1",
+                            "physical_execution": False}
+                branch_key = "+1" if trit_selected == 1 else ("-1" if trit_selected == -1 else "0")
+                if branch_key not in branches:
+                    return {"status": "ERROR", "scheme_id": scheme_id,
+                            "error": f"ветка {branch_key} не определена",
+                            "physical_execution": False}
+                next_step = branches[branch_key]["target_step"]
+                trit_name = {1: "+1 (ШАМПУР)", 0: "0 (АДАПТАЦИЯ)", -1: "-1 (ВЕТО)"}[trit_selected]
+                motor_action = {1: "PRIMITIVE_IDLE_OBSERVE", 0: "PRIMITIVE_EPISTEMIC_PROBE", -1: "PRIMITIVE_POKA_YOKE_CLAMP"}[trit_selected]
+                explanation = f"Явно выбран трит {branch_key}; переход к шагу {next_step}. Физическое действие не исполнено."
+
+            # Существующая hydraulic-схема сохраняет свою sensor-логику.
+            elif "pressure" in condition and "pressure" in sensor_inputs:
+                try:
+                    p = float(sensor_inputs.get("pressure", 180.0))
+                    dp = float(sensor_inputs.get("delta_p", 0.0))
+                except (TypeError, ValueError):
+                    return {"status": "ERROR", "scheme_id": scheme_id,
+                            "error": "pressure/delta_p должны быть числами",
+                            "physical_execution": False}
+                if p >= 180.0 and dp <= 0.5:
+                    trit_selected = +1
+                    trit_name = "+1 (ШАМПУР ПРЯМО)"
+                    next_step = branches["+1"]["target_step"]
+                    explanation = f"Давление {p} бар удержано (падение {dp} бар <= 0.5). Переход к паспортизации!"
+                elif p >= 150.0:
+                    trit_selected = 0
+                    trit_name = "0 (АДАПТАЦИЯ ВПРАВО)"
+                    next_step = branches["0"]["target_step"]
+                    motor_action = "PRIMITIVE_VALVE_THROTTLE"
+                    explanation = f"Давление {p} бар недостаточно. Уходим на правый обход: подтяжка РВД и повтор."
+                else:
+                    trit_selected = -1
+                    trit_name = "-1 (ВЕТО / ОСТАНОВ)"
+                    next_step = branches["-1"]["target_step"]
+                    motor_action = "PRIMITIVE_POKA_YOKE_CLAMP"
+                    explanation = f"Критическое падение давления {p} бар! Аварийный зажим Poka-Yoke и вето."
+            elif strict:
+                return {"status": "ERROR", "scheme_id": scheme_id,
+                        "current_step": current_step,
+                        "error": "для вопроса нужен явный trit или поддерживаемые sensor_inputs",
+                        "physical_execution": False}
             else:
-                trit_selected = -1
-                trit_name = "-1 (ВЕТО / ОСТАНОВ)"
-                next_step = curr_node["trits"]["-1"]["target_step"]
-                motor_action = "PRIMITIVE_POKA_YOKE_CLAMP"
-                explanation = f"Критическое падение давления {p} бар! Аварийный зажим Poka-Yoke и вето."
+                # Legacy-only fallback; new department всегда strict=True.
+                trit_selected = +1
+                trit_name = "+1 (ШАМПУР)"
+                next_step = branches.get("+1", {}).get("target_step", current_step + 1)
+                explanation = "Legacy-режим: трит не указан, выбран +1 без проверки."
 
         elif ntype == "end":
             next_step = current_step
@@ -542,6 +669,8 @@ class DrakonSchemaDialogueEngine:
 
         return {
             "status": "OK",
+            "execution_mode": "SCHEME_TRANSITION_ONLY",
+            "physical_execution": False,
             "scheme_id": scheme_id,
             "scheme_title": scheme["title"],
             "current_step": current_step,
@@ -551,7 +680,8 @@ class DrakonSchemaDialogueEngine:
             "trit_selected": trit_selected,
             "trit_name": trit_name,
             "motor_action_triggered": motor_action,
-            "explanation": explanation,
+            "motor_action_simulated": True,
+            "explanation": f"СИМУЛЯЦИЯ: {explanation}",
             "next_step": next_step,
             "next_node_title": next_title,
             "next_upk_icon": next_icon,

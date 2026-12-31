@@ -1,0 +1,80 @@
+{
+  "id": "cozo_action_department",
+  "title": "Отдел CozoDB + Д-РА-КОН: действие, вариант, проверка",
+  "description": "Декларативная схема безопасного планирования. Она не исполняет физических команд и не заменяет проверку реального отклика.",
+  "shampur_goal": "Выбрать действующий по логике вариант, записать его в CozoDB и честно обозначить предел проверки",
+  "nodes": [
+    {
+      "step": 1,
+      "type": "start",
+      "title": "НАЧАЛО: запрос действия и контекста",
+      "upk_icon": "⟦🧭:Запрос действия⟧",
+      "coords_4d": [0.0, 0.0, 0.0, 0.0],
+      "desc": "Принять goal, telemetry и явный scheme_id; слово само по себе не считается действием"
+    },
+    {
+      "step": 2,
+      "type": "question",
+      "title": "ВОПРОС: Есть ли готовый безопасный вариант?",
+      "upk_icon": "⟦✅:Готовый вариант?⟧",
+      "coords_4d": [1.0, 0.0, 20.0, 0.25],
+      "condition": "ready_variant_exists and safe_mode_allowed",
+      "trits": {
+        "+1": {
+          "label": "ДА: записать готовый вариант",
+          "target_step": 3,
+          "desc": "Вариант ready=true, режим SIMULATION/DRY_RUN/READ и provenance проверены"
+        },
+        "0": {
+          "label": "АДАПТАЦИЯ: dry-run",
+          "target_step": 4,
+          "desc": "Подготовить команду без вызова внешнего адаптера"
+        },
+        "-1": {
+          "label": "ВЕТО: нет подтверждения",
+          "target_step": 5,
+          "desc": "Не выдавать слово за подтверждённое действие"
+        }
+      }
+    },
+    {
+      "step": 3,
+      "type": "action",
+      "title": "Явно записать выбранный вариант в CozoDB",
+      "upk_icon": "⟦🗄️:record_ready_variant⟧",
+      "coords_4d": [2.0, 0.0, 45.0, 0.50],
+      "program": "CozoActionDepartment.record_ready_variant",
+      "desc": "Локальная запись relation cozo_action_variant; физическое воздействие не выполняется"
+    },
+    {
+      "step": 4,
+      "type": "adaptation",
+      "title": "АДАПТАЦИЯ: dry-run и запись наблюдения",
+      "upk_icon": "⟦🔍:DRY_RUN⟧",
+      "coords_4d": [2.0, 1.0, 35.0, 0.65],
+      "program": "CozoActionDepartment.execute_variant",
+      "action_id": "PRIMITIVE_EPISTEMIC_PROBE",
+      "mode": "DRY_RUN",
+      "desc": "Только подготовка команды и локальный audit run"
+    },
+    {
+      "step": 5,
+      "type": "veto",
+      "title": "ВЕТО: без действия или отклика не подтверждать",
+      "upk_icon": "⟦⛔:Неподтверждено⟧",
+      "coords_4d": [2.0, -1.0, 10.0, 0.75],
+      "program": "CozoActionDepartment.verify_answer",
+      "action_id": "PRIMITIVE_POKA_YOKE_CLAMP",
+      "mode": "SIMULATION",
+      "desc": "Текстовый ответ без structured claim и action run остаётся UNVERIFIED"
+    },
+    {
+      "step": 6,
+      "type": "end",
+      "title": "КОНЕЦ: результат, режим и provenance зафиксированы",
+      "upk_icon": "⟦📓:Cozo run⟧",
+      "coords_4d": [3.0, 0.0, 70.0, 1.0],
+      "desc": "SIMULATION, DRY_RUN и READ не являются физическим исполнением"
+    }
+  ]
+}
